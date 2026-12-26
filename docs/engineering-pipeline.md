@@ -87,3 +87,13 @@ The verification matrix covers:
 - Every one of the six OS/Node jobs uploads a seven-day SHA-256 receipt after its double-build and browser checks.
 - The `cross-platform-reproducibility` job downloads all six receipts and fails unless all six hashes are identical.
 - This is stricter than the previous per-runner double-build check. The prior fully green six-cell run `51923715305` reproduced identical hashes within each runner, but Windows' hash differed from Linux/macOS. The new line-ending policy and cross-runner hash gate must pass on the exact final commit before release qualification.
+
+
+## Final qualification receipt (supersedes preliminary run notes)
+
+- Final qualification candidate: `pipeline/v0.1.1-release-qualification`, commit `2278635585054b210ee9874e1e72b462ba56b47b`.
+- GitHub Actions run `51925220231`: all six OS/Node jobs and the cross-platform reproducibility job succeeded.
+- Each runner passed 41/41 probes, zero failures, zero unverified, and its offline browser smoke test.
+- All six standalone artifacts were byte-identical: `bb69e12f56e695fb751d868d99377e9301e67a95f63cdccc3725f61973013817`.
+- The additional isolated storage-denial probe runs after closing the primary WebGL context; this removes the macOS Node 22 multi-context contention.
+- See `docs/merge-readiness.md` for the final merge decision and outstanding release gates.

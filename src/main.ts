@@ -87,7 +87,7 @@ function impact(e: Impact) {
     const part = e.stomp ? 'STOMP' : moves[e.part]
     el('caption').textContent = part.toUpperCase() + ' +' + e.swingKills
     captionTime = 0.83
-    if (slow <= 0 && game.time - lastSlow > 1.25) {
+    if (!isReducedMotion() && slow <= 0 && game.time - lastSlow > 1.25) {
       slow = 0.17
       lastSlow = game.time
     }
@@ -450,6 +450,7 @@ window.render_game_to_text = () =>
     enemies: game?.enemies.map(info),
     corpses: game?.corpses.length ?? 0,
     effects: view.effects.length,
+    motion: { reduced: isReducedMotion(), slowMotion: slow, shake: view.shake },
     record,
     preview: preview ? info(preview) : undefined,
   })

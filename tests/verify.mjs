@@ -304,14 +304,26 @@ await probe('MR-03-04-SHARED-OWNERSHIP-AND-INFLUENCE', async () => {
   const instA = weighted.create([1, 2, 3, 4, 5])
   const instB = weighted.create([1, 2, 3, 4, 5])
   assert.equal(weighted.assetPool.refCount, 3) // template + 2 instances
+  const sharedMesh = instA.root.getObjectByProperty('isMesh', true)
+  assert.ok(sharedMesh, 'imported clone should contain a mesh')
+  const sharedGeometry = sharedMesh.geometry
+  const sharedMaterial = Array.isArray(sharedMesh.material) ? sharedMesh.material[0] : sharedMesh.material
+  let geometryDisposals = 0
+  let materialDisposals = 0
+  sharedGeometry.addEventListener('dispose', () => geometryDisposals++)
+  sharedMaterial.addEventListener('dispose', () => materialDisposals++)
   instA.dispose?.()
   assert.equal(weighted.assetPool.refCount, 2)
   assert.equal(weighted.assetPool.disposed, false, 'disposing instA must not dispose shared assets used by instB')
+  assert.deepEqual([geometryDisposals, materialDisposals], [0, 0], 'shared resources must survive first clone disposal')
   const f = new Fighter(0, 3, 0, 0)
   instB.pose(f, 0)
   instB.dispose?.()
+  assert.deepEqual([geometryDisposals, materialDisposals], [0, 0], 'template owner must retain shared resources')
   weighted.dispose()
   assert.equal(weighted.assetPool.disposed, true, 'pool disposes only once all refs reach 0')
+  assert.deepEqual([geometryDisposals, materialDisposals], [1, 1], 'shared geometry/material dispose exactly once at refcount zero')
+  assert.throws(() => weighted.create([1, 2, 3, 4, 5]), /disposed/)
 
   // Zero-weight limb rejected
   const zw = await importFighter(mkFile('zeroWeightLimb'))
@@ -334,6 +346,38 @@ await probe('MR-03-04-SHARED-OWNERSHIP-AND-INFLUENCE', async () => {
   return 'Weighted, rigid, zero-weight, namespaced torso, and ref-counted shared disposal verified.'
 })
 
+await probe('DA-01-IMPORTED-GLB-KNOCKOUTS', async () => {
+  const cases = [
+    { part: 0, stomp: false }, { part: 1, stomp: false },
+    { part: 2, stomp: false }, { part: 3, stomp: false },
+    { part: 4, stomp: false }, { part: 2, stomp: true },
+  ]
+  for (const variant of ['validWeighted', 'validRigid']) {
+    const fixture = makeGlbFixture(variant)
+    const imported = await importFighter(new File([fixture.buffer], fixture.name, { type: fixture.mimeType }))
+    const costume = imported.create([1, 2, 3, 4, 5])
+    try {
+      for (const reaction of cases) {
+        const fighter = new Fighter(1, 3, 0, 0)
+        fighter.death = { ...reaction, angle: 0.4, age: 0.25, duration: 0.5, startX: 0, startZ: 0 }
+        costume.pose(fighter, 0)
+        const box = new Box3().setFromObject(costume.root, true)
+        assert.ok(!box.isEmpty(), variant + ' ' + reaction.part + ' should retain rendered geometry')
+        assert.ok([box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z].every(Number.isFinite))
+        const transformed =
+          costume.root.position.length() > 1e-4 ||
+          Math.abs(costume.root.rotation.x) + Math.abs(costume.root.rotation.y) + Math.abs(costume.root.rotation.z) > 1e-4 ||
+          costume.root.scale.toArray().some((v) => Math.abs(v - 1) > 1e-4)
+        assert.ok(transformed, variant + ' ' + reaction.part + ' should apply a knockout transform')
+      }
+    } finally {
+      costume.dispose?.()
+      imported.dispose()
+    }
+  }
+  return 'Weighted and rigid imported GLBs exercised all five finishers plus stomp with finite rendered bounds.'
+})
+
 // ---------- BROWSER PROBES (CROSS-PLATFORM PLAYWRIGHT DISCOVERY) ----------
 const launchOpts = {
   headless: true,
@@ -346,14 +390,6 @@ const launchOpts = {
 }
 if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
   launchOpts.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
-} else if (process.platform === 'linux' && existsSync('/usr/bin/google-chrome')) {
-  // Optional fallback only when Playwright's managed binary isn't installed in this container.
-  try {
-    const p = chromium.executablePath()
-    if (!existsSync(p)) launchOpts.executablePath = '/usr/bin/google-chrome'
-  } catch {
-    launchOpts.executablePath = '/usr/bin/google-chrome'
-  }
 }
 
 let browser
@@ -543,6 +579,12 @@ if (browser) {
         await start()
         const s = await state()
         assert.ok(s.playerBounds, 'playerBounds missing from production telemetry')
+        assert.equal(s.playerBounds.cornersNdc.length, 8, 'all eight posed-mesh corners must be projected')
+        for (const corner of s.playerBounds.cornersNdc) {
+          assert.ok(Math.abs(corner.x) < 0.95, 'horizontal mesh corner clipped: ' + corner.x)
+          assert.ok(Math.abs(corner.y) < 0.95, 'vertical mesh corner clipped: ' + corner.y)
+          assert.ok(corner.z >= -1 && corner.z <= 1, 'mesh corner outside depth clip: ' + corner.z)
+        }
         assert.ok(Math.abs(s.playerBounds.headNdc.y) < 0.95)
         assert.ok(Math.abs(s.playerBounds.feetNdc.y) < 0.95)
         await page.mouse.move(640, 360)
@@ -552,6 +594,12 @@ if (browser) {
         await page.keyboard.press('v')
         await advance(200)
         assert.equal((await state()).camera.overview, true)
+        const overview = await state()
+        for (const corner of overview.playerBounds.cornersNdc) {
+          assert.ok(Math.abs(corner.x) < 0.95)
+          assert.ok(Math.abs(corner.y) < 0.95)
+          assert.ok(corner.z >= -1 && corner.z <= 1)
+        }
         await page.keyboard.press('r')
         await advance(200)
         assert.equal((await state()).camera.overview, false)
@@ -591,7 +639,14 @@ if (browser) {
         assert.deepEqual((await state()).preview.levels, [1, 1, 1, 1, 1])
         await page.click('#use')
         await start()
-        assert.equal((await state()).player.height, 1.8)
+        const customState = await state()
+        assert.equal(customState.player.height, 1.8)
+        assert.equal(customState.playerBounds.cornersNdc.length, 8)
+        for (const corner of customState.playerBounds.cornersNdc) {
+          assert.ok(Math.abs(corner.x) < 0.95)
+          assert.ok(Math.abs(corner.y) < 0.95)
+          assert.ok(corner.z >= -1 && corner.z <= 1)
+        }
       } finally {
         await back()
       }
@@ -744,6 +799,14 @@ if (browser) {
         await p4.click('#start-btn')
         assert.equal(await p4.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches), true)
         assert.equal((await p4.evaluate(() => JSON.parse(window.render_game_to_text()).state)), 'game')
+        await p4.keyboard.down('j')
+        await p4.evaluate(() => window.advanceTime(950))
+        await p4.keyboard.up('j')
+        const reducedState = await p4.evaluate(() => JSON.parse(window.render_game_to_text()))
+        assert.ok(reducedState.player.kills > 0, 'reduced-motion gameplay probe must land a KO')
+        assert.equal(reducedState.motion.reduced, true)
+        assert.equal(reducedState.motion.slowMotion, 0, 'reduced-motion must disable hit-stop time dilation')
+        assert.ok(reducedState.effects <= 5, 'reduced-motion particle count exceeded: ' + reducedState.effects)
       } finally {
         await c4.close()
       }

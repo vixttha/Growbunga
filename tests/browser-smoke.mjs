@@ -7,21 +7,13 @@ import { chromium } from 'playwright'
 const distPath = resolve('dist/Growbunga.html')
 assert.ok(existsSync(distPath), 'dist/Growbunga.html missing — run npm run build first')
 
-const chromeCandidates = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']
-const executablePath = chromeCandidates.find((p) => existsSync(p))
-assert.ok(executablePath, 'No local Chrome/Chromium executable found')
-
 const browser = await chromium.launch({
-  executablePath,
   headless: true,
   args: [
-    '--no-sandbox',
-    '--disable-setuid-sandbox',
-    '--disable-dev-shm-usage',
     '--use-gl=angle',
     '--use-angle=swiftshader',
     '--enable-unsafe-swiftshader',
-    '--ignore-gpu-blocklist',
+    ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] : []),
   ],
 })
 

@@ -245,12 +245,13 @@ export async function importFighter(file: File) {
   let templateDisposed = false
 
   function create(mapping: number[]): Costume {
+    if (templateDisposed || pool.disposed) throw new Error('This imported model has been disposed.')
     const issue = validateMapping(bones, mapping, boneWeights, hasSkinnedMesh)
     if (issue) throw new Error(issue)
-    pool.retain()
     const root = new T.Group()
     const rig = new T.Group()
     const model = hasSkinnedMesh ? clone(scene) : scene.clone(true)
+    pool.retain()
     const { nodes: joints } = rigNodesOf(model)
     const selected = mapping.map((i) => joints[i])
     const rest = selected.map((b) => ({

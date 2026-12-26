@@ -274,13 +274,17 @@ export class View {
     this.renderer.render(this.scene, this.camera)
   }
   burst(e: Impact) {
+    const reduced = this.reducedMotion()
     if (e.firstInSwing) {
-      this.shake = Math.max(this.shake, e.swingKills > 0 ? (e.target.boss ? 0.32 : 0.19) : 0.055)
+      const shake = e.swingKills > 0 ? (e.target.boss ? 0.32 : 0.19) : 0.055
+      this.shake = Math.max(this.shake, reduced ? shake * 0.12 : shake)
     }
     const palette = e.killed
       ? (characterColors[e.target.model] ?? defaultColors)
       : defaultColors
-    const n = e.killed ? (e.target.boss ? 48 : 26) : 9
+    const normalCount = e.killed ? (e.target.boss ? 48 : 26) : 9
+    const n = reduced ? (e.killed ? (e.target.boss ? 8 : 5) : 2) : normalCount
+    const motionScale = reduced ? 0.35 : 1
     const isFizz = e.killed && e.target.model === 2
     const originY = Math.min(2.4, Math.max(0.6, e.target.size * 0.45))
     for (let i = 0; i < n; i++) {
@@ -294,11 +298,12 @@ export class View {
       const s = e.killed ? (e.target.boss ? 0.22 : 0.13) : 0.11
       mesh.scale.set(s, s * 1.1, s * (isFizz ? 1 : 1.7))
       const angle = i * 2.4 + Math.random() * 0.4
-      const speed = (e.killed ? 2.6 : 1.8) + Math.random() * (e.target.boss ? 7 : 5)
-      const upSpeed = isFizz ? 3.5 + Math.random() * 6 : Math.random() * (e.killed ? 6.5 : 4.5)
+      const speed = ((e.killed ? 2.6 : 1.8) + Math.random() * (e.target.boss ? 7 : 5)) * motionScale
+      const upSpeed =
+        (isFizz ? 3.5 + Math.random() * 6 : Math.random() * (e.killed ? 6.5 : 4.5)) * motionScale
       const v = new T.Vector3(Math.sin(angle) * speed, upSpeed, Math.cos(angle) * speed)
       mesh.rotation.set(0.4, angle, 1)
-      const life = e.killed ? (e.target.boss ? 0.72 : 0.56) : 0.42
+      const life = (e.killed ? (e.target.boss ? 0.72 : 0.56) : 0.42) * (reduced ? 0.65 : 1)
       this.effects.push({ mesh, v, age: 0, life, fizz: isFizz })
       this.scene.add(mesh)
     }
@@ -314,25 +319,44 @@ export class View {
   private reducedMotion() {
     return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   }
-  private measureHeight(p: Fighter): number {
-    const actor = this.actors.get(p)
-    if (!actor) return visualHeight(p)
-    const box = new T.Box3().setFromObject(actor.costume.root, true)
-    const h = box.max.y - box.min.y
-    return Number.isFinite(h) && h > 0.2 ? Math.max(visualHeight(p), box.max.y) : visualHeight(p)
-  }
-  projectFighterBounds(p: Fighter) {
+  private posedBounds(p: Fighter): T.Box3 | null {
     const actor = this.actors.get(p)
     if (!actor) return null
     const box = new T.Box3().setFromObject(actor.costume.root, true)
+    return box.isEmpty() ? null : box
+  }
+  private measureHeight(p: Fighter, bounds = this.posedBounds(p)): number {
+    if (!bounds) return visualHeight(p)
+    const posedHeight = bounds.max.y - Math.min(0, bounds.min.y)
+    return Number.isFinite(posedHeight) && posedHeight > 0.2
+      ? Math.max(visualHeight(p), posedHeight)
+      : visualHeight(p)
+  }
+  projectFighterBounds(p: Fighter) {
+    const box = this.posedBounds(p)
+    if (!box) return null
     this.camera.updateMatrixWorld()
-    const head = tmpProj.set(p.x, box.max.y, p.z).project(this.camera).clone()
-    const feet = tmpProj.set(p.x, Math.max(0, box.min.y), p.z).project(this.camera).clone()
+    const centerX = (box.min.x + box.max.x) * 0.5
+    const centerZ = (box.min.z + box.max.z) * 0.5
+    const head = tmpProj.set(centerX, box.max.y, centerZ).project(this.camera).clone()
+    const feet = tmpProj.set(centerX, Math.max(0, box.min.y), centerZ).project(this.camera).clone()
+    const cornersNdc: { x: number; y: number; z: number }[] = []
+    for (const x of [box.min.x, box.max.x]) {
+      for (const y of [box.min.y, box.max.y]) {
+        for (const z of [box.min.z, box.max.z]) {
+          const point = tmpProj.set(x, y, z).project(this.camera)
+          cornersNdc.push({ x: point.x, y: point.y, z: point.z })
+        }
+      }
+    }
     return {
+      min: box.min.toArray(),
+      max: box.max.toArray(),
       minY: box.min.y,
       maxY: box.max.y,
       headNdc: { x: head.x, y: head.y, z: head.z },
       feetNdc: { x: feet.x, y: feet.y, z: feet.z },
+      cornersNdc,
     }
   }
   activeIndicatorInfo(f: Fighter) {
@@ -343,7 +367,8 @@ export class View {
       .map((a) => ({ reach: a.scale.x, rotZ: a.rotation.z }))
   }
   private fitCamera(p: Fighter) {
-    const vH = this.measureHeight(p)
+    const bounds = this.posedBounds(p)
+    const vH = this.measureHeight(p, bounds)
     const fovRad = T.MathUtils.degToRad(this.camera.fov)
     const tanHalfV = Math.tan(fovRad / 2)
     const tanHalfH = tanHalfV * Math.max(0.4, this.camera.aspect)
@@ -352,51 +377,54 @@ export class View {
     const halfH = vH * 0.5 * padV
     const focusY = vH * (this.overview ? 0.36 : 0.47)
     const leadZ = this.overview ? 0.4 : 1.1
-
-    // Fit actual posed fighter height vertically + nearby combat width horizontally.
+    const size = bounds ? bounds.getSize(new T.Vector3()) : new T.Vector3()
+    const center = bounds ? bounds.getCenter(new T.Vector3()) : new T.Vector3(p.x, 0, p.z)
+    const focusX = center.x
+    const focusZ = center.z
+    const combatHalfW = Math.max(
+      this.overview ? 15 : 4.5,
+      vH * (this.overview ? 0.65 : 0.48),
+      size.x * 0.7,
+      size.z * 0.7,
+    )
     const distV = halfH / tanHalfV + halfH * Math.cos(pitch) * 0.55
-    const combatHalfW = this.overview ? Math.max(15, vH * 0.65) : Math.max(4.5, vH * 0.48)
     const distH = combatHalfW / tanHalfH
-    const baseDist = Math.max(8.2, distV, distH)
-    const dist = baseDist * this.zoom
-
-    const high = focusY + Math.sin(pitch) * dist
-    const back = Math.cos(pitch) * dist
-    // Dynamic near/far planes prevent feet/head clipping even at 1000+ kills (GB-06, MR-07).
-    this.camera.near = Math.max(0.05, Math.min(2.5, dist * 0.012))
-    this.camera.far = Math.max(200, dist + vH * 2.5 + 100)
-    this.camera.updateProjectionMatrix()
-    this.camera.clearViewOffset()
-
-    const shakeScale = this.reducedMotion() ? 0.25 : 1
-    const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake * shakeScale
-    this.camera.position.set(p.x + shakeOffset, high, p.z + back)
-    tmpLook.set(p.x, focusY, p.z - leadZ)
-    this.camera.lookAt(tmpLook)
-    this.camera.updateMatrixWorld()
-
-    // Fine-tune auto/overview fit so actual head and feet projections stay strictly inside NDC bounds.
-    if (this.zoom >= 0.99) {
-      let scale = 1
-      for (const sampleY of [0, vH]) {
-        tmpProj.set(p.x, sampleY, p.z).project(this.camera)
-        const absY = Math.abs(tmpProj.y)
-        if (absY > 0.84) scale = Math.max(scale, absY / 0.8)
-      }
-      if (scale > 1.001) {
-        const adj = dist * scale
-        this.camera.far = Math.max(this.camera.far, adj + vH * 2.5 + 100)
-        this.camera.updateProjectionMatrix()
-        this.camera.position.set(
-          p.x + shakeOffset,
-          focusY + Math.sin(pitch) * adj,
-          p.z + Math.cos(pitch) * adj,
-        )
-        this.camera.lookAt(tmpLook)
-        this.camera.updateMatrixWorld()
+    let dist = Math.max(8.2, distV, distH) * this.zoom
+    const setCamera = (distance: number) => {
+      const high = focusY + Math.sin(pitch) * distance
+      const back = Math.cos(pitch) * distance
+      this.camera.near = Math.max(0.05, Math.min(2.5, distance * 0.012))
+      this.camera.far = Math.max(200, distance + vH * 2.5 + size.length() + 100)
+      this.camera.updateProjectionMatrix()
+      this.camera.clearViewOffset()
+      const shakeScale = this.reducedMotion() ? 0.12 : 1
+      const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake * shakeScale
+      this.camera.position.set(focusX + shakeOffset, high, focusZ + back)
+      tmpLook.set(focusX, focusY, focusZ - leadZ)
+      this.camera.lookAt(tmpLook)
+      this.camera.updateMatrixWorld()
+    }
+    setCamera(dist)
+    if (bounds && this.zoom >= 0.99) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let scale = 1
+        for (const x of [bounds.min.x, bounds.max.x]) {
+          for (const y of [bounds.min.y, bounds.max.y]) {
+            for (const z of [bounds.min.z, bounds.max.z]) {
+              tmpProj.set(x, y, z).project(this.camera)
+              if (!Number.isFinite(tmpProj.x) || !Number.isFinite(tmpProj.y)) {
+                scale = Math.max(scale, 1.5)
+                continue
+              }
+              scale = Math.max(scale, Math.abs(tmpProj.x) / 0.82, Math.abs(tmpProj.y) / 0.82)
+            }
+          }
+        }
+        if (scale <= 1.001) break
+        dist *= scale * 1.025
+        setCamera(dist)
       }
     }
-
     if (this.fog) {
       this.fog.density = this.baseFogDensity * Math.min(1, 35 / Math.max(35, dist))
     }

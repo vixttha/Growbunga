@@ -46,10 +46,13 @@ export function applyKnockout(root: T.Group, f: Fighter) {
     return
   }
   const t = Math.min(1, d.age / Math.max(0.01, d.duration))
-  const ease = 1 - (1 - t) * (1 - t)
+  const reducedMotion =
+    typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const motion = reducedMotion ? 0.42 : 1
+  const ease = (1 - (1 - t) * (1 - t)) * motion
   const dirX = Math.sin(d.angle)
   const dirZ = Math.cos(d.angle)
-  const fade = t > 0.72 ? Math.max(0.02, 1 - (t - 0.72) / 0.28) : 1
+  const fade = reducedMotion ? 1 : t > 0.72 ? Math.max(0.02, 1 - (t - 0.72) / 0.28) : 1
   const heavy = f.boss ? 0.65 : 1
 
   let offX = 0
@@ -64,18 +67,18 @@ export function applyKnockout(root: T.Group, f: Fighter) {
 
   if (d.stomp) {
     // Cartoon squash + pop rebound
-    const pop = Math.sin(t * Math.PI) * 0.22 * heavy
+    const pop = Math.sin(t * Math.PI) * 0.22 * heavy * motion
     scaleY = Math.max(0.14, 1 - ease * 0.84) * fade
     scaleX = (1 + ease * 0.45 + pop) * fade
     scaleZ = (1 + ease * 0.45 + pop) * fade
-    offY = Math.max(0, Math.sin(Math.min(1, t * 1.5) * Math.PI) * 0.18 * heavy)
+    offY = Math.max(0, Math.sin(Math.min(1, t * 1.5) * Math.PI) * 0.18 * heavy * motion)
   } else if (d.part === 0 || d.part === 1) {
     // Fists: mirrored spin + knockback slide
     const side = d.part === 0 ? 1 : -1
     const slide = ease * (f.boss ? 0.9 : 2.1)
     offX = dirX * slide
     offZ = dirZ * slide
-    offY = Math.sin(t * Math.PI) * 0.45 * heavy
+    offY = Math.sin(t * Math.PI) * 0.45 * heavy * motion
     rotY = f.facing + side * ease * Math.PI * 2.2
     rotZ = side * ease * (Math.PI * 0.48)
     rotX = -ease * 0.22
@@ -85,7 +88,7 @@ export function applyKnockout(root: T.Group, f: Fighter) {
     const slide = ease * (f.boss ? 1.1 : 2.5)
     offX = dirX * slide
     offZ = dirZ * slide
-    offY = Math.sin(t * Math.PI) * (f.boss ? 0.75 : 1.35)
+    offY = Math.sin(t * Math.PI) * (f.boss ? 0.75 : 1.35) * motion
     rotX = -ease * Math.PI * 1.45
     rotZ = side * ease * 0.65
   } else {
@@ -95,7 +98,7 @@ export function applyKnockout(root: T.Group, f: Fighter) {
     offZ = dirZ * slide
     const fall = Math.min(1, ease * 1.18)
     rotX = -fall * (Math.PI * 0.5)
-    offY = Math.sin(fall * Math.PI) * 0.28 * heavy
+    offY = Math.sin(fall * Math.PI) * 0.28 * heavy * motion
   }
 
   root.position.set(d.startX + offX, offY, d.startZ + offZ)

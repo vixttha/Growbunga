@@ -48,12 +48,10 @@ const NON_LIMB_TOKENS = new Set([
 ])
 
 function hasNonLimbAlias(name: string): boolean {
-  const tokens = name
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-  return tokens.some((t) => NON_LIMB_TOKENS.has(t))
+  // Match both separated aliases (Spine_01) and common compact rig names (Spine1,
+  // mixamorig:Spine2, Hips_end) without depending on a particular exporter.
+  const compact = name.toLowerCase().replace(/[^a-z0-9]/g, '')
+  return [...NON_LIMB_TOKENS].some((token) => compact.includes(token))
 }
 
 export function validateMapping(

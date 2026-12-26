@@ -63,7 +63,10 @@ test('MR-05: arm-only kills do not stretch hip, head, or legs on built-in mascot
 
 test('MR-03: validateMapping rejects namespaced and suffixed torso/root aliases', () => {
   const root = new T.Bone()
-  const aliases = ['mixamorig:Hips', 'Spine_01', 'Armature_Root', 'torso-bone', 'pelvis.L']
+  const aliases = [
+    'mixamorig:Hips', 'Spine_01', 'mixamorig:Spine1', 'mixamorig:Spine2',
+    'Spine3', 'Armature_Root', 'torso-bone', 'pelvis.L',
+  ]
   for (const alias of aliases) {
     const b0 = new T.Bone(); b0.name = alias
     const b1 = new T.Bone(); b1.name = 'RightArm'

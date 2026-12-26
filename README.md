@@ -20,7 +20,7 @@ Open `dist/Growbunga.html` in a desktop browser with WebGL 2 on **Windows, Linux
 
 **Survival** records your tallest run locally. Enemies can knock each other out and grow. **Boss Fight** ends with a giant after three waves. **Height Race** stops the clock when your standing progression height exceeds 6 m. At four KOs with one foot, that kick becomes a stomp.
 
-**+ GLB** loads a local, self-contained GLB 2.0 character with movable joints (weighted skinned rigs or rigid hierarchical rigs). Uncompressed, upright models with separate arms, legs and neck work best. Imports last for the current browser session. The announcer uses only local offline browser voices when available and stays silent otherwise. Reduced-motion settings (`prefers-reduced-motion`) automatically soften camera shake and flashes.
+**+ GLB** loads a local, self-contained GLB 2.0 character with movable joints (weighted skinned rigs or rigid hierarchical rigs). Uncompressed, upright models with separate arms, legs and neck work best. Imports last for the current browser session. The announcer uses only local offline browser voices when available and stays silent otherwise. Reduced-motion settings (`prefers-reduced-motion`) soften knockout movement, particle bursts, camera shake and flashes.
 
 ## Height vs. Limb Geometry
 
@@ -35,6 +35,7 @@ npm ci
 npm test
 npm run build
 npm run verify
+npm run test:browser
 ```
 
 Open `dist/Growbunga.html` directly. The build embeds the code, styles and Three.js notice in the single HTML file.

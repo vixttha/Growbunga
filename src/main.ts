@@ -301,6 +301,12 @@ document.addEventListener('visibilitychange', () => {
 })
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return
+  if (e.metaKey || e.ctrlKey) {
+    // OS/browser shortcuts must win; clear held state because Cmd/Ctrl can swallow keyup.
+    keys.clear()
+    held.clear()
+    return
+  }
   if (e.code === 'KeyF' && state !== 'setup') {
     try {
       if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {})
@@ -308,12 +314,6 @@ window.addEventListener('keydown', (e) => {
     } catch {
       // Ignore fullscreen denial on restricted browsers.
     }
-  }
-  if (e.metaKey) {
-    // macOS Cmd shortcuts can swallow keyup events; clear held state proactively.
-    keys.clear()
-    held.clear()
-    return
   }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (state === 'pause') el('resume').click()

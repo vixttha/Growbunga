@@ -38,6 +38,19 @@ try {
   assert.equal(s.state, 'menu')
   assert.equal(s.model, 'Frank the Tank')
 
+  // OS browser shortcuts must not be hijacked by the game's fullscreen binding.
+  const shortcutFullscreenCalls = await page.evaluate(() => {
+    let calls = 0
+    Object.defineProperty(document.documentElement, 'requestFullscreen', {
+      configurable: true,
+      value: () => { calls++; return Promise.resolve() },
+    })
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', metaKey: true }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', ctrlKey: true }))
+    return calls
+  })
+  assert.equal(shortcutFullscreenCalls, 0, 'Cmd/Ctrl+F must remain a browser shortcut')
+
   // Cycle fighter picker
   await page.click('#next')
   s = await readState()

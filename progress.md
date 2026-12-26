@@ -34,3 +34,13 @@ Future checks include testing more third-party skeleton layouts, confirming loca
 - Dependency audit: no moderate/high/critical advisories; one low esbuild advisory GHSA-g7r4-m6w7-qqqr remains. It affects the Windows development server path; Growbunga uses the esbuild build API and has no dev-server command. No forced breaking dependency update was applied.
 - Dedicated Defense Factory/Daybreak SAST scan was unavailable through the connected integration. npm audit must not be represented as source-code SAST.
 - Next required gate: rerun the complete six-cell OS/Node matrix on the latest branch head. No merge, PR, tag or release performed.
+
+
+## Cross-platform reproducibility gate (2026-12-26)
+
+- Prior run `51923715305` passed all six OS/Node cells: 40/40 probes, zero unverified, offline browser smoke passed, dependency audit passed.
+- The prior build hashes matched within each runner but Windows differed from Linux/macOS, consistent with Windows checkout line-ending conversion.
+- Added `.gitattributes` to enforce LF for text checkouts and preserve binary model/image assets.
+- Added six per-runner SHA-256 artifacts and a final cross-platform reproducibility job that requires all six hashes to be identical.
+- Added `tests/check-cross-platform-hashes.mjs` to mechanically reconcile the six receipts.
+- New final CI run is required; no merge, PR, tag or release authorized.

@@ -1,6 +1,8 @@
+import * as T from 'three'
+import { Fighter } from '../src/game/arena.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateGlb, importFighter } from '../src/characters/import.ts'
+import { validateGlb, importFighter, guessJoints } from '../src/characters/import.ts'
 import { GLB_LIMITS } from '../src/characters/glb-policy.ts'
 import { makeGlbFixture, mutateGlb, texturedGlb } from './fixtures/glb-builder.mjs'
 
@@ -94,4 +96,101 @@ test('A-12: rejected asset does not prevent a valid subsequent import', async ()
   assert.ok(valid.names.length >= 5)
   valid.dispose()
   assert.equal(valid.assetPool.disposed, true)
+})
+
+test('MR-STK-02: zero-sum limb source vertices rejected before loader normalization', async () => {
+  const f = mutateGlb((g, bin) => {
+    const start = g.bufferViews[2].byteOffset
+    bin.fill(0, start + 8 * 16, start + 16 * 16)
+  })
+  assert.throws(() => validateGlb(ab(f)), /positive normalized sum/)
+  await assert.rejects(importFighter(asFile(f)), /positive normalized sum/)
+  reject((g, bin) => { bin.writeFloatLE(0.5, g.bufferViews[2].byteOffset) }, /positive normalized sum/)
+  reject((g, bin) => {
+    const offset = g.bufferViews[2].byteOffset
+    bin.writeFloatLE(0.5, offset); bin.writeFloatLE(0.5, offset + 4)
+  }, /duplicate positive/)
+  reject(g => { g.accessors[2].normalized = true }, /invalid skin attributes/)
+})
+
+test('MR-STK-02: normalized integer and float weights preserve real influence', async () => {
+  for (const ct of [5121, 5123, 5126]) {
+    const max = ct === 5121 ? 255 : ct === 5123 ? 65535 : 1
+    const f = mutateGlb((g, bin) => {
+      const offset = g.bufferViews[2].byteOffset
+      const width = ct === 5121 ? 1 : ct === 5123 ? 2 : 4
+      g.accessors[2].componentType = ct
+      if (ct !== 5126) g.accessors[2].normalized = true
+      bin.fill(0, offset, offset + g.bufferViews[2].byteLength)
+      for (let i = 0; i < g.accessors[2].count; i++) {
+        const pos = offset + i * width * 4
+        if (ct === 5121) bin.writeUInt8(max, pos)
+        else if (ct === 5123) bin.writeUInt16LE(max, pos)
+        else bin.writeFloatLE(0.99999, pos)
+      }
+    })
+    assert.doesNotThrow(() => validateGlb(ab(f)))
+    const model = await importFighter(asFile(f))
+    const mapping = guessJoints(model.names)
+    assert.equal(model.validate(mapping), null)
+    model.dispose()
+    assert.equal(model.assetPool.disposed, true)
+    if (ct !== 5126) {
+      const bad = mutateGlb((g, bin) => {
+        const len = f.buffer.readUInt32LE(12)
+        Object.assign(g, JSON.parse(f.buffer.subarray(20, 20 + len).toString()))
+        const bytes = Buffer.from(f.buffer.subarray(28 + len))
+        const offset = g.bufferViews[2].byteOffset
+        if (ct === 5121) bytes.writeUInt8(max - 1, offset)
+        else bytes.writeUInt16LE(max - 1, offset)
+        return bytes
+      })
+      assert.throws(() => validateGlb(ab(bad)), /positive normalized sum/)
+    }
+  }
+  const noInfluence = await importFighter(asFile(makeGlbFixture('zeroWeightLimb')))
+  assert.match(noInfluence.validate(guessJoints(noInfluence.names)), /no positive skin weight/)
+  noInfluence.dispose()
+})
+
+test('MR-STK-03: reject extreme resting width/depth but preserve stylized rigs and recovery', async () => {
+  for (const scale of [[1000000, 1, 1], [1, 1, 1000000], [1, 0.0001, 1]]) {
+    const f = mutateGlb(g => { g.nodes[0].scale = scale }, 'validRigid')
+    assert.doesNotThrow(() => validateGlb(ab(f)))
+    await assert.rejects(importFighter(asFile(f)), /normalized width or depth/)
+  }
+  for (const scale of [[1, 1, 1], [5, 1, 3], [0.01, 0.01, 0.01]]) {
+    const f = mutateGlb(g => { g.nodes[0].scale = scale }, 'validRigid')
+    const model = await importFighter(asFile(f))
+    const mapping = guessJoints(model.names)
+    assert.equal(model.validate(mapping), null)
+    const instance = model.create(mapping)
+    instance.pose(new Fighter(0, 3, 0, 0), 0)
+    const size = new T.Box3().setFromObject(instance.root, true).getSize(new T.Vector3())
+    assert.ok(Math.abs(size.y - GLB_LIMITS.restHeight) < 1e-5)
+    assert.ok(size.x <= GLB_LIMITS.restHorizontalExtent && size.z <= GLB_LIMITS.restHorizontalExtent)
+    instance.dispose(); model.dispose()
+    assert.equal(model.assetPool.disposed, true)
+  }
+})
+
+test('MR-STK-02: movable parent with real descendant influence remains admissible', async () => {
+  const f = mutateGlb((g, bin) => {
+    const parent = g.nodes.length
+    g.nodes[0].children = g.nodes[0].children.map(i => i === 3 ? parent : i)
+    g.nodes[3].name = 'ArmDeform'
+    g.nodes.push({ name: 'LeftArm', children: [3] })
+    g.skins[0].joints.push(parent)
+    const accessor = g.accessors[g.skins[0].inverseBindMatrices]
+    const view = g.bufferViews[accessor.bufferView]
+    assert.equal(view.byteOffset + view.byteLength, bin.length)
+    const matrix = Buffer.alloc(64)
+    for (const i of [0, 5, 10, 15]) matrix.writeFloatLE(1, i * 4)
+    accessor.count++
+    view.byteLength += matrix.length
+    return Buffer.concat([bin, matrix])
+  })
+  const template = await importFighter(asFile(f))
+  assert.equal(template.validate(guessJoints(template.names)), null)
+  template.dispose()
 })

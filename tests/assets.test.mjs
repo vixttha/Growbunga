@@ -399,3 +399,35 @@ test('AM-T33 queued reload of removed registration cannot publish stale selectio
   m.purgeIdle()
   assert.equal(m.snapshot().sources, 0)
 })
+
+test('MR-STK-02/03: registry rejects both real importer counterexamples transactionally', async () => {
+  const m = new AssetManager()
+  const valid = await add(m, file())
+  const instance = m.create(valid.model)
+  const invalid = [
+    [mutateGlb((g, bin) => {
+      const offset = g.bufferViews[2].byteOffset
+      bin.fill(0, offset + 8 * 16, offset + 16 * 16)
+    }), /positive normalized sum/],
+    [mutateGlb(g => { g.nodes[0].scale = [1000000, 1, 1] }, 'validRigid'), /normalized width or depth/],
+  ]
+  for (const [fixture, pattern] of invalid) {
+    await assert.rejects(m.prepare(new File([fixture.buffer], fixture.name)), pattern)
+    assert.equal(m.selectedModel, valid.model)
+    assert.equal(m.snapshot().registered, 1)
+    assert.equal(m.snapshot().instances, 1)
+    assert.equal(m.snapshot().drafts, 0)
+  }
+  instance.dispose()
+  m.remove(valid.model)
+  m.purgeIdle()
+  const state = m.snapshot()
+  for (const key of ['registered','sources','resident','instances','drafts','sourceBytes','resourceBytes','instanceBytes','reservedSourceBytes','reads'])
+    assert.equal(state[key], 0, key)
+  assert.equal(state.decoding, false)
+  assert.equal(state.queued, false)
+  const recovered = await add(m, file('validRigid'))
+  assert.ok(m.remove(recovered.model))
+  m.purgeIdle()
+  assert.equal(m.snapshot().resourceBytes, 0)
+})

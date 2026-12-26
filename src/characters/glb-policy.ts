@@ -6,6 +6,8 @@ export const GLB_LIMITS = Object.freeze({
   skins: 32, joints: 256, vertices: 250_000, triangles: 500_000,
   accessorBytes: 64 * 1024 * 1024, textureSide: 4096,
   texturePixels: 16 * 1024 * 1024,
+  // Rest-only proportions: a 1.8 m fighter can be up to four times as wide/deep.
+  restHeight: 1.8, restHorizontalExtent: 7.2,
 })
 
 type Obj = Record<string, unknown>
@@ -225,7 +227,7 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
       const weights = attrs.WEIGHTS_0 === undefined ? undefined : ref(accessors, attrs.WEIGHTS_0)
       if (Boolean(joints) !== Boolean(weights) ||
           (joints && (joints.n !== 4 || ![5121, 5123].includes(joints.ct) || joints.normalized === true)) ||
-          (weights && (weights.n !== 4 || !(weights.ct === 5126 || ([5121, 5123].includes(weights.ct) && weights.normalized === true)))))
+          (weights && (weights.n !== 4 || !((weights.ct === 5126 && weights.normalized !== true) || ([5121, 5123].includes(weights.ct) && weights.normalized === true)))))
         fail('invalid skin attributes.')
       skinAttributes.push({ joints, weights })
       let count = pos.count
@@ -273,8 +275,24 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
       for (const { joints, weights } of c.skinAttributes) {
         if (skin !== undefined && (!joints || !weights)) fail('missing skinned vertex attributes.')
         if (skin !== undefined && joints && weights) {
-          for (let j = 0; j < joints.count; j++) for (let k = 0; k < 4; k++) {
-            if (joints.read(j, k) >= skin || weights.read(j, k) < 0 || (weights.ct === 5126 && weights.read(j, k) > 1)) fail('invalid skin vertex influence.')
+          // Validate source bytes, before Three can turn zero-sum weights into
+          // a synthetic first-joint influence via normalizeSkinWeights().
+          const expectedSum = weights.ct === 5121 ? 255 : weights.ct === 5123 ? 65535 : 1
+          const tolerance = weights.ct === 5126 ? 1e-4 : 0
+          for (let j = 0; j < joints.count; j++) {
+            let total = 0
+            const positiveJoints = new Set<number>()
+            for (let k = 0; k < 4; k++) {
+              const joint = joints.read(j, k), weight = weights.read(j, k)
+              if (joint >= skin || weight < 0 || weight > expectedSum) fail('invalid skin vertex influence.')
+              if (weight > 0) {
+                if (positiveJoints.has(joint)) fail('duplicate positive skin vertex influence.')
+                positiveJoints.add(joint)
+              }
+              total += weight
+            }
+            if (total <= 0 || Math.abs(total - expectedSum) > tolerance)
+              fail('skin vertex weights must have a positive normalized sum.')
           }
         }
       }

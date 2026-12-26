@@ -28,3 +28,7 @@ Existing Arena numeric model identifiers remain compatible; enemies still use th
 AM-T01–30: exact individual tests in tests/assets.test.mjs, covering registry, identity, cache, lease/bitmap disposal, queue and stale work, rollback, built-in/game compatibility, 100 real import/unload cycles, 100 selection switches, 100 duplicate imports, teardown and preserved GLB policy. AM-T31–33 additionally cover source record cap, reserved selection instance and removed-registration reload races. Real browser probes B-ASSET-REGISTRY-LIFECYCLE and B-BITMAP-FINAL-RELEASE check roster/duplicate/replace/remove workflow, real bitmap closure, no HTTP requests and no page errors. Preserve all 38 prior tests and all 42 probes. Require 71 unit tests, 44 probes, browser smoke, security gates and identical SHA-256 across all six runners. Node-only tests use injected bounded decoder for deterministic race/pressure assertions plus real GLB fixtures for actual parser and instance lifecycle tests.
 
 No production Frank validation, animation support, physical GPU profiling, gameplay redesign or release certification before exact-head CI. Owner merge approval required after prior stacked PRs are reconciled.
+
+### Inherited import correction
+
+MR-STK-02/03 enforce raw weight sums and normalized resting extent in the same preflight/decode paths used by registry admission. A real registry regression verifies rejection, preservation of an existing live character, resource-accounting cleanup, and subsequent valid registration.

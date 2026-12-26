@@ -123,10 +123,17 @@ try {
   assert.equal(s.state, 'pause')
   const pausedClock = s.clock
   await page.waitForTimeout(250)
+  // Assert the invariant while still paused. Checking after resume is rAF-scheduling
+  // dependent because the first resumed simulation frame may already have advanced.
+  s = await readState()
+  assert.equal(s.state, 'pause')
+  assert.equal(s.clock, pausedClock, 'game clock must remain frozen for the entire paused interval')
   await page.keyboard.press('KeyP')
   s = await readState()
   assert.equal(s.state, 'game')
-  assert.equal(s.clock, pausedClock, 'pause/resume must not leak unsimulated clock time')
+  await page.evaluate(() => window.advanceTime(100))
+  s = await readState()
+  assert.ok(s.clock > pausedClock, 'game clock must resume advancing after gameplay resumes')
 
   // 7. Portrait viewport layout bounds sanity (GB-20)
   await page.setViewportSize({ width: 390, height: 844 })

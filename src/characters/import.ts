@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { Fighter } from '../game/arena.ts'
 import type { Costume } from './mascot.ts'
 import { applyKnockout } from './mascot.ts'
 

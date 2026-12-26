@@ -97,3 +97,7 @@ The verification matrix covers:
 - All six standalone artifacts were byte-identical: `bb69e12f56e695fb751d868d99377e9301e67a95f63cdccc3725f61973013817`.
 - The additional isolated storage-denial probe runs after closing the primary WebGL context; this removes the macOS Node 22 multi-context contention.
 - See `docs/merge-readiness.md` for the final merge decision and outstanding release gates.
+
+## v0.1.2 post-merge reconciliation
+
+The historical pre-merge notes above are retained as provenance. PR #2 merged v0.1.2 to main at `90d8330e6ae33121142b853d5e2ca49ba162248c`. See the root [implementation plan](../implementation_plan.md) for current CI, the post-merge security and regression audit, repository protection status, corrective branch and explicit remaining gates. The owner decision rule remains in force.

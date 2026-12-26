@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { Box3, Vector3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
+import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
-import { importFighter, validateMapping, createAssetPool } from '../src/characters/import.ts'
+import { importFighter, createAssetPool } from '../src/characters/import.ts'
 import { makeGlbFixture } from './fixtures/glb-builder.mjs'
 
 const distPath = resolve('dist/Growbunga.html')

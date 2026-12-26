@@ -36,6 +36,7 @@ npm test
 npm run build
 npm run verify
 npm run test:browser
+npm run test:security
 ```
 
 Open `dist/Growbunga.html` directly. The build embeds the code, styles and Three.js notice in the single HTML file.
@@ -44,6 +45,6 @@ Open `dist/Growbunga.html` directly. The build embeds the code, styles and Three
 
 The sequential remediation, six-runner byte-reproducibility gate, regression requirements and release controls are documented in [docs/engineering-pipeline.md](docs/engineering-pipeline.md). The default branch is not changed by development work; merges and releases require owner approval.
 
-## License
+## License & Distribution Notice
 
-Growbunga's original project files are offered under [PolyForm Strict 1.0.0](LICENSE). Three.js retains its [MIT license](https://github.com/mrdoob/three.js/blob/r183/LICENSE). Third-party dependencies retain their own terms.
+Growbunga's original project files are offered under [PolyForm Strict 1.0.0](LICENSE) (personal and noncommercial use; no third-party redistribution or derivative works without separate permission from the owner). `package.json` remains `private: true` because this project is not published to npm. The project owner may distribute official `dist/Growbunga.html` builds directly for personal offline play. Three.js retains its [MIT license](https://github.com/mrdoob/three.js/blob/r183/LICENSE) (embedded inside `dist/Growbunga.html`), and third-party dependencies retain their own terms.

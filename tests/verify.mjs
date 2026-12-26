@@ -378,6 +378,43 @@ await probe('DA-01-IMPORTED-GLB-KNOCKOUTS', async () => {
   return 'Weighted and rigid imported GLBs exercised all five finishers plus stomp with finite rendered bounds.'
 })
 
+await probe('KO-ALL-MODES-AND-BUILTINS', () => {
+  for (const mode of ['Survival', 'Boss Fight', 'Height Race']) {
+    for (const model of [0, 1, 2]) {
+      const g = new Arena(mode, model)
+      g.enemies = []
+      target(g, -0.4, 1.5, 1)
+      target(g, 0.4, 1.5, 1)
+      const part = model
+      finish(g, part, Math.PI)
+      assert.equal(g.corpses.length, 2, mode + ' model=' + model + ' should retain both KO visuals')
+      for (const corpse of g.corpses) {
+        const root = createMascot(model, false).root
+        applyKnockout(root, corpse)
+        assert.ok(Number.isFinite(root.position.x) && Number.isFinite(root.rotation.x))
+        assert.ok(root.scale.toArray().every(Number.isFinite))
+      }
+      g.stepVisuals(1)
+      assert.equal(g.corpses.length, 0)
+    }
+  }
+  const boss = new Arena('Boss Fight', 0)
+  boss.enemies = []
+  boss.wave = 3
+  boss.spawn()
+  boss.enemies[0].x = 0
+  boss.enemies[0].z = 1.5
+  boss.enemies[0].hp = 1
+  boss.enemies[0].wait = 100
+  finish(boss, 4)
+  assert.equal(boss.result, 'win')
+  assert.equal(boss.corpses.length, 1)
+  assert.equal(boss.corpses[0].death?.duration, 0.65)
+  boss.stepVisuals(1)
+  assert.equal(boss.corpses.length, 0)
+  return 'All three modes x three built-in fighters, simultaneous knockouts, boss defeat and corpse cleanup verified.'
+})
+
 // ---------- BROWSER PROBES (CROSS-PLATFORM PLAYWRIGHT DISCOVERY) ----------
 const launchOpts = {
   headless: true,

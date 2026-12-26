@@ -1,0 +1,247 @@
+import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { Fighter } from '../game/arena.ts'
+
+export interface Costume {
+  root: T.Group
+  pose(f: Fighter, time: number): void
+}
+
+const ball = new T.SphereGeometry(1, 18, 12)
+const cylinder = new T.CylinderGeometry(1, 1, 1, 20)
+const can = new T.CylinderGeometry(0.409, 0.33, 0.696, 24)
+const cube = new T.BoxGeometry(1, 1, 1)
+const round = new RoundedBoxGeometry(1, 1, 1, 2, 0.19)
+const black = 0x160f29
+const white = 0xfff8dc
+const materials = new Map<number, T.Material>()
+const outline = new T.MeshBasicMaterial({ color: black, side: T.BackSide })
+function color(hex: number) {
+  if (!materials.has(hex))
+    materials.set(hex, new T.MeshStandardMaterial({ color: hex, roughness: 0.66, flatShading: false }))
+  return materials.get(hex)!
+}
+function group(parent: T.Object3D, x = 0, y = 0, z = 0) {
+  const obj = new T.Group()
+  obj.position.set(x, y, z)
+  parent.add(obj)
+  return obj
+}
+function mesh(
+  parent: T.Object3D,
+  geo: T.BufferGeometry,
+  hex: number,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  rim = 0,
+) {
+  const obj = new T.Mesh(geo, color(hex))
+  obj.scale.set(w, h, d)
+  obj.position.set(x, y, z)
+  parent.add(obj)
+  if (rim) {
+    const edge = new T.Mesh(geo, outline)
+    edge.scale.set(1 + rim / w, 1 + rim / h, 1 + rim / d)
+    obj.add(edge)
+  }
+  return obj
+}
+function oval(
+  parent: T.Object3D,
+  hex: number,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  rim = 0,
+) {
+  return mesh(parent, ball, hex, x, y, z, w, h, d, rim)
+}
+function bar(parent: T.Object3D, hex: number, w: number, rim = 0) {
+  return mesh(parent, cylinder, hex, 0, 0, 0, w, 1, w, rim)
+}
+function span(obj: T.Object3D, a: T.Vector3, b: T.Vector3) {
+  const delta = b.clone().sub(a)
+  obj.position.copy(a).lerp(b, 0.5)
+  obj.scale.y = delta.length()
+  obj.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), delta.normalize())
+}
+function face(head: T.Group, z: number) {
+  for (const s of [-1, 1]) {
+    const eye = oval(head, white, s * 0.137, 0.02, z, 0.142, 0.173, 0.085, 0.012)
+    eye.rotation.z = s * 0.17
+    oval(head, black, s * 0.118, 0.015, z + 0.076, 0.067, 0.101, 0.026)
+    oval(head, white, s * 0.118 - 0.013, 0.053, z + 0.101, 0.018, 0.023, 0.006)
+    const brow = mesh(head, round, black, s * 0.145, 0.15, z + 0.063, 0.278, 0.058, 0.069)
+    brow.rotation.z = s * 0.4
+  }
+  oval(head, black, 0, -0.188, z + 0.006, 0.178, 0.106, 0.051)
+  oval(head, 0xff386b, 0, -0.235, z + 0.048, 0.092, 0.039, 0.015)
+  mesh(head, round, white, 0, -0.146, z + 0.056, 0.19, 0.043, 0.022)
+}
+
+function mascot(head: T.Group, body: T.Group, model: number) {
+  if (model === 0) {
+    oval(body, 0xffb34d, 0, 0.21, -0.068, 0.416, 0.54, 0.34, 0.018)
+    oval(head, 0xfda445, 0, -0.055, -0.06, 0.416, 0.43, 0.34, 0.018)
+    oval(body, 0xc42a45, 0, 0.23, 0.175, 0.259, 0.5, 0.244, 0.012)
+    oval(head, 0xe94038, 0, -0.04, 0.164, 0.285, 0.408, 0.245, 0.016)
+    for (let i = 0; i < 12; i++) {
+      const y = i * 0.052
+      const a = 0.14 * Math.sin(i * 1.6)
+      oval(body, 0xffe031, a, y, 0.419 - y * 0.07, 0.092, 0.055, 0.035)
+    }
+    for (const s of [-1, 1]) oval(head, 0xffcc74, s * 0.31, -0.065, 0.104, 0.104, 0.389, 0.21)
+    face(head, 0.409)
+    mesh(head, round, 0x07eec7, 0, 0.29, 0.197, 0.734, 0.105, 0.54, 0.014)
+    mesh(head, round, 0x09bff9, 0, 0.286, 0.445, 0.625, 0.076, 0.351, 0.01)
+    for (const s of [-1, 1]) mesh(head, cube, 0xfade32, s * 0.19, 0.295, 0.624, 0.12, 0.058, 0.012)
+  } else if (model === 1) {
+    oval(body, 0xffb445, 0, 0.086, 0, 0.49, 0.18, 0.446, 0.022)
+    oval(body, 0x63273d, 0, 0.25, 0, 0.51, 0.152, 0.472, 0.018)
+    mesh(body, round, 0xffdd14, 0, 0.36, 0, 0.82, 0.098, 0.83, 0.014).rotation.y = 0.79
+    oval(body, 0xef3b50, 0, 0.42, 0, 0.466, 0.08, 0.428)
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6
+      oval(body, 0x66ec3d, Math.sin(a) * 0.413, 0.48, Math.cos(a) * 0.398, 0.147, 0.066, 0.112)
+    }
+    oval(head, 0xffa32d, 0, -0.08, 0, 0.483, 0.437, 0.458, 0.02)
+    for (let i = -2; i <= 2; i++)
+      oval(head, white, i * 0.114, 0.265 - Math.abs(i) * 0.035, 0.255, 0.039, 0.019, 0.016).rotation.z =
+        i * 0.49
+    face(head, 0.43)
+  } else {
+    const geo = can
+    mesh(body, geo, 0x19bbf1, 0, 0.29, 0, 1, 1, 1, 0.016)
+    bar(body, white, 0.37).scale.y = 0.095
+    mesh(body, cylinder, 0xf95096, 0, 0.28, 0, 0.393, 0.191, 0.393)
+    mesh(head, cylinder, 0x20d9fd, 0, -0.01, 0, 0.419, 0.63, 0.419, 0.016)
+    mesh(head, cylinder, white, 0, 0.32, 0, 0.465, 0.068, 0.465, 0.012)
+    mesh(head, cylinder, 0xff4771, 0.103, 0.449, 0, 0.049, 0.224, 0.049, 0.01).rotation.z = -0.3
+    mesh(head, cylinder, white, 0.19, 0.563, 0, 0.05, 0.153, 0.05, 0.01).rotation.z = -1.24
+    face(head, 0.412)
+  }
+}
+
+export function createMascot(model: number, player: boolean): Costume {
+  const root = new T.Group()
+  const body = group(root)
+  const head = group(root)
+  const accent = player ? 0xffeb37 : 0xff3e89
+  const skin = [0xffa053, 0xffc16a, 0x41daff][model]
+  const glove = [0xff285f, 0x8264ff, 0xff7b21][model]
+  mascot(head, body, model)
+  const neck = bar(root, skin, 0.18, 0.013)
+  const limbs = [1, -1].map((s) => {
+    const shoe = group(root)
+    mesh(shoe, round, white, 0, 0.055, 0.048, 0.351, 0.106, 0.54, 0.015)
+    mesh(shoe, round, glove, 0, 0.159, 0.04, 0.352, 0.18, 0.528, 0.014)
+    mesh(shoe, round, accent, 0, 0.21, -0.044, 0.36, 0.084, 0.267, 0.012)
+    mesh(shoe, round, white, 0, 0.241, 0.097, 0.24, 0.032, 0.043)
+    const upper = bar(root, 0x292044, 0.115, 0.014)
+    const lower = bar(root, skin, 0.092, 0.012)
+    const knee = oval(root, 0x292044, 0, 0, 0, 0.122, 0.122, 0.122)
+    const fist = group(root)
+    oval(fist, glove, 0, 0, 0, 0.243, 0.238, 0.258, 0.018)
+    oval(fist, glove, -s * 0.138, -0.08, 0.127, 0.134, 0.151, 0.132, 0.009)
+    mesh(fist, round, white, 0, 0, -0.199, 0.349, 0.364, 0.151, 0.014)
+    mesh(fist, round, accent, 0, 0, -0.248, 0.362, 0.372, 0.077)
+    const bicep = oval(root, skin, 0, 0, 0, 0.151, 0.194, 0.151, 0.012)
+    const forearm = bar(root, skin, 0.122, 0.014)
+    const elbow = oval(root, skin, 0, 0, 0, 0.131, 0.131, 0.131)
+    return { s, shoe, upper, lower, knee, fist, bicep, forearm, elbow }
+  })
+  return {
+    root,
+    pose(f, time) {
+      const growth = (f.size - 1.8) / 0.21
+      const base = 1 + 0.019 * growth
+      const neckLevel = f.levels[4]
+      const neckExtra = neckLevel * 0.125
+      const bob = Math.sin(f.walk) * 0.026 * (f.moving ? 1 : 0) + 0.014 * Math.sin(time * 4 + f.id)
+      const hip = 0.514 + growth * 0.13 - neckLevel * 0.07 + bob
+      const headY = f.size - 0.38 * base + bob
+      const phase = (part: number) => {
+        const a = f.attacks.find((a) => a.part === part)
+        if (!a) return 0
+        return a.landed
+          ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
+          : -0.33 * Math.sin((Math.PI * a.elapsed) / a.windup)
+      }
+      const nod = phase(4)
+      body.scale.setScalar(base)
+      body.position.set(0, hip, 0)
+      body.rotation.z = 0.042 * Math.sin(time * 3 + f.id)
+      head.scale.setScalar(base)
+      head.position.set(
+        nod * Math.sin(nod * 4) * neckExtra * 0.4,
+        headY - Math.max(0, nod) * (headY - 0.82),
+        nod * (1.48 + neckExtra),
+      )
+      head.rotation.x = nod * 0.9
+      span(neck, new T.Vector3(0, hip + 0.41 * base, 0), head.position)
+      for (const [i, l] of limbs.entries()) {
+        const s = l.s
+        const kick = phase(i + 2)
+        const jab = phase(i)
+        const swing = f.attacks.find((a) => a.part === i)
+        const leg = f.levels[i + 2]
+        const arm = f.levels[i]
+        const step = f.moving ? Math.sin(f.walk + i * Math.PI) : 0
+        const lift = kick > 0 ? kick * 0.57 : -kick * 1.8
+        const long = leg * 0.093
+        const foot = new T.Vector3(
+          s * 0.238 * base,
+          Math.max(0, step * 0.09) + lift,
+          step * 0.15 + kick * (1.76 + long),
+        )
+        l.shoe.position.copy(foot)
+        l.shoe.rotation.x = -kick * 0.72
+        l.shoe.scale.setScalar(base + Math.min(0.7, leg * 0.032))
+        const top = new T.Vector3(s * 0.22 * base, hip + 0.09, 0)
+        const ankle = foot.clone().add(new T.Vector3(0, 0.19 * base, 0))
+        const knee = top.clone().lerp(ankle, 0.5)
+        knee.x += s * (0.052 + long * 0.32)
+        knee.z += 0.129 + long * 0.35
+        l.knee.position.copy(knee)
+        span(l.upper, top, knee)
+        span(l.lower, knee, ankle)
+        const shoulder = new T.Vector3(s * 0.394 * base, hip + 0.44 * base, 0)
+        const length = arm * 0.155
+        const elbow = new T.Vector3(
+          s * (0.585 * base + length * 0.29),
+          hip + 0.28 * base - length * 0.27,
+          0.114,
+        )
+        const glove = new T.Vector3(
+          s * (0.58 * base + length * 0.42),
+          Math.max(0.34, hip + 0.32 * base - length * 0.54),
+          0.51 * base + length * 0.21,
+        )
+        if (jab !== 0) {
+          const sweep = swing?.landed ? Math.min(1.6, arm * 0.14) * (1 - 2 * jab) : 0
+          const distance = 1.93 + Math.min(3.4, length * 1.3)
+          glove.x += s * jab * (0.19 + Math.sin(sweep) * distance)
+          glove.z += jab * Math.cos(sweep) * distance
+          glove.y += jab * (0.65 - glove.y)
+          elbow.lerp(glove, 0.54 * jab)
+        }
+        l.fist.position.copy(glove)
+        l.fist.rotation.y = s * 0.24
+        l.fist.scale.setScalar(base + Math.min(0.9, arm * 0.037))
+        l.elbow.position.copy(elbow)
+        span(l.bicep, shoulder, elbow)
+        l.bicep.scale.y *= 0.68
+        span(l.forearm, elbow, glove)
+      }
+      root.position.set(f.x, 0, f.z)
+      root.rotation.y = f.facing
+    },
+  }
+}

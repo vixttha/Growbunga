@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Growbunga</title>
+    <style>
+      /* STYLES */
+    </style>
+  </head>
+  <body>
+    <main id="menu">
+      <div class="logo">GROW<span>BUNGA!</span></div>
+      <div class="tag">EVERY KILL MAKES YOU TALLER</div>
+      <div class="picker">
+        <button id="prev" aria-label="Previous fighter">‹</button>
+        <strong id="name"></strong>
+        <button id="next" aria-label="Next fighter">›</button>
+        <button id="import">+ GLB</button>
+        <input type="file" accept=".glb" id="file" hidden />
+      </div>
+      <div id="modeList">
+        <button id="start-btn"><b>Survival</b><small>Outlast the crowd</small></button>
+        <button><b>Boss Fight</b><small>Crush the giant</small></button>
+        <button><b>Height Race</b><small>Beat the 6 m roof</small></button>
+      </div>
+      <div class="controls">
+        <span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Aim</span>
+        <span><kbd>L / R click</kbd> Punch</span><span><kbd>Q / E</kbd> Kick</span
+        ><span><kbd>Space</kbd> Headbutt</span>
+      </div>
+      <p id="msg" role="status"></p>
+    </main>
+    <aside id="hud" hidden>
+      <div class="stats">
+        <div id="health"></div>
+        <div id="meter"></div>
+        <div id="score"></div>
+      </div>
+      <div id="goal"></div>
+      <div id="moves"></div>
+      <div id="cross"></div>
+      <div id="caption"></div>
+      <div id="damage"></div>
+    </aside>
+    <div id="tools">
+      <button id="sound" aria-label="Toggle sound">Sound on</button
+      ><button id="pause" hidden>Pause</button>
+    </div>
+    <div id="cover" hidden>
+      <section>
+        <h1 id="title"></h1>
+        <p id="summary"></p>
+        <button id="resume">Resume</button><button id="retry">Play again</button>
+        <button id="back">Main menu</button>
+      </section>
+    </div>
+    <section id="setup" hidden>
+      <h2>Map your fighter</h2>
+      <div id="joints"></div>
+      <p id="issue" role="status"></p>
+      <div id="preview"></div>
+      <button id="use">Use fighter</button><button id="cancel">Cancel</button>
+    </section>
+    <script>
+      /* GAME */
+    </script>
+    <!-- THREE_NOTICE -->
+  </body>
+</html>

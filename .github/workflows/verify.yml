@@ -1,35 +1,49 @@
-name: Verify Cross-Platform (Ubuntu / Windows / macOS)
+name: Verify Cross-Platform and Release Gates
 
 on:
   push:
-    branches: [v0.1.1-phases-a-d]
+    branches:
+      - main
+      - v0.1.1-phases-a-d
+      - 'pipeline/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: growbunga-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   verify:
+    name: Verify (${{ matrix.os }} / Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest, macos-latest]
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npm test
-      - name: Install Playwright Chromium (Ubuntu with system deps)
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Unit and regression tests
+        run: npm test
+      - name: Install Playwright Chromium (Linux)
         if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium
       - name: Install Playwright Chromium (Windows / macOS)
         if: runner.os != 'Linux'
         run: npx playwright install chromium
-      - name: Build twice and check deterministic hash
+      - name: Build twice and verify deterministic output
         shell: bash
         run: |
           npm run build
@@ -40,5 +54,29 @@ jobs:
           echo "Build SHA256 #1: $H1"
           echo "Build SHA256 #2: $H2"
           test "$H1" = "$H2"
-      - run: npm run verify
-      - run: npm run test:browser
+      - name: Mechanical, import, and browser verification
+        run: npm run verify
+      - name: Offline desktop browser smoke tests
+        run: npm run test:browser
+      - name: Retain canonical standalone build
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '22'
+        uses: actions/upload-artifact@v4
+        with:
+          name: growbunga-v0.1.1-standalone
+          path: dist/Growbunga.html
+          if-no-files-found: error
+          retention-days: 7
+
+  dependency-audit:
+    name: Dependency security audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Audit production and development dependencies
+        run: npm audit --audit-level=high

@@ -124,6 +124,9 @@ export class Arena {
     f.z = clamp(f.z, -boundary, boundary)
   }
   stepVisuals(dt: number) {
+    if (this.player.death) {
+      this.player.death.age = Math.min(this.player.death.duration, this.player.death.age + dt)
+    }
     for (const c of this.corpses) {
       if (c.death) c.death.age += dt
     }

@@ -30,7 +30,9 @@ let savedImport: Awaited<ReturnType<typeof importFighter>> | undefined
 let savedCostume: View['custom']
 const keys = new Set<string>()
 const held = new Set<number>()
-const bindings: Record<string, number> = { KeyQ: 2, KeyE: 3, Space: 4 }
+const bindings: Record<string, number> = { KeyJ: 0, KeyK: 1, KeyQ: 2, KeyE: 3, Space: 4 }
+const isReducedMotion = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const buttons = Array.from(el('modeList').querySelectorAll('button'))
 const clock = (seconds: number) =>
   Math.floor(seconds / 60) + ':' + ((Math.floor(seconds * 100) % 6000) / 100).toFixed(2).padStart(5, '0')
@@ -126,7 +128,7 @@ function hud(g: Arena) {
   el('health').textContent = p.hp + ' HP'
   el('health').style.background = 'linear-gradient(90deg,#ff336c ' + p.hp + '%,#4f365d ' + p.hp + '%)'
   el('meter').textContent = meters(p.size)
-  el('score').textContent = p.kills + ' KILLS  ·  ' + names[p.model].toUpperCase()
+  el('score').textContent = p.kills + ' KOs  ·  ' + names[p.model].toUpperCase()
   const goal =
     g.mode === 'Height Race'
       ? clock(g.time) + '  /  BEAT ' + meters(roof)
@@ -138,7 +140,8 @@ function hud(g: Arena) {
             ? '  ·  ' + (sessionOnly ? 'SESSION' : 'BEST') + ' ' + meters(record)
             : ' / 3')
   el('goal').textContent = goal
-  el('damage').style.opacity = String(Math.min(1, p.flash * 6))
+  const flashScale = isReducedMotion() ? 0.35 : 1
+  el('damage').style.opacity = String(Math.min(1, p.flash * 6) * flashScale)
   el('caption').style.opacity = String(Math.min(1, captionTime * 5))
   el('cross').style.left = (view.cursor.x + 1) * 50 + '%'
   el('cross').style.top = (1 - view.cursor.y) * 50 + '%'
@@ -153,7 +156,7 @@ function pause() {
   change('pause')
   el('title').textContent = 'Paused'
   el('summary').textContent =
-    'WASD to move · Mouse to aim · Click to punch · Q / E to kick · Space to headbutt · Wheel/+/- zoom · R reset · V overview'
+    'WASD to move · Mouse to aim · Click or J/K to punch · Q/E to kick · Space to headbutt · Wheel/+/- zoom · R reset · V overview'
 }
 function finish(g: Arena) {
   change('end')
@@ -167,10 +170,10 @@ function finish(g: Arena) {
     meters(g.player.size) +
     '  ·  ' +
     g.player.kills +
-    ' kills  ·  ' +
+    ' KOs  ·  ' +
     clock(g.time) +
     (g.mode === 'Survival' ? '  ·  Best ' + meters(record) : '')
-  sound.speak(win ? 'A monumental victory.' : 'The reign of terror has ended.')
+  sound.speak(win ? 'A monumental victory.' : 'The snack legend rests.')
 }
 buttons.forEach((button, i) => (button.onclick = () => start(modes[i])))
 el('pause').onclick = pause
@@ -299,8 +302,18 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return
   if (e.code === 'KeyF' && state !== 'setup') {
-    if (document.fullscreenElement) void document.exitFullscreen()
-    else void document.documentElement.requestFullscreen()
+    try {
+      if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {})
+      else void document.documentElement.requestFullscreen?.().catch(() => {})
+    } catch {
+      // Ignore fullscreen denial on restricted browsers.
+    }
+  }
+  if (e.metaKey) {
+    // macOS Cmd shortcuts can swallow keyup events; clear held state proactively.
+    keys.clear()
+    held.clear()
+    return
   }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (state === 'pause') el('resume').click()
@@ -344,14 +357,16 @@ window.addEventListener('mousemove', (e) =>
 )
 const canvas = view.renderer.domElement
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
-// Phase D scroll wheel zoom (isolated from combat inputs)
+// Phase D scroll wheel zoom (normalized for Windows/Linux wheel + macOS inertial trackpads)
 canvas.addEventListener(
   'wheel',
   (e) => {
     if (state !== 'game') return
     e.preventDefault()
     if (e.deltaY === 0) return
-    const factor = e.deltaY > 0 ? 1.16 : 1 / 1.16
+    const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1
+    const pixels = Math.max(-180, Math.min(180, e.deltaY * scale))
+    const factor = Math.pow(1.0018, pixels)
     view.zoomBy(factor)
   },
   { passive: false },
@@ -378,7 +393,7 @@ function step(dt: number) {
     return
   }
   if (state === 'end' && game) {
-    // GB-10: let death animations and particle bursts finish without altering result or clock.
+    // GB-10 & MR-01: advance player & enemy death visuals without altering result or clock.
     game.stepVisuals(dt)
     return
   }
@@ -415,6 +430,7 @@ function info(f: Fighter) {
     attacks: f.attacks.map((a) => a.part),
     cooldown: f.cooldown,
     dying: !!f.death,
+    deathAge: f.death?.age ?? 0,
   }
 }
 window.render_game_to_text = () =>
@@ -428,6 +444,8 @@ window.render_game_to_text = () =>
     axes: 'x right, z down, origin center, bounds ±14',
     moves,
     camera: view.cameraState(),
+    playerBounds: game ? view.projectFighterBounds(game.player) : null,
+    playerIndicators: game ? view.activeIndicatorInfo(game.player) : [],
     player: game ? info(game.player) : undefined,
     enemies: game?.enemies.map(info),
     corpses: game?.corpses.length ?? 0,

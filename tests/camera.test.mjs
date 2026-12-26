@@ -50,6 +50,7 @@ test('GB-06/Phase D: head and feet stay inside frustum from 0 to 1000 kills acro
     for (const kills of killCounts) {
       const f = new Fighter(0, model, 0, 0)
       f.kills = kills
+      f.levels[4] = kills // vertical neck growth exercises extreme camera height framing
       const vH = visualHeight(f)
       assert.ok(vH >= height(kills))
       for (const aspect of aspects) {
@@ -113,19 +114,23 @@ test('Phase C: applyKnockout produces distinct finite transforms for all finishi
   }
 })
 
-test('GB-14: validateMapping rejects missing, duplicate, and nested ancestor/descendant bones', () => {
+test('GB-14/MR-03: validateMapping rejects missing, duplicate, nested, and zero-weight bones', () => {
   const root = new T.Bone()
-  const armL = new T.Bone()
-  const forearmL = new T.Bone()
-  const armR = new T.Bone()
-  const legL = new T.Bone()
-  const legR = new T.Bone()
-  const neck = new T.Bone()
+  const armL = new T.Bone(); armL.name = 'LeftArm'
+  const forearmL = new T.Bone(); forearmL.name = 'LeftForearm'
+  const armR = new T.Bone(); armR.name = 'RightArm'
+  const legL = new T.Bone(); legL.name = 'LeftLeg'
+  const legR = new T.Bone(); legR.name = 'RightLeg'
+  const neck = new T.Bone(); neck.name = 'Neck'
   root.add(armL, armR, legL, legR, neck)
   armL.add(forearmL)
   const bones = [armL, forearmL, armR, legL, legR, neck]
-  assert.equal(validateMapping(bones, [0, 2, 3, 4, 5]), null)
-  assert.ok(validateMapping(bones, [0, 1, 3, 4, 5])?.includes('nested'))
-  assert.ok(validateMapping(bones, [0, 0, 3, 4, 5])?.includes('different'))
-  assert.ok(validateMapping(bones, [-1, 2, 3, 4, 5])?.includes('missing'))
+  const weights = new Map(bones.map((b) => [b, 1]))
+  assert.equal(validateMapping(bones, [0, 2, 3, 4, 5], weights, true), null)
+  assert.ok(validateMapping(bones, [0, 1, 3, 4, 5], weights, true)?.includes('nested'))
+  assert.ok(validateMapping(bones, [0, 0, 3, 4, 5], weights, true)?.includes('different'))
+  assert.ok(validateMapping(bones, [-1, 2, 3, 4, 5], weights, true)?.includes('missing'))
+  weights.set(armL, 0)
+  weights.set(forearmL, 0)
+  assert.ok(validateMapping(bones, [0, 2, 3, 4, 5], weights, true)?.includes('no positive skin weight'))
 })

@@ -9,12 +9,15 @@ export interface Costume {
 }
 
 /**
- * Full visual silhouette height including accessories (e.g. Fizz Kid's straw).
- * Camera framing uses this; Height Race and HUD meter use nominal standing `f.size` (GB-08).
+ * Approximate standing silhouette height from independent leg/neck geometry plus accessories.
+ * Camera framing uses actual posed mesh Box3; Height Race and HUD meter use nominal `f.size` (GB-08, MR-05).
  */
 export function visualHeight(f: Fighter): number {
+  const legLevel = Math.max(f.levels[2], f.levels[3])
+  const neckLevel = f.levels[4]
   const accessory = f.model === 2 ? 0.27 : f.model === 0 ? 0.04 : 0.03
-  return f.size + accessory
+  const geomHeight = 1.8 + legLevel * 0.21 + neckLevel * 0.21 + (f.boss ? 2.8 : 0)
+  return Math.max(geomHeight, 1.8 + (f.boss ? 2.8 : 0)) + accessory
 }
 
 const upAxis = new T.Vector3(0, 1, 0)
@@ -254,9 +257,10 @@ export function createMascot(model: number, player: boolean): Costume {
   return {
     root,
     pose(f, time) {
-      const growth = (f.size - 1.8) / 0.21
-      // GB-12: torso and head stay at constant scale so limb growth is strictly independent.
+      // MR-05: torso, head, legs, arms, and neck are strictly independent physical parts.
+      // Canonical progression height `f.size` (+21 cm per kill) is tracked separately for HUD/Height Race.
       const base = 1
+      const legLevel = Math.max(f.levels[2], f.levels[3])
       const neckLevel = f.levels[4]
       const neckExtra = neckLevel * 0.125
       const legTilt = Math.max(-0.18, Math.min(0.18, (f.levels[2] - f.levels[3]) * 0.028))
@@ -264,9 +268,10 @@ export function createMascot(model: number, player: boolean): Costume {
         f.death
           ? 0
           : Math.sin(f.walk) * 0.026 * (f.moving ? 1 : 0) + 0.014 * Math.sin(time * 4 + f.id)
-      // Hip height rises with standing height (growth) and tilts visibly on unequal leg levels.
-      const hip = 0.514 + growth * 0.13 - neckLevel * 0.07 + bob
-      const headY = f.size - 0.38 * base + bob
+      // Hip height depends strictly on leg levels (never arm or neck kills).
+      const hip = 0.514 + legLevel * 0.21 + (f.boss ? 1.4 : 0) + bob
+      // Head height depends strictly on hip + fixed torso + neck level (never arm kills).
+      const headY = hip + 0.906 + neckLevel * 0.21 + (f.boss ? 1.4 : 0)
       const phase = (part: number) => {
         if (f.death) return 0
         const a = f.attacks.find((a) => a.part === part)
@@ -326,9 +331,10 @@ export function createMascot(model: number, player: boolean): Costume {
           hip + 0.28 * base - length * 0.27,
           0.114,
         )
+        const fistScale = base + Math.min(0.9, arm * 0.037)
         tmpGlove.set(
           s * (0.58 * base + length * 0.42),
-          Math.max(0.34, hip + 0.32 * base - length * 0.54),
+          Math.max(0.28 * fistScale, hip + 0.32 * base - length * 0.54),
           0.51 * base + length * 0.21,
         )
         if (jab !== 0) {
@@ -341,7 +347,7 @@ export function createMascot(model: number, player: boolean): Costume {
         }
         l.fist.position.copy(tmpGlove)
         l.fist.rotation.y = s * 0.24
-        l.fist.scale.setScalar(base + Math.min(0.9, arm * 0.037))
+        l.fist.scale.setScalar(fistScale)
         l.elbow.position.copy(tmpElbow)
         span(l.bicep, tmpShoulder, tmpElbow)
         l.bicep.scale.y *= 0.68

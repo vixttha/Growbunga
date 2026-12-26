@@ -9,7 +9,11 @@ body {
   background: #241439;
   color: white;
   font:
-    700 16px Arial,
+    700 16px 'Avenir Next',
+    'Helvetica Neue',
+    Arial,
+    'Liberation Sans',
+    'DejaVu Sans',
     sans-serif;
   overflow: hidden;
   user-select: none;

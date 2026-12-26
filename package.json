@@ -7,7 +7,8 @@
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --experimental-transform-types --test tests/*.test.mjs",
-    "test:browser": "node tests/browser-smoke.mjs"
+    "test:browser": "node tests/browser-smoke.mjs",
+    "verify": "node --experimental-transform-types tests/verify.mjs"
   },
   "dependencies": {
     "three": "0.183.2"

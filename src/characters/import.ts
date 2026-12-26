@@ -43,18 +43,51 @@ function isDescendant(child: T.Object3D, ancestor: T.Object3D) {
   return false
 }
 
-export function validateMapping(bones: T.Bone[], mapping: number[]): string | null {
+const NON_LIMB_TOKENS = new Set([
+  'body', 'torso', 'spine', 'hip', 'hips', 'pelvis', 'root', 'chest', 'waist',
+])
+
+function hasNonLimbAlias(name: string): boolean {
+  const tokens = name
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+  return tokens.some((t) => NON_LIMB_TOKENS.has(t))
+}
+
+export function validateMapping(
+  bones: T.Bone[],
+  mapping: number[],
+  boneWeights?: Map<T.Bone, number>,
+  hasSkinnedMesh = false,
+): string | null {
   if (mapping.length !== 5 || mapping.some((i) => !Number.isInteger(i) || i < 0 || i >= bones.length))
     return 'Choose each missing joint.'
   if (new Set(mapping).size !== 5) return 'Use a different joint for each part.'
   const selected = mapping.map((i) => bones[i])
-  const nonLimbPattern = /^(body|torso|spine|hip|hips|pelvis|root|chest|waist)$/i
   for (let i = 0; i < selected.length; i++) {
-    if (nonLimbPattern.test(selected[i].name.trim()))
-      return `${labels[i]} cannot use torso or root joint "${selected[i].name}".`
+    const bone = selected[i]
+    if (hasNonLimbAlias(bone.name))
+      return `${labels[i]} cannot use torso or root joint "${bone.name}".`
     for (let j = 0; j < selected.length; j++) {
-      if (i !== j && isDescendant(selected[i], selected[j]))
+      if (i !== j && isDescendant(bone, selected[j]))
         return `${labels[i]} cannot be nested inside ${labels[j]}.`
+    }
+    if (hasSkinnedMesh && boneWeights) {
+      let influence = 0
+      bone.traverse((node) => {
+        if (node instanceof T.Bone) influence += boneWeights.get(node) ?? 0
+      })
+      if (influence <= 1e-4)
+        return `${labels[i]} joint "${bone.name}" has no positive skin weight.`
+    } else if (!hasSkinnedMesh) {
+      let hasMesh = false
+      bone.traverse((node) => {
+        if (node instanceof T.Mesh) hasMesh = true
+      })
+      if (!hasMesh)
+        return `${labels[i]} joint "${bone.name}" does not move any geometry.`
     }
   }
   return null
@@ -80,7 +113,8 @@ function validate(data: ArrayBuffer) {
   if (json.extensionsRequired?.some((ext: string) => /draco|meshopt|basisu/i.test(ext)))
     throw new Error('Export an uncompressed GLB with PNG or JPEG textures.')
 }
-function bonesOf(scene: T.Object3D) {
+
+function bonesOf(scene: T.Object3D): T.Bone[] {
   const bones: T.Bone[] = []
   scene.traverse((obj) => {
     if (obj instanceof T.Bone) bones.push(obj)
@@ -88,21 +122,59 @@ function bonesOf(scene: T.Object3D) {
   return bones
 }
 
-function hasSkinnedInfluence(scene: T.Object3D, bones: T.Bone[]): boolean {
-  let foundSkin = false
-  const influenced = new Set<T.Bone>()
+/**
+ * Supports both skinned rigs (T.Bone) and rigid hierarchical rigs (named T.Object3D with child Meshes).
+ */
+function rigNodesOf(scene: T.Object3D): { nodes: T.Bone[]; hasSkinnedMesh: boolean } {
+  let hasSkinnedMesh = false
   scene.traverse((obj) => {
-    if (obj instanceof T.SkinnedMesh && obj.skeleton) {
-      foundSkin = true
-      for (const b of obj.skeleton.bones) influenced.add(b)
+    if (obj instanceof T.SkinnedMesh) hasSkinnedMesh = true
+  })
+  if (hasSkinnedMesh) return { nodes: bonesOf(scene), hasSkinnedMesh: true }
+  // Rigid rig fallback: collect non-root Object3Ds that own or contain geometry.
+  const nodes: T.Bone[] = []
+  scene.traverse((obj) => {
+    if (obj === scene) return
+    if (obj instanceof T.Bone) {
+      nodes.push(obj)
+    } else if (obj instanceof T.Mesh && obj.name) {
+      nodes.push(obj as unknown as T.Bone)
+    } else if (obj.type === 'Group' && obj.name && obj.children.some((c) => c instanceof T.Mesh)) {
+      nodes.push(obj as unknown as T.Bone)
     }
   })
-  // Allow non-skinned hierarchical rigs (rigid-body limbs), or skinned rigs whose bones are in skeleton
-  if (!foundSkin) return true
-  return bones.some((b) => influenced.has(b))
+  return { nodes, hasSkinnedMesh: false }
 }
 
-function disposeObject(root: T.Object3D) {
+function computeSkinWeights(scene: T.Object3D): Map<T.Bone, number> {
+  const totals = new Map<T.Bone, number>()
+  scene.traverse((obj) => {
+    if (!(obj instanceof T.SkinnedMesh) || !obj.skeleton) return
+    const skinIndex = obj.geometry.getAttribute('skinIndex')
+    const skinWeight = obj.geometry.getAttribute('skinWeight')
+    if (!skinIndex || !skinWeight) return
+    const skelBones = obj.skeleton.bones
+    const count = skinIndex.count
+    for (let v = 0; v < count; v++) {
+      for (let k = 0; k < 4; k++) {
+        const w = skinWeight.getComponent(v, k)
+        if (w <= 0) continue
+        const bi = Math.round(skinIndex.getComponent(v, k))
+        const bone = skelBones[bi]
+        if (!bone) continue
+        totals.set(bone, (totals.get(bone) ?? 0) + w)
+      }
+    }
+  })
+  return totals
+}
+
+/**
+ * Explicit reference-counted ownership for shared GLB GPU assets (MR-04).
+ * Disposing one cloned instance disposes only its own Skeletons and decrements refs;
+ * shared geometries, materials, and textures are disposed ONLY when refs hits 0.
+ */
+function createAssetPool(root: T.Object3D) {
   const geometries = new Set<T.BufferGeometry>()
   const materials = new Set<T.Material>()
   const textures = new Set<T.Texture>()
@@ -118,13 +190,38 @@ function disposeObject(root: T.Object3D) {
         }
       }
     }
-    if (obj instanceof T.SkinnedMesh && obj.skeleton) {
-      obj.skeleton.dispose()
-    }
   })
-  textures.forEach((t) => t.dispose())
-  materials.forEach((m) => m.dispose())
-  geometries.forEach((g) => g.dispose())
+  let refs = 1 // template owner
+  let freed = false
+  return {
+    retain() {
+      if (!freed) refs++
+    },
+    release() {
+      if (freed) return
+      refs = Math.max(0, refs - 1)
+      if (refs === 0) {
+        freed = true
+        textures.forEach((t) => t.dispose())
+        materials.forEach((m) => m.dispose())
+        geometries.forEach((g) => g.dispose())
+      }
+    },
+    get refCount() {
+      return refs
+    },
+    get disposed() {
+      return freed
+    },
+  }
+}
+
+function disposeSkeletons(root: T.Object3D) {
+  const skeletons = new Set<T.Skeleton>()
+  root.traverse((obj) => {
+    if (obj instanceof T.SkinnedMesh && obj.skeleton) skeletons.add(obj.skeleton)
+  })
+  skeletons.forEach((s) => s.dispose())
 }
 
 export async function importFighter(file: File) {
@@ -132,10 +229,11 @@ export async function importFighter(file: File) {
   const data = await file.arrayBuffer()
   validate(data)
   const { scene } = await new GLTFLoader().parseAsync(data, '')
-  const bones = bonesOf(scene)
+  const { nodes: bones, hasSkinnedMesh } = rigNodesOf(scene)
   if (bones.length < 5) throw new Error('This model needs movable left and right arms, legs and a neck.')
-  if (!hasSkinnedInfluence(scene, bones))
-    throw new Error('This model skeleton has no skin-influenced bones.')
+  const boneWeights = hasSkinnedMesh ? computeSkinWeights(scene) : undefined
+  if (hasSkinnedMesh && (!boneWeights || boneWeights.size === 0))
+    throw new Error('This model skeleton has no positive skin weights.')
   const bounds = new T.Box3().setFromObject(scene, true)
   const size = bounds.getSize(new T.Vector3())
   if (!Number.isFinite(size.y) || size.y <= 0)
@@ -143,21 +241,24 @@ export async function importFighter(file: File) {
   const center = bounds.getCenter(new T.Vector3())
   const baseScale = 1.8 / size.y
   const names = bones.map((bone, i) => bone.name || 'Joint ' + (i + 1))
+  const pool = createAssetPool(scene)
+  let templateDisposed = false
 
   function create(mapping: number[]): Costume {
-    const issue = validateMapping(bones, mapping)
+    const issue = validateMapping(bones, mapping, boneWeights, hasSkinnedMesh)
     if (issue) throw new Error(issue)
+    pool.retain()
     const root = new T.Group()
     const rig = new T.Group()
-    const model = clone(scene)
-    const joints = bonesOf(model)
+    const model = hasSkinnedMesh ? clone(scene) : scene.clone(true)
+    const { nodes: joints } = rigNodesOf(model)
     const selected = mapping.map((i) => joints[i])
     const rest = selected.map((b) => ({
       scale: b.scale.clone(),
       rotation: b.quaternion.clone(),
       position: b.position.clone(),
       longAxis: (() => {
-        const child = b.children.find((c) => c instanceof T.Bone)
+        const child = b.children.find((c) => c instanceof T.Bone || c instanceof T.Mesh)
         const offset = child?.position || defaultOffset
         const axes = ['x', 'y', 'z'] as const
         return axes.reduce((a, c) => (Math.abs(offset[a]) > Math.abs(offset[c]) ? a : c))
@@ -174,10 +275,9 @@ export async function importFighter(file: File) {
       root,
       pose(f, _time) {
         if (disposed) return
-        // Rest-time uniform normalization (no per-frame Box3 stretch distortion — GB-14).
-        const growthRatio = f.size / 1.8
-        const s = baseScale * growthRatio
-        rig.scale.set(s, s, s)
+        // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
+        // stretch only the mapped limb bone rather than uniformly scaling the whole model.
+        rig.scale.set(baseScale, baseScale, baseScale)
         rig.position.set(0, 0, 0)
         for (const [i, bone] of selected.entries()) {
           const side = i % 2 === 0 ? 1 : -1
@@ -209,16 +309,24 @@ export async function importFighter(file: File) {
       dispose() {
         if (disposed) return
         disposed = true
-        disposeObject(model)
+        disposeSkeletons(model)
+        pool.release()
       },
     }
   }
   return {
     names,
     bones,
+    hasSkinnedMesh,
+    assetPool: pool,
     create,
-    validate: (mapping: number[]) => validateMapping(bones, mapping),
-    dispose: () => disposeObject(scene),
+    validate: (mapping: number[]) => validateMapping(bones, mapping, boneWeights, hasSkinnedMesh),
+    dispose() {
+      if (templateDisposed) return
+      templateDisposed = true
+      disposeSkeletons(scene)
+      pool.release()
+    },
   }
 }
 

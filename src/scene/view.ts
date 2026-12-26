@@ -73,7 +73,7 @@ function marker(f: Fighter) {
   line.rotation.x = -Math.PI / 2
   line.position.y = 0.014
   group.add(line)
-  const arcs = [createArcMesh(f.player), createArcMesh(f.player)]
+  const arcs = Array.from({ length: 5 }, () => createArcMesh(f.player))
   arcs.forEach((a) => group.add(a))
   const arrow = new T.Mesh(
     new T.ConeGeometry(0.13, 0.22, 4),
@@ -311,8 +311,39 @@ export class View {
     for (const actor of this.actors.values()) this.disposeActor(actor)
     this.actors.clear()
   }
+  private reducedMotion() {
+    return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  }
+  private measureHeight(p: Fighter): number {
+    const actor = this.actors.get(p)
+    if (!actor) return visualHeight(p)
+    const box = new T.Box3().setFromObject(actor.costume.root, true)
+    const h = box.max.y - box.min.y
+    return Number.isFinite(h) && h > 0.2 ? Math.max(visualHeight(p), box.max.y) : visualHeight(p)
+  }
+  projectFighterBounds(p: Fighter) {
+    const actor = this.actors.get(p)
+    if (!actor) return null
+    const box = new T.Box3().setFromObject(actor.costume.root, true)
+    this.camera.updateMatrixWorld()
+    const head = tmpProj.set(p.x, box.max.y, p.z).project(this.camera).clone()
+    const feet = tmpProj.set(p.x, Math.max(0, box.min.y), p.z).project(this.camera).clone()
+    return {
+      minY: box.min.y,
+      maxY: box.max.y,
+      headNdc: { x: head.x, y: head.y, z: head.z },
+      feetNdc: { x: feet.x, y: feet.y, z: feet.z },
+    }
+  }
+  activeIndicatorInfo(f: Fighter) {
+    const actor = this.actors.get(f)
+    if (!actor) return []
+    return actor.mark.arcs
+      .filter((a) => a.visible)
+      .map((a) => ({ reach: a.scale.x, rotZ: a.rotation.z }))
+  }
   private fitCamera(p: Fighter) {
-    const vH = visualHeight(p)
+    const vH = this.measureHeight(p)
     const fovRad = T.MathUtils.degToRad(this.camera.fov)
     const tanHalfV = Math.tan(fovRad / 2)
     const tanHalfH = tanHalfV * Math.max(0.4, this.camera.aspect)
@@ -322,7 +353,7 @@ export class View {
     const focusY = vH * (this.overview ? 0.36 : 0.47)
     const leadZ = this.overview ? 0.4 : 1.1
 
-    // Fit full fighter height vertically + nearby combat width horizontally.
+    // Fit actual posed fighter height vertically + nearby combat width horizontally.
     const distV = halfH / tanHalfV + halfH * Math.cos(pitch) * 0.55
     const combatHalfW = this.overview ? Math.max(15, vH * 0.65) : Math.max(4.5, vH * 0.48)
     const distH = combatHalfW / tanHalfH
@@ -331,19 +362,20 @@ export class View {
 
     const high = focusY + Math.sin(pitch) * dist
     const back = Math.cos(pitch) * dist
-    // Dynamic near/far planes prevent feet/head clipping even at 1000+ kills (GB-06).
+    // Dynamic near/far planes prevent feet/head clipping even at 1000+ kills (GB-06, MR-07).
     this.camera.near = Math.max(0.05, Math.min(2.5, dist * 0.012))
     this.camera.far = Math.max(200, dist + vH * 2.5 + 100)
     this.camera.updateProjectionMatrix()
     this.camera.clearViewOffset()
 
-    const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake
+    const shakeScale = this.reducedMotion() ? 0.25 : 1
+    const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake * shakeScale
     this.camera.position.set(p.x + shakeOffset, high, p.z + back)
     tmpLook.set(p.x, focusY, p.z - leadZ)
     this.camera.lookAt(tmpLook)
     this.camera.updateMatrixWorld()
 
-    // Fine-tune auto/overview fit so head and feet projections stay strictly inside NDC bounds.
+    // Fine-tune auto/overview fit so actual head and feet projections stay strictly inside NDC bounds.
     if (this.zoom >= 0.99) {
       let scale = 1
       for (const sampleY of [0, vH]) {
@@ -377,8 +409,11 @@ export class View {
     if (Math.abs(this.zoomTarget - this.zoom) < 0.002) this.zoom = this.zoomTarget
 
     this.shake = Math.max(0, this.shake - dt * 1.6)
-    this.fitCamera(g.player)
     this.show(g.visualFighters, g.time)
+    this.fitCamera(g.player)
+    for (const { mark } of this.actors.values()) {
+      if (mark.bar.visible) mark.bar.quaternion.copy(this.camera.quaternion)
+    }
     for (const e of this.effects) {
       e.age += dt
       e.v.y += e.fizz ? dt * 1.5 : -dt * 13

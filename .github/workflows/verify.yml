@@ -1,0 +1,37 @@
+name: Verify Cross-Platform (Ubuntu / Windows / macOS)
+
+on:
+  push:
+    branches: [v0.1.1-phases-a-d]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install chromium
+      - name: Build twice and check deterministic hash
+        shell: bash
+        run: |
+          npm run build
+          H1=$(node -e "const fs=require('fs'),c=require('crypto');console.log(c.createHash('sha256').update(fs.readFileSync('dist/Growbunga.html')).digest('hex'))")
+          rm -rf dist
+          npm run build
+          H2=$(node -e "const fs=require('fs'),c=require('crypto');console.log(c.createHash('sha256').update(fs.readFileSync('dist/Growbunga.html')).digest('hex'))")
+          echo "Build SHA256 #1: $H1"
+          echo "Build SHA256 #2: $H2"
+          test "$H1" = "$H2"
+      - run: npm run verify

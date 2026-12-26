@@ -4,24 +4,40 @@ A 3D food-fight brawler where every kill adds 21 cm of height. The finishing mov
 
 ## Play
 
-Open `Growbunga.html` in a desktop browser with WebGL 2. Pick a fighter and a mode. Aim at enemies with the mouse. Tap an attack or hold it to repeat.
+Open `dist/Growbunga.html` in a desktop browser with WebGL 2 on **Windows, Linux, or macOS** (no server or account required). Pick a fighter and a mode. Aim at enemies with the mouse or trackpad. Tap an attack or hold it to repeat.
 
 | Input | Action |
 | --- | --- |
-| WASD | Move |
-| Left / right mouse button | Left / right punch |
-| Q / E | Left / right kick |
-| Space | Headbutt |
-| P or Esc | Pause or resume |
-| F | Toggle fullscreen |
+| `WASD` | Move |
+| Left / right click (or `J` / `K`) | Left / right punch |
+| `Q` / `E` | Left / right kick |
+| `Space` | Headbutt |
+| Wheel / `+` / `−` | Zoom camera in or out |
+| `R` / `0` | Reset camera to auto-fit |
+| `V` | Toggle tactical overview |
+| `P` or `Esc` | Pause or resume |
+| `F` | Toggle fullscreen |
 
-**Survival** records your tallest run. Enemies can kill each other and grow. **Boss Fight** ends with a giant after three waves. **Height Race** stops the clock when your standing height exceeds 6 m. At four kills with one foot, that kick becomes a stomp.
+**Survival** records your tallest run locally. Enemies can knock each other out and grow. **Boss Fight** ends with a giant after three waves. **Height Race** stops the clock when your standing progression height exceeds 6 m. At four KOs with one foot, that kick becomes a stomp.
 
-**+ GLB** loads a local, self-contained GLB 2.0 character with movable joints. Use an uncompressed, upright model with separate arms, legs and neck. Correct the joint assignments and preview each attack before choosing the fighter. Imports last for the current browser session. The announcer uses the browser's speech voices. Record persistence depends on local storage access.
+**+ GLB** loads a local, self-contained GLB 2.0 character with movable joints (weighted skinned rigs or rigid hierarchical rigs). Uncompressed, upright models with separate arms, legs and neck work best. Imports last for the current browser session. The announcer uses only local offline browser voices when available and stays silent otherwise. Reduced-motion settings (`prefers-reduced-motion`) automatically soften camera shake and flashes.
 
-## Build
+## Height vs. Limb Geometry
 
-Use Node.js 24 and npm. Run `npm ci`, `npm test` and `npm run build`. Open `dist/Growbunga.html` directly. The build embeds the code, styles and Three.js notice in the HTML. The game uses procedural meshes and textures and needs no server.
+Every KO adds **+21 cm** to your canonical progression height (`Height Race` and HUD meter). Physical limb geometry stays **strictly independent**: arm-only KOs grow only that arm without secretly stretching legs, torso, or neck. Camera framing always fits actual posed mesh bounds.
+
+## Build & Verify
+
+Use Node.js 22+ and npm on Windows, Linux, or macOS:
+
+```bash
+npm ci
+npm test
+npm run build
+npm run verify
+```
+
+Open `dist/Growbunga.html` directly. The build embeds the code, styles and Three.js notice in the single HTML file.
 
 ## License
 

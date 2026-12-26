@@ -32,6 +32,14 @@ try {
   await page.waitForTimeout(300)
 
   const readState = async () => JSON.parse(await page.evaluate(() => window.render_game_to_text()))
+  const clickAfterHover = async (selector) => {
+    const control = page.locator(selector)
+    await control.hover()
+    // The UI intentionally animates hovered buttons; let its 120ms transform settle
+    // before Playwright's stability check instead of bypassing it with force:true.
+    await page.waitForTimeout(150)
+    await control.click()
+  }
   const clickCameraControl = async (selector) => {
     const ui = await page.evaluate(() => {
       const hud = document.querySelector('#hud')
@@ -75,15 +83,15 @@ try {
   assert.equal(shortcutFullscreenCalls, 0, 'Cmd/Ctrl+F must remain a browser shortcut')
 
   // Cycle fighter picker
-  await page.click('#next')
+  await clickAfterHover('#next')
   s = await readState()
   assert.equal(s.model, 'Bun Diesel')
-  await page.click('#next')
+  await clickAfterHover('#next')
   s = await readState()
   assert.equal(s.model, 'Fizz Kid')
 
   // 2. Start Survival mode
-  await page.click('#start-btn')
+  await clickAfterHover('#start-btn')
   await page.waitForTimeout(150)
   s = await readState()
   assert.equal(s.state, 'game')

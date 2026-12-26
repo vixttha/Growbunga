@@ -67,7 +67,7 @@ function change(next: typeof state) {
   el('resume').hidden = state !== 'pause'
   el('retry').hidden = state !== 'end'
   el('setup').hidden = state !== 'setup'
-  if (state === 'pause' || state === 'menu') sound.stop()
+  if (state === 'pause' || state === 'menu' || state === 'end') sound.stop()
   if (state === 'menu') {
     preview = undefined
     demonstration = undefined

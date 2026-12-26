@@ -123,8 +123,23 @@ try {
   assert.ok(s.camera.zoomTarget < 1)
   assert.deepEqual(s.player.attacks, [])
 
-  await page.click('#zoomReset')
-  await page.mouse.move(640, 360)
+  await clickCameraControl('#zoomReset')
+  const canvasPoint = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas')
+    const rect = canvas.getBoundingClientRect()
+    const candidates = [
+      [rect.left + rect.width * 0.5, rect.top + rect.height * 0.78],
+      [rect.left + rect.width * 0.5, rect.top + rect.height * 0.5],
+      [rect.left + rect.width * 0.32, rect.top + rect.height * 0.68],
+    ]
+    for (const [x, y] of candidates) {
+      if (document.elementFromPoint(x, y) === canvas) return { x, y, hitCanvas: true }
+    }
+    const [x, y] = candidates[0]
+    return { x, y, hitCanvas: false, topElement: document.elementFromPoint(x, y)?.id ?? document.elementFromPoint(x, y)?.tagName }
+  })
+  assert.equal(canvasPoint.hitCanvas, true, `mouse test point must hit the renderer canvas: ${JSON.stringify(canvasPoint)}`)
+  await page.mouse.move(canvasPoint.x, canvasPoint.y)
 
   // 5. GB-16: Middle mouse click does NOT punch
   await page.mouse.down({ button: 'middle' })
@@ -137,7 +152,10 @@ try {
   await page.mouse.down({ button: 'left' })
   await page.evaluate(() => window.advanceTime(50))
   s = await readState()
-  assert.ok(s.player.attacks.includes(0), 'left click should trigger left punch')
+  assert.ok(
+    s.player.attacks.includes(0),
+    `left click should trigger left punch: ${JSON.stringify({ state: s.state, canvasPoint, attacks: s.player.attacks, cooldown: s.player.cooldown })}`,
+  )
   await page.mouse.up({ button: 'left' })
 
   // 6. Pause & Resume freeze clock cleanly

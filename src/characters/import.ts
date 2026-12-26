@@ -91,25 +91,97 @@ export function validateMapping(
   return null
 }
 
-function validate(data: ArrayBuffer) {
+export function validateGlb(data: ArrayBuffer) {
+  const invalid = () => new Error('Choose a complete GLB 2.0 file.')
+  if (data.byteLength < 20) throw invalid()
   const header = new DataView(data)
   if (
-    data.byteLength < 20 ||
     header.getUint32(0, true) !== 0x46546c67 ||
     header.getUint32(4, true) !== 2 ||
-    header.getUint32(8, true) !== data.byteLength ||
-    header.getUint32(16, true) !== 0x4e4f534a
-  )
-    throw new Error('Choose a complete GLB 2.0 file.')
-  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, header.getUint32(12, true))))
-  if (
-    [...(json.images ?? []), ...(json.buffers ?? [])].some(
-      (item) => item.uri && !item.uri.startsWith('data:'),
-    )
-  )
-    throw new Error('Embed textures and buffers in the GLB before importing.')
-  if (json.extensionsRequired?.some((ext: string) => /draco|meshopt|basisu/i.test(ext)))
-    throw new Error('Export an uncompressed GLB with PNG or JPEG textures.')
+    header.getUint32(8, true) !== data.byteLength
+  ) throw invalid()
+
+  let offset = 12
+  let chunkIndex = 0
+  let jsonText = ''
+  let binChunkLength: number | undefined
+  while (offset < data.byteLength) {
+    if (data.byteLength - offset < 8) throw invalid()
+    const chunkLength = header.getUint32(offset, true)
+    const chunkType = header.getUint32(offset + 4, true)
+    const chunkStart = offset + 8
+    const chunkEnd = chunkStart + chunkLength
+    if (
+      chunkLength === 0 ||
+      chunkLength % 4 !== 0 ||
+      !Number.isSafeInteger(chunkEnd) ||
+      chunkEnd > data.byteLength
+    ) throw invalid()
+
+    if (chunkIndex === 0) {
+      if (chunkType !== 0x4e4f534a || chunkLength < 4) throw invalid()
+      try {
+        jsonText = new TextDecoder('utf-8', { fatal: true })
+          .decode(new Uint8Array(data, chunkStart, chunkLength))
+          .trim()
+      } catch {
+        throw invalid()
+      }
+    } else if (chunkType === 0x004e4942) {
+      if (binChunkLength !== undefined) throw invalid()
+      binChunkLength = chunkLength
+    }
+    offset = chunkEnd
+    chunkIndex++
+  }
+  if (offset !== data.byteLength || chunkIndex < 1 || !jsonText) throw invalid()
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(jsonText)
+  } catch {
+    throw invalid()
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw invalid()
+  const json = parsed as {
+    asset?: { version?: unknown }
+    images?: unknown
+    buffers?: unknown
+    extensionsRequired?: unknown
+  }
+  if (!json.asset || json.asset.version !== '2.0') throw invalid()
+
+  for (const collection of [json.images, json.buffers]) {
+    if (collection === undefined) continue
+    if (!Array.isArray(collection)) throw invalid()
+    for (const item of collection) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) throw invalid()
+      const uri = (item as { uri?: unknown }).uri
+      if (uri !== undefined && typeof uri !== 'string') throw invalid()
+      if (typeof uri === 'string' && uri.length > 0 && !uri.startsWith('data:'))
+        throw new Error('Embed textures and buffers in the GLB before importing.')
+    }
+  }
+
+  const buffers = (json.buffers ?? []) as { uri?: string; byteLength?: unknown }[]
+  for (const buffer of buffers) {
+    if (!Number.isSafeInteger(buffer.byteLength) || (buffer.byteLength as number) < 0)
+      throw invalid()
+    if (!buffer.uri && (buffer.byteLength as number) > 0) {
+      if (binChunkLength === undefined) throw invalid()
+      const length = buffer.byteLength as number
+      if (binChunkLength < length || binChunkLength > length + 3) throw invalid()
+    }
+  }
+  if (json.extensionsRequired !== undefined) {
+    if (
+      !Array.isArray(json.extensionsRequired) ||
+      json.extensionsRequired.some((ext) => typeof ext !== 'string')
+    ) throw invalid()
+    if ((json.extensionsRequired as string[]).some((ext) => /draco|meshopt|basisu/i.test(ext)))
+      throw new Error('Export an uncompressed GLB with PNG or JPEG textures.')
+  }
+  return json
 }
 
 function bonesOf(scene: T.Object3D): T.Bone[] {
@@ -225,7 +297,7 @@ function disposeSkeletons(root: T.Object3D) {
 export async function importFighter(file: File) {
   if (file.size > 32 * 1024 * 1024) throw new Error('Choose a GLB smaller than 32 MB.')
   const data = await file.arrayBuffer()
-  validate(data)
+  validateGlb(data)
   const { scene } = await new GLTFLoader().parseAsync(data, '')
   const { nodes: bones, hasSkinnedMesh } = rigNodesOf(scene)
   if (bones.length < 5) throw new Error('This model needs movable left and right arms, legs and a neck.')

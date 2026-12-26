@@ -40,6 +40,10 @@ npm run test:browser
 
 Open `dist/Growbunga.html` directly. The build embeds the code, styles and Three.js notice in the single HTML file.
 
+## Engineering pipeline
+
+The sequential remediation, cross-platform CI gates, regression requirements and release controls are documented in [docs/engineering-pipeline.md](docs/engineering-pipeline.md). The default branch is not changed by development work; merges and releases require owner approval.
+
 ## License
 
 Growbunga's original project files are offered under [PolyForm Strict 1.0.0](LICENSE). Three.js retains its [MIT license](https://github.com/mrdoob/three.js/blob/r183/LICENSE). Third-party dependencies retain their own terms.

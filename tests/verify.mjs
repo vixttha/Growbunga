@@ -531,14 +531,6 @@ if (browser) {
       await page.reload({ waitUntil: 'domcontentloaded' })
       await page.waitForFunction(() => !!window.render_game_to_text)
       assert.equal((await state()).record, 2.01)
-      const blocked = await browser.newContext({ offline: true })
-      await blocked.addInitScript(() =>
-        Object.defineProperty(window, 'localStorage', { get() { throw Error('Storage denied') } }),
-      )
-      const p = await open(blocked)
-      await p.click('#start-btn')
-      assert.match(await p.locator('#goal').innerText(), /SESSION/)
-      await blocked.close()
     })
 
     await probe('OFFLINE-001', async () => {
@@ -819,6 +811,25 @@ if (browser) {
     // Close primary WebGL context before launching isolated contexts so SwiftShader
     // on Windows/macOS runners only ever renders one WebGL context at a time.
     await context.close()
+
+    // Isolated browser contexts must run sequentially: only one WebGL/SwiftShader
+    // renderer is active at a time on slower macOS/Windows hosted runners.
+    await probe('OFFLINE-003-STORAGE-DENIED', async () => {
+      const blocked = await browser.newContext({
+        offline: true,
+        viewport: { width: 1280, height: 720 },
+      })
+      try {
+        await blocked.addInitScript(() =>
+          Object.defineProperty(window, 'localStorage', { get() { throw Error('Storage denied') } }),
+        )
+        const p = await open(blocked)
+        await p.click('#start-btn')
+        assert.match(await p.locator('#goal').innerText(), /SESSION/)
+      } finally {
+        await blocked.close()
+      }
+    })
 
     await probe('GB-17', async () => {
       const c2 = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } })

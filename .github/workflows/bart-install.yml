@@ -1,0 +1,94 @@
+name: Install BART once on clean orphan branch
+on:
+  push:
+    branches:
+      - bart-install/2026-12-26
+    paths:
+      - .github/workflows/bart-install.yml
+permissions:
+  contents: write
+concurrency:
+  group: growbunga-bart-install
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.repository == 'vixttha/Growbunga' && github.actor == 'vixttha'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify source, stage package and smoke-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/growbunga-bart"
+          mkdir -p "$work/source" "$work/snapshot" "$work/demo"
+          git -C "$work/source" init -q
+          git -C "$work/source" fetch --depth=1 https://github.com/vixttha/Blender-Agent-Refinement-Toolkit.git e0e887a5e991a7a6ed7597e4a36dd47a49cd8ccb
+          test "$(git -C "$work/source" rev-parse FETCH_HEAD)" = "e0e887a5e991a7a6ed7597e4a36dd47a49cd8ccb"
+          test "$(git -C "$work/source" rev-parse FETCH_HEAD^{tree})" = "6672f83e5db15783de67fd42622dd0c6e27ee98f"
+          git -C "$work/source" archive FETCH_HEAD | tar -xf - -C "$work/snapshot"
+          rm "$work/snapshot/.github/workflows/ci.yml" "$work/snapshot/.github/workflows/publish-release.yml" "$work/snapshot/.github/workflows/release-approval.yml"
+          rmdir "$work/snapshot/.github/workflows"
+          cd "$work/snapshot"
+          cat > INSTALLATION-PIN.json <<'JSON'
+          {
+            "product": "Blender-Agent Refinement Toolkit",
+            "version": "v0.0.3.4 integrated development checkpoint; package version 0.0.3",
+            "upstream_repository": "vixttha/Blender-Agent-Refinement-Toolkit",
+            "upstream_commit": "e0e887a5e991a7a6ed7597e4a36dd47a49cd8ccb",
+            "upstream_tree": "6672f83e5db15783de67fd42622dd0c6e27ee98f",
+            "target_repository": "vixttha/Growbunga",
+            "target_branch": "BART",
+            "source_files": 42,
+            "excluded": [".github/workflows/ci.yml", ".github/workflows/publish-release.yml", ".github/workflows/release-approval.yml"],
+            "reason": "Do not activate upstream CI or release automation in the consumer repository.",
+            "status": "Exact source snapshot; native Python CLI smoke test required before publication. Actual Blender runtime and game asset qualification are separate."
+          }
+          JSON
+          git init -q
+          git config user.name 'vixttha'
+          git config user.email '237333433+vixttha@users.noreply.github.com'
+          git add -f .
+          python - <<'PY'
+          import subprocess
+          actual = subprocess.check_output(["git", "ls-files", "-s"], text=True).splitlines()
+          expected = subprocess.check_output(["git", "-C", "../source", "ls-tree", "-r", "FETCH_HEAD"], text=True).splitlines()
+          exclude = {".github/workflows/ci.yml", ".github/workflows/publish-release.yml", ".github/workflows/release-approval.yml"}
+          exp = {s.split("\t",1)[1]:s.split()[2] for s in expected if s.split("\t",1)[1] not in exclude}
+          got = {s.split("\t",1)[1]:s.split()[1] for s in actual if s.split("\t",1)[1] != "INSTALLATION-PIN.json"}
+          assert len(exp) == 42 and got == exp, (len(exp), len(got))
+          print("Exact source blobs:", len(got))
+          PY
+          git commit -qm "Install BART from exact upstream checkpoint e0e887a5e991a7a6ed7597e4a36dd47a49cd8ccb"
+          test "$(git rev-list --count HEAD)" = 1
+          python3 -m venv "$work/venv"
+          "$work/venv/bin/python" -m pip install --disable-pip-version-check .
+          "$work/venv/bin/blender-agent" version | tee "$work/version.txt"
+          grep -F '0.0.3' "$work/version.txt"
+          printf 'v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n' > "$work/demo/triangle.obj"
+          "$work/venv/bin/blender-agent" --workspace "$work/demo" inspect triangle.obj > "$work/inspect.json"
+          cat "$work/inspect.json"
+          "$work/venv/bin/python" - "$work/inspect.json" <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1]))
+          assert d["vertices"]==3 and d["faces"]==1 and d["bounds"]=={"min":[0,0,0],"max":[1,1,0]}
+          print("Native CLI inspection PASS")
+          PY
+          git status --porcelain
+      - name: Publish only new BART branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/growbunga-bart/snapshot"
+          repo='https://github.com/vixttha/Growbunga.git'
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          echo "::add-mask::$auth"
+          test -z "$(git -c http.extraheader="AUTHORIZATION: basic $auth" ls-remote "$repo" refs/heads/BART)"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" push "$repo" HEAD:refs/heads/BART
+          expected="$(git rev-parse HEAD)"
+          actual="$(git -c http.extraheader="AUTHORIZATION: basic $auth" ls-remote "$repo" refs/heads/BART | cut -f1)"
+          test "$actual" = "$expected"
+          echo "Verified orphan BART head $actual"
+          echo "BART orphan head: $actual" >> "$GITHUB_STEP_SUMMARY"

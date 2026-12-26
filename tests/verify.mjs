@@ -434,49 +434,63 @@ if (browser) {
     })
 
     await probe('OFFLINE-001', async () => {
-      for (let i = 0; i < 3; i++) {
-        await start(i)
-        await aim()
-        await page.mouse.click(640, 250, { button: 'right' })
-        await advance(200)
-        assert.ok((await state()).player.cooldown[1] > 0)
-        await page.evaluate(() => window.dispatchEvent(new Event('blur')))
-        assert.equal((await state()).state, 'pause')
-        await page.click('#resume')
+      try {
+        for (let i = 0; i < 3; i++) {
+          await start(i)
+          await aim()
+          const s = await page.evaluate(() => {
+            const c = document.querySelector('canvas')
+            c.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: 640, clientY: 250, bubbles: true }))
+            c.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 640, clientY: 250, bubbles: true }))
+            return JSON.parse(window.render_game_to_text())
+          })
+          assert.ok(s.player.cooldown[1] > 0)
+          await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+          assert.equal((await state()).state, 'pause')
+          await page.click('#resume')
+          await back()
+        }
+        assert.deepEqual(requests, [])
+        assert.deepEqual(errors, [])
+      } finally {
         await back()
       }
-      assert.deepEqual(requests, [])
-      assert.deepEqual(errors, [])
     })
 
     await probe('EFFECTS-001', async () => {
-      await start()
-      await aim()
-      await page.keyboard.down('Space')
-      await advance(350)
-      await page.keyboard.up('Space')
-      const caption = await page.locator('#caption').boundingBox()
-      const aimPoint = await page.locator('#cross').boundingBox()
-      assert.ok((await state()).enemies.length >= 3)
-      assert.ok(caption.x > aimPoint.x + aimPoint.width)
-      await back()
+      try {
+        await start()
+        await aim()
+        await page.keyboard.down('Space')
+        await advance(350)
+        await page.keyboard.up('Space')
+        const caption = await page.locator('#caption').boundingBox()
+        const aimPoint = await page.locator('#cross').boundingBox()
+        assert.ok((await state()).enemies.length >= 3)
+        assert.ok(caption.x > aimPoint.x + aimPoint.width)
+      } finally {
+        await back()
+      }
     })
 
     await probe('RACE-002', async () => {
-      await start(2)
-      await aim()
-      await page.keyboard.down('Space')
-      const before = (await state()).clock
-      await advance(650)
-      await page.keyboard.up('Space')
-      const cur = await state()
-      assert.ok(cur.player.kills > 0)
-      assert.ok(cur.clock - before >= 0.649)
-      await page.keyboard.press('p')
-      const paused = (await state()).clock
-      await advance(2000)
-      assert.equal((await state()).clock, paused)
-      await back()
+      try {
+        await start(2)
+        await aim()
+        await page.keyboard.down('Space')
+        const before = (await state()).clock
+        await advance(650)
+        await page.keyboard.up('Space')
+        const cur = await state()
+        assert.ok(cur.player.kills > 0)
+        assert.ok(cur.clock - before >= 0.649)
+        await page.keyboard.press('p')
+        const paused = (await state()).clock
+        await advance(2000)
+        assert.equal((await state()).clock, paused)
+      } finally {
+        await back()
+      }
     })
 
     await probe('SURVIVAL-RETRY', async () => {

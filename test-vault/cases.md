@@ -1,6 +1,6 @@
 # Growbunga test catalog
 
-The game cases below are planned. Record results against the exact game commit after the playable build exists. DOCS-001 checks the catalog itself.
+DOCS-001 checks this catalog. The game checks and known failures are recorded against the exact source revision in the [v0.1.0 run](../runs/fd752b6.md). The [issue review](../issues/1.md) maps the 21 findings to source and tests.
 
 | Case | Area | Priority | Suggested implementation | Expected outcome |
 |---|---|---|---|---|
@@ -19,3 +19,11 @@ The game cases below are planned. Record results against the exact game commit a
 | IMPORT-002 | Invalid files | P1 | Browser playthrough | A truncated model or missing texture leaves the selected fighter available and explains the error. |
 | OFFLINE-002 | Record storage | P1 | Browser playthrough | Reopen the game and check the best height. If storage is blocked, show a session-only record. |
 | RACE-002 | Timer | P1 | Game logic test | A slow-motion impact does not delay the race clock. Pause stops the clock. |
+| GB-001 | Simultaneous strikes | P1 | Arena regression | A dead attacker cannot damage the player or win a final exchange. |
+| GB-002 | Impact targets | P1 | Arena regression | Each victim receives its own impact and the lethal event identifies the correct victim. |
+| GB-003 | Boundaries and aim | P2 | Arena regression | Knockback stays inside the arena and only stomps can hit directly behind the attacker. |
+| GB-004 | Camera framing | P1 | Three.js projection | Auto framing keeps the fighter and nearby threats in the frustum through 1,000 kills. |
+| GB-005 | Knockout lifecycle | P1 | Browser playthrough | Death immediately removes combat eligibility and the final animation finishes before despawn. |
+| GB-006 | Import integrity | P2 | Browser regression | Reject incompatible joint mappings and ignore stale import completions. |
+| GB-007 | Input and audio | P2 | Browser regression | Extra mouse buttons never punch and audio failure leaves the game playable. |
+| GB-008 | Clock and viewport | P2 | Browser regression | Frame stalls do not desynchronize gameplay and the desktop HUD fits supported viewports. |

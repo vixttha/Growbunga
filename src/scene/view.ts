@@ -117,6 +117,10 @@ export class View {
   overview = false
   private baseFogDensity = 0.019
   private fog?: T.FogExp2
+  // Reuse camera-fit scratch objects instead of allocating Box3/Vector3 objects each frame.
+  private boundsScratch = new T.Box3()
+  private boundsSizeScratch = new T.Vector3()
+  private boundsCenterScratch = new T.Vector3()
 
   constructor() {
     this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio))
@@ -322,7 +326,7 @@ export class View {
   private posedBounds(p: Fighter): T.Box3 | null {
     const actor = this.actors.get(p)
     if (!actor) return null
-    const box = new T.Box3().setFromObject(actor.costume.root, true)
+    const box = this.boundsScratch.setFromObject(actor.costume.root, true)
     return box.isEmpty() ? null : box
   }
   private measureHeight(p: Fighter, bounds = this.posedBounds(p)): number {
@@ -377,8 +381,10 @@ export class View {
     const halfH = vH * 0.5 * padV
     const focusY = vH * (this.overview ? 0.36 : 0.47)
     const leadZ = this.overview ? 0.4 : 1.1
-    const size = bounds ? bounds.getSize(new T.Vector3()) : new T.Vector3()
-    const center = bounds ? bounds.getCenter(new T.Vector3()) : new T.Vector3(p.x, 0, p.z)
+    const size = bounds ? bounds.getSize(this.boundsSizeScratch) : this.boundsSizeScratch.set(0, 0, 0)
+    const center = bounds
+      ? bounds.getCenter(this.boundsCenterScratch)
+      : this.boundsCenterScratch.set(p.x, 0, p.z)
     const focusX = center.x
     const focusZ = center.z
     const combatHalfW = Math.max(

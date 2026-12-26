@@ -1,10 +1,109 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { Fighter } from '../game/arena.ts'
+import { Fighter, MAX_STAT_LEVEL } from '../game/arena.ts'
 
 export interface Costume {
   root: T.Group
   pose(f: Fighter, time: number): void
+  dispose?: () => void
+}
+
+/**
+ * Approximate standing silhouette height from independent leg/neck geometry plus accessories.
+ * Camera framing uses actual posed mesh Box3; Height Race and HUD meter use nominal `f.size` (GB-08, MR-05).
+ */
+export function visualHeight(f: Fighter): number {
+  const legLevel = Math.max(f.levels[2], f.levels[3])
+  const neckLevel = f.levels[4]
+  const accessory = f.model === 2 ? 0.27 : f.model === 0 ? 0.04 : 0.03
+  const geomHeight = 1.8 + legLevel * 0.21 + neckLevel * 0.21 + (f.boss ? 2.8 : 0)
+  return Math.max(geomHeight, 1.8 + (f.boss ? 2.8 : 0)) + accessory
+}
+
+const upAxis = new T.Vector3(0, 1, 0)
+const tmpDelta = new T.Vector3()
+const tmpA = new T.Vector3()
+const tmpB = new T.Vector3()
+const tmpFoot = new T.Vector3()
+const tmpTop = new T.Vector3()
+const tmpAnkle = new T.Vector3()
+const tmpKnee = new T.Vector3()
+const tmpShoulder = new T.Vector3()
+const tmpElbow = new T.Vector3()
+const tmpGlove = new T.Vector3()
+
+/**
+ * Shared cartoon knockout transform applied to any fighter root (built-in or GLB fallback).
+ * Distinct reactions for fists (mirrored spin/slide), feet (tumble), headbutt (collapse),
+ * and stomp (squash/pop).
+ */
+export function applyKnockout(root: T.Group, f: Fighter) {
+  const d = f.death
+  if (!d) {
+    root.rotation.set(0, f.facing, 0)
+    root.scale.set(1, 1, 1)
+    root.position.set(f.x, 0, f.z)
+    return
+  }
+  const t = Math.min(1, d.age / Math.max(0.01, d.duration))
+  const reducedMotion =
+    typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const motion = reducedMotion ? 0.42 : 1
+  const ease = (1 - (1 - t) * (1 - t)) * motion
+  const dirX = Math.sin(d.angle)
+  const dirZ = Math.cos(d.angle)
+  const fade = reducedMotion ? 1 : t > 0.72 ? Math.max(0.02, 1 - (t - 0.72) / 0.28) : 1
+  const heavy = f.boss ? 0.65 : 1
+
+  let offX = 0
+  let offY = 0
+  let offZ = 0
+  let rotX = 0
+  let rotY = f.facing
+  let rotZ = 0
+  let scaleX = fade
+  let scaleY = fade
+  let scaleZ = fade
+
+  if (d.stomp) {
+    // Cartoon squash + pop rebound
+    const pop = Math.sin(t * Math.PI) * 0.22 * heavy * motion
+    scaleY = Math.max(0.14, 1 - ease * 0.84) * fade
+    scaleX = (1 + ease * 0.45 + pop) * fade
+    scaleZ = (1 + ease * 0.45 + pop) * fade
+    offY = Math.max(0, Math.sin(Math.min(1, t * 1.5) * Math.PI) * 0.18 * heavy * motion)
+  } else if (d.part === 0 || d.part === 1) {
+    // Fists: mirrored spin + knockback slide
+    const side = d.part === 0 ? 1 : -1
+    const slide = ease * (f.boss ? 0.9 : 2.1)
+    offX = dirX * slide
+    offZ = dirZ * slide
+    offY = Math.sin(t * Math.PI) * 0.45 * heavy * motion
+    rotY = f.facing + side * ease * Math.PI * 2.2
+    rotZ = side * ease * (Math.PI * 0.48)
+    rotX = -ease * 0.22
+  } else if (d.part === 2 || d.part === 3) {
+    // Feet: upward/backward tumble arc
+    const side = d.part === 2 ? 1 : -1
+    const slide = ease * (f.boss ? 1.1 : 2.5)
+    offX = dirX * slide
+    offZ = dirZ * slide
+    offY = Math.sin(t * Math.PI) * (f.boss ? 0.75 : 1.35) * motion
+    rotX = -ease * Math.PI * 1.45
+    rotZ = side * ease * 0.65
+  } else {
+    // Neck / Headbutt: dramatic backward collapse flat onto ground
+    const slide = ease * (f.boss ? 0.6 : 1.35)
+    offX = dirX * slide
+    offZ = dirZ * slide
+    const fall = Math.min(1, ease * 1.18)
+    rotX = -fall * (Math.PI * 0.5)
+    offY = Math.sin(fall * Math.PI) * 0.28 * heavy * motion
+  }
+
+  root.position.set(d.startX + offX, offY, d.startZ + offZ)
+  root.rotation.set(rotX, rotY, rotZ)
+  root.scale.set(scaleX, scaleY, scaleZ)
 }
 
 const ball = new T.SphereGeometry(1, 18, 12)
@@ -67,10 +166,11 @@ function bar(parent: T.Object3D, hex: number, w: number, rim = 0) {
   return mesh(parent, cylinder, hex, 0, 0, 0, w, 1, w, rim)
 }
 function span(obj: T.Object3D, a: T.Vector3, b: T.Vector3) {
-  const delta = b.clone().sub(a)
+  tmpDelta.subVectors(b, a)
+  const len = tmpDelta.length()
   obj.position.copy(a).lerp(b, 0.5)
-  obj.scale.y = delta.length()
-  obj.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), delta.normalize())
+  obj.scale.y = len
+  if (len > 1e-5) obj.quaternion.setFromUnitVectors(upAxis, tmpDelta.multiplyScalar(1 / len))
 }
 function face(head: T.Group, z: number) {
   for (const s of [-1, 1]) {
@@ -160,14 +260,23 @@ export function createMascot(model: number, player: boolean): Costume {
   return {
     root,
     pose(f, time) {
-      const growth = (f.size - 1.8) / 0.21
-      const base = 1 + 0.019 * growth
+      // MR-05: torso, head, legs, arms, and neck are strictly independent physical parts.
+      // Canonical progression height `f.size` (+21 cm per kill) is tracked separately for HUD/Height Race.
+      const base = 1
+      const legLevel = Math.max(f.levels[2], f.levels[3])
       const neckLevel = f.levels[4]
       const neckExtra = neckLevel * 0.125
-      const bob = Math.sin(f.walk) * 0.026 * (f.moving ? 1 : 0) + 0.014 * Math.sin(time * 4 + f.id)
-      const hip = 0.514 + growth * 0.13 - neckLevel * 0.07 + bob
-      const headY = f.size - 0.38 * base + bob
+      const legTilt = Math.max(-0.18, Math.min(0.18, (f.levels[2] - f.levels[3]) * 0.028))
+      const bob =
+        f.death
+          ? 0
+          : Math.sin(f.walk) * 0.026 * (f.moving ? 1 : 0) + 0.014 * Math.sin(time * 4 + f.id)
+      // Hip height depends strictly on leg levels (never arm or neck kills).
+      const hip = 0.514 + legLevel * 0.21 + (f.boss ? 1.4 : 0) + bob
+      // Head height depends strictly on hip + fixed torso + neck level (never arm kills).
+      const headY = hip + 0.906 + neckLevel * 0.21 + (f.boss ? 1.4 : 0)
       const phase = (part: number) => {
+        if (f.death) return 0
         const a = f.attacks.find((a) => a.part === part)
         if (!a) return 0
         return a.landed
@@ -177,7 +286,7 @@ export function createMascot(model: number, player: boolean): Costume {
       const nod = phase(4)
       body.scale.setScalar(base)
       body.position.set(0, hip, 0)
-      body.rotation.z = 0.042 * Math.sin(time * 3 + f.id)
+      body.rotation.z = (f.death ? 0 : 0.042 * Math.sin(time * 3 + f.id)) - legTilt * 0.45
       head.scale.setScalar(base)
       head.position.set(
         nod * Math.sin(nod * 4) * neckExtra * 0.4,
@@ -185,63 +294,69 @@ export function createMascot(model: number, player: boolean): Costume {
         nod * (1.48 + neckExtra),
       )
       head.rotation.x = nod * 0.9
-      span(neck, new T.Vector3(0, hip + 0.41 * base, 0), head.position)
+      tmpA.set(0, hip + 0.41 * base, 0)
+      span(neck, tmpA, head.position)
       for (const [i, l] of limbs.entries()) {
         const s = l.s
         const kick = phase(i + 2)
         const jab = phase(i)
-        const swing = f.attacks.find((a) => a.part === i)
+        const swing = f.death ? undefined : f.attacks.find((a) => a.part === i)
         const leg = f.levels[i + 2]
         const arm = f.levels[i]
-        const step = f.moving ? Math.sin(f.walk + i * Math.PI) : 0
+        const shoeScale = base + Math.min(0.7, leg * 0.032)
+        const step = f.death || !f.moving ? 0 : Math.sin(f.walk + i * Math.PI)
         const lift = kick > 0 ? kick * 0.57 : -kick * 1.8
         const long = leg * 0.093
-        const foot = new T.Vector3(
+        // Offset by boot outline thickness (0.015 * shoeScale) so soles stay planted at y >= 0.
+        const outlineClearance = 0.015 * shoeScale
+        tmpFoot.set(
           s * 0.238 * base,
-          Math.max(0, step * 0.09) + lift,
+          Math.max(0, step * 0.09) + lift + outlineClearance,
           step * 0.15 + kick * (1.76 + long),
         )
-        l.shoe.position.copy(foot)
+        l.shoe.position.copy(tmpFoot)
         l.shoe.rotation.x = -kick * 0.72
-        l.shoe.scale.setScalar(base + Math.min(0.7, leg * 0.032))
-        const top = new T.Vector3(s * 0.22 * base, hip + 0.09, 0)
-        const ankle = foot.clone().add(new T.Vector3(0, 0.19 * base, 0))
-        const knee = top.clone().lerp(ankle, 0.5)
-        knee.x += s * (0.052 + long * 0.32)
-        knee.z += 0.129 + long * 0.35
-        l.knee.position.copy(knee)
-        span(l.upper, top, knee)
-        span(l.lower, knee, ankle)
-        const shoulder = new T.Vector3(s * 0.394 * base, hip + 0.44 * base, 0)
-        const length = arm * 0.155
-        const elbow = new T.Vector3(
+        l.shoe.scale.setScalar(shoeScale)
+        // Unequal leg height offset at the hip socket keeps shorter leg visibly bent/distinct.
+        tmpTop.set(s * 0.22 * base, hip + 0.09 + s * legTilt * 0.22 * base, 0)
+        tmpAnkle.copy(tmpFoot).add(tmpB.set(0, 0.19 * shoeScale, 0))
+        tmpKnee.copy(tmpTop).lerp(tmpAnkle, 0.5)
+        tmpKnee.x += s * (0.052 + long * 0.32)
+        tmpKnee.z += 0.129 + long * 0.35
+        l.knee.position.copy(tmpKnee)
+        span(l.upper, tmpTop, tmpKnee)
+        span(l.lower, tmpKnee, tmpAnkle)
+        tmpShoulder.set(s * 0.394 * base, hip + 0.44 * base, 0)
+        // GB-07: keep fist strike extension aligned with MAX_STAT_LEVEL cap.
+        const length = Math.min(MAX_STAT_LEVEL, arm) * 0.155
+        tmpElbow.set(
           s * (0.585 * base + length * 0.29),
           hip + 0.28 * base - length * 0.27,
           0.114,
         )
-        const glove = new T.Vector3(
+        const fistScale = base + Math.min(0.9, arm * 0.037)
+        tmpGlove.set(
           s * (0.58 * base + length * 0.42),
-          Math.max(0.34, hip + 0.32 * base - length * 0.54),
+          Math.max(0.28 * fistScale, hip + 0.32 * base - length * 0.54),
           0.51 * base + length * 0.21,
         )
         if (jab !== 0) {
-          const sweep = swing?.landed ? Math.min(1.6, arm * 0.14) * (1 - 2 * jab) : 0
-          const distance = 1.93 + Math.min(3.4, length * 1.3)
-          glove.x += s * jab * (0.19 + Math.sin(sweep) * distance)
-          glove.z += jab * Math.cos(sweep) * distance
-          glove.y += jab * (0.65 - glove.y)
-          elbow.lerp(glove, 0.54 * jab)
+          const sweep = swing?.landed ? Math.min(1.6, Math.min(MAX_STAT_LEVEL, arm) * 0.14) * (1 - 2 * jab) : 0
+          const dist = 1.93 + Math.min(3.4, length * 1.3)
+          tmpGlove.x += s * jab * (0.19 + Math.sin(sweep) * dist)
+          tmpGlove.z += jab * Math.cos(sweep) * dist
+          tmpGlove.y += jab * (0.65 - tmpGlove.y)
+          tmpElbow.lerp(tmpGlove, 0.54 * jab)
         }
-        l.fist.position.copy(glove)
+        l.fist.position.copy(tmpGlove)
         l.fist.rotation.y = s * 0.24
-        l.fist.scale.setScalar(base + Math.min(0.9, arm * 0.037))
-        l.elbow.position.copy(elbow)
-        span(l.bicep, shoulder, elbow)
+        l.fist.scale.setScalar(fistScale)
+        l.elbow.position.copy(tmpElbow)
+        span(l.bicep, tmpShoulder, tmpElbow)
         l.bicep.scale.y *= 0.68
-        span(l.forearm, elbow, glove)
+        span(l.forearm, tmpElbow, tmpGlove)
       }
-      root.position.set(f.x, 0, f.z)
-      root.rotation.y = f.facing
+      applyKnockout(root, f)
     },
   }
 }

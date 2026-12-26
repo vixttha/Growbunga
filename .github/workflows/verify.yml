@@ -1,0 +1,137 @@
+name: Verify Cross-Platform and Release Gates
+
+on:
+  push:
+    branches:
+      - main
+      - v0.1.1-phases-a-d
+      - 'pipeline/**'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: growbunga-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }} / Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Unit and regression tests
+        run: npm test
+      - name: Install Playwright Chromium (Linux)
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium (Windows / macOS)
+        if: runner.os != 'Linux'
+        run: npx playwright install chromium
+      - name: Build twice and verify deterministic output
+        shell: bash
+        run: |
+          npm run build
+          H1=$(node -e "const fs=require('fs'),c=require('crypto');console.log(c.createHash('sha256').update(fs.readFileSync('dist/Growbunga.html')).digest('hex'))")
+          rm -rf dist
+          npm run build
+          H2=$(node -e "const fs=require('fs'),c=require('crypto');console.log(c.createHash('sha256').update(fs.readFileSync('dist/Growbunga.html')).digest('hex'))")
+          echo "Build SHA256 #1: $H1"
+          echo "Build SHA256 #2: $H2"
+          test "$H1" = "$H2"
+          echo "$H1" > build-hash.txt
+      - name: Mechanical, import, and browser verification
+        timeout-minutes: 10
+        run: npm run verify
+      - name: Offline desktop browser smoke tests
+        timeout-minutes: 5
+        run: npm run test:browser
+      - name: Upload per-runner build hash receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: growbunga-hash-${{ matrix.os }}-node-${{ matrix.node }}
+          path: build-hash.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain canonical standalone build
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '22'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: growbunga-v0.1.2-standalone
+          path: dist/Growbunga.html
+          if-no-files-found: error
+          retention-days: 7
+
+  dependency-audit:
+    name: Dependency & static security audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Audit production and development dependencies
+        run: npm audit --audit-level=high
+      - name: Static source security scan (offline sinks, URLs, network APIs)
+        run: npm run test:security
+
+  sast-codeql:
+    name: SAST (CodeQL javascript-typescript)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+      - name: Analyze with CodeQL (SARIF artifact)
+        uses: github/codeql-action/analyze@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
+        with:
+          upload: false
+          output: codeql-results
+      - name: Upload CodeQL SARIF report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: growbunga-v0.1.2-codeql-sarif
+          path: codeql-results
+          if-no-files-found: error
+          retention-days: 7
+
+  cross-platform-reproducibility:
+    name: Cross-platform standalone build reproducibility
+    needs: [verify, dependency-audit, sast-codeql]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - name: Download all six runner hash receipts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: growbunga-hash-*
+          path: hashes
+          merge-multiple: false
+      - name: Require byte-identical standalone builds across all runners
+        run: node tests/check-cross-platform-hashes.mjs

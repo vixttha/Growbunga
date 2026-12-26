@@ -128,7 +128,8 @@ export function validateGlb(data: ArrayBuffer) {
         throw invalid()
       }
     } else if (chunkType === 0x004e4942) {
-      if (binChunkLength !== undefined) throw invalid()
+      // The GLB BIN chunk, when present, must immediately follow the JSON chunk.
+      if (chunkIndex !== 1 || binChunkLength !== undefined) throw invalid()
       binChunkLength = chunkLength
     }
     offset = chunkEnd
@@ -164,6 +165,9 @@ export function validateGlb(data: ArrayBuffer) {
   }
 
   const buffers = (json.buffers ?? []) as { uri?: string; byteLength?: unknown }[]
+  const embeddedBuffers = buffers.filter((buffer) => !buffer.uri)
+  if (embeddedBuffers.length > 1 || (binChunkLength !== undefined && embeddedBuffers.length !== 1))
+    throw invalid()
   for (const buffer of buffers) {
     if (typeof buffer.byteLength !== 'number' || !Number.isSafeInteger(buffer.byteLength) || buffer.byteLength < 0)
       throw invalid()

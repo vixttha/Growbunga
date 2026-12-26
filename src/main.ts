@@ -422,6 +422,7 @@ function info(f: Fighter) {
     model: names[f.model],
     x: f.x,
     z: f.z,
+    groundNdc: view.projectPoint(f.x, 0, f.z),
     hp: f.hp,
     height: f.size,
     kills: f.kills,

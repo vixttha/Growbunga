@@ -501,44 +501,50 @@ if (browser) {
     })
 
     await probe('MR-02-FIVE-CONCURRENT-INDICATORS', async () => {
-      await start()
-      await aim()
-      await page.keyboard.down('j')
-      await page.keyboard.down('k')
-      await page.keyboard.down('q')
-      await page.keyboard.down('e')
-      await page.keyboard.down('Space')
-      await advance(40)
-      const s = await state()
-      await page.keyboard.up('j')
-      await page.keyboard.up('k')
-      await page.keyboard.up('q')
-      await page.keyboard.up('e')
-      await page.keyboard.up('Space')
-      assert.ok(s.playerIndicators.length >= 3, `expected >=3 simultaneous indicators, got ${s.playerIndicators.length}`)
-      assert.equal(s.playerIndicators.length, 5, `expected all 5 simultaneous indicators, got ${s.playerIndicators.length}`)
-      await back()
+      try {
+        await start()
+        await aim()
+        // Dispatch all 5 keydowns atomically inside one JS turn so slow SwiftShader frames
+        // cannot land the 0.13s jabs before all 5 windups are queued.
+        const s = await page.evaluate(() => {
+          for (const code of ['KeyJ', 'KeyK', 'KeyQ', 'KeyE', 'Space']) {
+            window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+          }
+          window.advanceTime(20)
+          const snap = JSON.parse(window.render_game_to_text())
+          for (const code of ['KeyJ', 'KeyK', 'KeyQ', 'KeyE', 'Space']) {
+            window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+          }
+          return snap
+        })
+        assert.ok(s.playerIndicators.length >= 3, `expected >=3 simultaneous indicators, got ${s.playerIndicators.length}`)
+        assert.equal(s.playerIndicators.length, 5, `expected all 5 simultaneous indicators, got ${s.playerIndicators.length}`)
+      } finally {
+        await back()
+      }
     })
 
     await probe('GB-06-PRODUCTION-CAMERA', async () => {
-      await start()
-      const s = await state()
-      assert.ok(s.playerBounds, 'playerBounds missing from production telemetry')
-      assert.ok(Math.abs(s.playerBounds.headNdc.y) < 0.95)
-      assert.ok(Math.abs(s.playerBounds.feetNdc.y) < 0.95)
-      // Wheel zoom normalized across trackpad delta
-      await page.mouse.move(640, 360)
-      await page.mouse.wheel(0, 180)
-      await advance(250)
-      assert.ok((await state()).camera.zoomTarget > 1)
-      await page.keyboard.press('v')
-      await advance(200)
-      assert.equal((await state()).camera.overview, true)
-      await page.keyboard.press('r')
-      await advance(200)
-      assert.equal((await state()).camera.overview, false)
-      assert.equal((await state()).camera.zoomTarget, 1)
-      await back()
+      try {
+        await start()
+        const s = await state()
+        assert.ok(s.playerBounds, 'playerBounds missing from production telemetry')
+        assert.ok(Math.abs(s.playerBounds.headNdc.y) < 0.95)
+        assert.ok(Math.abs(s.playerBounds.feetNdc.y) < 0.95)
+        await page.mouse.move(640, 360)
+        await page.mouse.wheel(0, 180)
+        await advance(250)
+        assert.ok((await state()).camera.zoomTarget > 1)
+        await page.keyboard.press('v')
+        await advance(200)
+        assert.equal((await state()).camera.overview, true)
+        await page.keyboard.press('r')
+        await advance(200)
+        assert.equal((await state()).camera.overview, false)
+        assert.equal((await state()).camera.zoomTarget, 1)
+      } finally {
+        await back()
+      }
     })
 
     await probe('IMPORT-002', async () => {
@@ -550,37 +556,43 @@ if (browser) {
     })
 
     await probe('IMPORT-001', async () => {
-      await page.setInputFiles('#file', makeGlbFixture('missingLabel'))
-      await page.waitForSelector('#setup')
-      assert.match(await page.locator('#issue').innerText(), /missing/)
-      await page.click('#cancel')
-      await page.setInputFiles('#file', makeGlbFixture('validWeighted'))
-      await page.waitForSelector('#setup')
-      const selects = page.locator('#joints select')
-      await selects.nth(0).selectOption('2')
-      assert.ok(await page.locator('#use').isDisabled())
-      await selects.nth(1).selectOption('1')
-      assert.ok(await page.locator('#use').isEnabled())
-      await selects.nth(1).selectOption('2')
-      await selects.nth(0).selectOption('1')
-      for (let i = 0; i < 5; i++) {
-        await page.locator('#preview button').nth(i).click()
-        await advance(600)
+      try {
+        await page.setInputFiles('#file', makeGlbFixture('missingLabel'))
+        await page.waitForSelector('#setup')
+        assert.match(await page.locator('#issue').innerText(), /missing/)
+        await page.click('#cancel')
+        await page.setInputFiles('#file', makeGlbFixture('validWeighted'))
+        await page.waitForSelector('#setup')
+        const selects = page.locator('#joints select')
+        await selects.nth(0).selectOption('2')
+        assert.ok(await page.locator('#use').isDisabled())
+        await selects.nth(1).selectOption('1')
+        assert.ok(await page.locator('#use').isEnabled())
+        await selects.nth(1).selectOption('2')
+        await selects.nth(0).selectOption('1')
+        for (let i = 0; i < 5; i++) {
+          await page.locator('#preview button').nth(i).click()
+          await advance(600)
+        }
+        assert.deepEqual((await state()).preview.levels, [1, 1, 1, 1, 1])
+        await page.click('#use')
+        await start()
+        assert.equal((await state()).player.height, 1.8)
+      } finally {
+        await back()
       }
-      assert.deepEqual((await state()).preview.levels, [1, 1, 1, 1, 1])
-      await page.click('#use')
-      await start()
-      assert.equal((await state()).player.height, 1.8)
-      await back()
     })
 
     await probe('GB-14', async () => {
-      await page.setInputFiles('#file', makeGlbFixture('validWeighted'))
-      await page.waitForSelector('#setup')
-      await page.locator('#joints select').first().selectOption('0')
-      const allowed = await page.locator('#use').isEnabled()
-      await page.click('#cancel')
-      assert.equal(allowed, false)
+      try {
+        await page.setInputFiles('#file', makeGlbFixture('validWeighted'))
+        await page.waitForSelector('#setup')
+        await page.locator('#joints select').first().selectOption('0')
+        const allowed = await page.locator('#use').isEnabled()
+        assert.equal(allowed, false)
+      } finally {
+        await back()
+      }
     })
 
     await probe('GB-15', async () => {
@@ -615,72 +627,38 @@ if (browser) {
     })
 
     await probe('GB-16', async () => {
-      await start()
-      await page.mouse.move(640, 250)
-      await page.locator('canvas').dispatchEvent('mousedown', { button: 3, clientX: 640, clientY: 250 })
-      assert.equal((await state()).player.cooldown[1], 0)
-      await page.mouse.down({ button: 'right' })
-      await page.locator('canvas').dispatchEvent('mouseup', { button: 1 })
-      await advance(500)
-      assert.ok((await state()).player.cooldown[1] > 0)
-      await page.mouse.up({ button: 'right' })
-      await advance(700)
-      assert.equal((await state()).player.cooldown[1], 0)
-      await back()
-    })
-
-    await probe('GB-17', async () => {
-      const c2 = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } })
-      await c2.addInitScript(() => {
-        let tick
-        window.requestAnimationFrame = (fn) => { tick = fn; return 1 }
-        window.frameAt = (n) => tick(n)
-      })
-      const p2 = await open(c2)
-      await p2.evaluate(() => {
-        window.frameAt(1000)
-        document.querySelector('#start-btn').click()
-        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }))
-        window.frameAt(2000)
-      })
-      const s = await p2.evaluate(() => JSON.parse(window.render_game_to_text()))
-      await c2.close()
-      assert.ok(s.clock < 0.2)
-    })
-
-    await probe('GB-18', async () => {
-      const c3 = await browser.newContext({ offline: true })
-      await c3.addInitScript(() => {
-        window.AudioContext = class { constructor() { throw Error('Audio blocked') } }
-        window.__spoke = 0
-        if (window.speechSynthesis) {
-          window.speechSynthesis.getVoices = () => [{ name: 'Cloud', lang: 'en-US', localService: false }]
-          window.speechSynthesis.speak = () => { window.__spoke++ }
-        }
-      })
-      const p3 = await open(c3)
-      await p3.click('#start-btn')
-      const res = await p3.evaluate(() => ({
-        state: JSON.parse(window.render_game_to_text()).state,
-        spoke: window.__spoke,
-      }))
-      await c3.close()
-      assert.equal(res.state, 'game')
-      assert.equal(res.spoke, 0)
+      try {
+        await start()
+        await page.mouse.move(640, 250)
+        await page.locator('canvas').dispatchEvent('mousedown', { button: 3, clientX: 640, clientY: 250 })
+        assert.equal((await state()).player.cooldown[1], 0)
+        await page.mouse.down({ button: 'right' })
+        await page.locator('canvas').dispatchEvent('mouseup', { button: 1 })
+        await advance(500)
+        assert.ok((await state()).player.cooldown[1] > 0)
+        await page.mouse.up({ button: 'right' })
+        await advance(700)
+        assert.equal((await state()).player.cooldown[1], 0)
+      } finally {
+        await back()
+      }
     })
 
     await probe('GB-19-ENDURANCE-RENDERED', async () => {
-      await start()
-      await aim()
-      await page.keyboard.down('j')
-      await page.keyboard.down('k')
-      await advance(3000)
-      await page.keyboard.up('j')
-      await page.keyboard.up('k')
-      const s = await state()
-      assert.ok(s.effects <= 320, `effects exceeded cap: ${s.effects}`)
-      assert.ok(s.corpses < 20, `corpses unbounded: ${s.corpses}`)
-      await back()
+      try {
+        await start()
+        await aim()
+        await page.keyboard.down('j')
+        await page.keyboard.down('k')
+        await advance(3000)
+        await page.keyboard.up('j')
+        await page.keyboard.up('k')
+        const s = await state()
+        assert.ok(s.effects <= 320, `effects exceeded cap: ${s.effects}`)
+        assert.ok(s.corpses < 20, `corpses unbounded: ${s.corpses}`)
+      } finally {
+        await back()
+      }
     })
 
     await probe('GB-20', async () => {
@@ -695,16 +673,67 @@ if (browser) {
       assert.ok(box.x >= 0 && box.x + box.width <= 320 && !overlap)
     })
 
-    await probe('REDUCED-MOTION-COMFORT', async () => {
-      const c4 = await browser.newContext({ offline: true, reducedMotion: 'reduce' })
-      const p4 = await open(c4)
-      await p4.click('#start-btn')
-      assert.equal(await p4.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches), true)
-      assert.equal((await p4.evaluate(() => JSON.parse(window.render_game_to_text()).state)), 'game')
-      await c4.close()
+    // Close primary WebGL context before launching isolated contexts so SwiftShader
+    // on Windows/macOS runners only ever renders one WebGL context at a time.
+    await context.close()
+
+    await probe('GB-17', async () => {
+      const c2 = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } })
+      try {
+        await c2.addInitScript(() => {
+          let tick
+          window.requestAnimationFrame = (fn) => { tick = fn; return 1 }
+          window.frameAt = (n) => tick(n)
+        })
+        const p2 = await open(c2)
+        await p2.evaluate(() => {
+          window.frameAt(1000)
+          document.querySelector('#start-btn').click()
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }))
+          window.frameAt(2000)
+        })
+        const s = await p2.evaluate(() => JSON.parse(window.render_game_to_text()))
+        assert.ok(s.clock < 0.2)
+      } finally {
+        await c2.close()
+      }
     })
 
-    await context.close()
+    await probe('GB-18', async () => {
+      const c3 = await browser.newContext({ offline: true })
+      try {
+        await c3.addInitScript(() => {
+          window.AudioContext = class { constructor() { throw Error('Audio blocked') } }
+          window.__spoke = 0
+          if (window.speechSynthesis) {
+            window.speechSynthesis.getVoices = () => [{ name: 'Cloud', lang: 'en-US', localService: false }]
+            window.speechSynthesis.speak = () => { window.__spoke++ }
+          }
+        })
+        const p3 = await open(c3)
+        await p3.click('#start-btn')
+        const res = await p3.evaluate(() => ({
+          state: JSON.parse(window.render_game_to_text()).state,
+          spoke: window.__spoke,
+        }))
+        assert.equal(res.state, 'game')
+        assert.equal(res.spoke, 0)
+      } finally {
+        await c3.close()
+      }
+    })
+
+    await probe('REDUCED-MOTION-COMFORT', async () => {
+      const c4 = await browser.newContext({ offline: true, reducedMotion: 'reduce' })
+      try {
+        const p4 = await open(c4)
+        await p4.click('#start-btn')
+        assert.equal(await p4.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches), true)
+        assert.equal((await p4.evaluate(() => JSON.parse(window.render_game_to_text()).state)), 'game')
+      } finally {
+        await c4.close()
+      }
+    })
   } finally {
     await browser.close()
   }

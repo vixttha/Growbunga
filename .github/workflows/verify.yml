@@ -10,10 +10,11 @@ on:
 jobs:
   verify:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +23,12 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm test
-      - run: npx playwright install chromium
+      - name: Install Playwright Chromium (Ubuntu with system deps)
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium (Windows / macOS)
+        if: runner.os != 'Linux'
+        run: npx playwright install chromium
       - name: Build twice and check deterministic hash
         shell: bash
         run: |

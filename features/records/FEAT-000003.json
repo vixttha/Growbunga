@@ -4,8 +4,8 @@
   "title": "Camera and stance",
   "summary": "Keep nearby targets visible as fighters grow. Adjust the stance for unequal leg lengths.",
   "kind": "capability",
-  "lifecycle_status": "proposed",
-  "implementation_status": "not_planned",
+  "lifecycle_status": "implemented",
+  "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001"
   ],
@@ -13,8 +13,28 @@
     "At 0, 10 and 30 kills with each move, both feet touch the ground at rest and the player can see and hit a nearby target."
   ],
   "testing": {
-    "status": "untested"
+    "status": "tested",
+    "outcome": "fail",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+    ]
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "kind": "implementation",
+      "claim": "Camera and clip planes use nominal standing size. Proximity markers are separate.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "src/scene/view.ts",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/scene/view.ts#L193-L220"
+    },
+    {
+      "kind": "audit",
+      "claim": "CAMERA-001 covered resting stance. GB-06 and GB-08 show clipping at extreme height and a difference between nominal height and the straw silhouette.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "src/scene/view.ts",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    }
+  ],
   "release_membership": "NOT_ASSERTED"
 }

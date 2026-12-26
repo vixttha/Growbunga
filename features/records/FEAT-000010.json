@@ -4,8 +4,8 @@
   "title": "Offline browser build",
   "summary": "Package the playable game as Desktop/Growbunga/Growbunga.html with separate project source.",
   "kind": "capability",
-  "lifecycle_status": "proposed",
-  "implementation_status": "not_planned",
+  "lifecycle_status": "implemented",
+  "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001"
   ],
@@ -13,8 +13,28 @@
     "Open the file offline, play all modes, punch with right click, start audio by interaction and pause on focus loss."
   ],
   "testing": {
-    "status": "untested"
+    "status": "tested",
+    "outcome": "mixed",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+    ]
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "kind": "implementation",
+      "claim": "The build embeds the compiled script, styles and Three.js MIT notice.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "build.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/build.mjs#L5-L25"
+    },
+    {
+      "kind": "audit",
+      "claim": "OFFLINE-001 and OFFLINE-002 passed. GB-18 blocked startup when audio was unavailable. GB-20 found narrow-screen overlap.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "build.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    }
+  ],
   "release_membership": "NOT_ASSERTED"
 }

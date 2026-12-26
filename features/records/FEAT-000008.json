@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "FEAT-000008",
   "title": "Height Race",
-  "summary": "Time the climb past the tallest rooftop using standing height.",
+  "summary": "Time the climb past the marked 6 m rooftop using standing height.",
   "kind": "capability",
-  "lifecycle_status": "proposed",
-  "implementation_status": "not_planned",
+  "lifecycle_status": "implemented",
+  "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001"
   ],
@@ -13,8 +13,28 @@
     "A tie or attack pose keeps the clock running. The first kill that clears the roof stops it. Enemy attacks cannot remove other targets."
   ],
   "testing": {
-    "status": "untested"
+    "status": "tested",
+    "outcome": "mixed",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+    ]
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "kind": "implementation",
+      "claim": "Standing height must exceed 6 m. The win condition currently precedes defeat.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "src/game/arena.ts",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/game/arena.ts#L233-L244"
+    },
+    {
+      "kind": "audit",
+      "claim": "RACE-001 and RACE-002 passed in normal play. GB-02 and GB-17 reproduced a zero-HP win and a clock jump.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "src/game/arena.ts",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    }
+  ],
   "release_membership": "NOT_ASSERTED"
 }

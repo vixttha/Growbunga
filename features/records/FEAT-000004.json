@@ -4,8 +4,8 @@
   "title": "Shared fighter roster",
   "summary": "Let the player choose a built-in fighter. Use the same growth rules for each model, enemy and boss.",
   "kind": "capability",
-  "lifecycle_status": "proposed",
-  "implementation_status": "not_planned",
+  "lifecycle_status": "implemented",
+  "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001"
   ],
@@ -13,8 +13,28 @@
     "Two fighters using the same model can grow independently. Each of the five moves changes the correct part on each model."
   ],
   "testing": {
-    "status": "untested"
+    "status": "tested",
+    "outcome": "pass",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+    ]
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "kind": "implementation",
+      "claim": "Three procedural food fighters share the same pose system.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "src/characters/mascot.ts",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/characters/mascot.ts#L89-L166"
+    },
+    {
+      "kind": "audit",
+      "claim": "ROSTER-001 passed on all built-ins. The synthetic GLB preview exercised all five counters.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "src/characters/mascot.ts",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    }
+  ],
   "release_membership": "NOT_ASSERTED"
 }

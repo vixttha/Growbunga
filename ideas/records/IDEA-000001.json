@@ -9,9 +9,14 @@
     "source": "Growbunga game design discussion and owner choices"
   },
   "lifecycle_status": "captured",
-  "implementation_status": "not_planned",
+  "implementation_status": "implemented",
   "testing": {
-    "status": "untested"
+    "status": "tested",
+    "outcome": "mixed",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+    ]
   },
   "importance": "high",
   "complexity": "unknown",
@@ -26,5 +31,13 @@
     "Extreme proportions can hide targets or make attacks miss."
   ],
   "related_ideas": [],
-  "evidence": []
+  "evidence": [
+    {
+      "relation": "supports",
+      "claim": "The playable v0.1.0 build implements the growth loop and three modes. Individual defects are tracked in issue #1.",
+      "repository": "vixttha/Growbunga",
+      "commit": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "path": "src/game/arena.ts"
+    }
+  ]
 }

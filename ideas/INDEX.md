@@ -4,4 +4,4 @@
 
 | ID | Idea | Lifecycle | Implementation |
 | --- | --- | --- | --- |
-| [IDEA-000001](records/IDEA-000001.json) | Growbunga | captured | not\_planned |
+| [IDEA-000001](records/IDEA-000001.json) | Growbunga | captured | implemented |

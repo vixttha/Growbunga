@@ -4,8 +4,8 @@
   "title": "Five attacks and mouse aim",
   "summary": "Move with WASD, punch with left and right clicks, kick with Q and E and headbutt with Space. Aim with the mouse and assist near misses at close range.",
   "kind": "capability",
-  "lifecycle_status": "proposed",
-  "implementation_status": "not_planned",
+  "lifecycle_status": "implemented",
+  "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001"
   ],
@@ -13,8 +13,28 @@
     "Each input selects the matching part. A short jab can land during a long windup. Longer parts hit harder and farther with a slower windup."
   ],
   "testing": {
-    "status": "untested"
+    "status": "tested",
+    "outcome": "mixed",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+    ]
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "kind": "implementation",
+      "claim": "WASD, five attack inputs, held repeats and mouse aiming.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "src/main.ts",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/main.ts#L266-L304"
+    },
+    {
+      "kind": "audit",
+      "claim": "COMBAT-001 passed. GB-05, GB-13 and GB-16 expose direction, reach and extra mouse-button defects.",
+      "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
+      "source_path": "src/main.ts",
+      "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    }
+  ],
   "release_membership": "NOT_ASSERTED"
 }

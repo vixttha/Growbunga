@@ -23,3 +23,14 @@ Future checks include testing more third-party skeleton layouts, confirming loca
 - Permanent CI covers Ubuntu/Windows/macOS × Node 22/24, deterministic builds, unit tests, browser verification, offline smoke tests, dependency audit and seven-day artifact retention.
 - Full details and remaining evidence gates: `docs/engineering-pipeline.md`.
 - No PR, merge, tag or release authorized. Final candidate must pass all gates and independent audit before owner decision.
+
+
+## Final matrix reconciliation update (2026-12-26)
+
+- CI run `51921617423` exposed a source-edit defect: a literal escaped newline had put `g.step()` inside a line comment. Fixed on this branch; the simulation call is again executable.
+- The same run passed 40/40 probes and offline browser smoke on Ubuntu 22, Ubuntu 24, macOS 24 and Windows 22. macOS 24 also passed 40/40 and browser smoke. Windows 24 passed 40/40 but failed the separate browser smoke because Playwright reported `#zoomReset` as not visible.
+- Added explicit HUD visibility, camera-tools computed-style and button-bounds diagnostics before camera-control clicks. No forced click is used.
+- Updated CI actions to pinned SHAs for checkout v7, setup-node v7 and upload-artifact v7.0.2; bounded verify and browser-smoke step timeouts.
+- Dependency audit: no moderate/high/critical advisories; one low esbuild advisory GHSA-g7r4-m6w7-qqqr remains. It affects the Windows development server path; Growbunga uses the esbuild build API and has no dev-server command. No forced breaking dependency update was applied.
+- Dedicated Defense Factory/Daybreak SAST scan was unavailable through the connected integration. npm audit must not be represented as source-code SAST.
+- Next required gate: rerun the complete six-cell OS/Node matrix on the latest branch head. No merge, PR, tag or release performed.

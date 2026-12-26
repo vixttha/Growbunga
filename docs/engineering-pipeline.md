@@ -1,0 +1,68 @@
+# Growbunga engineering pipeline
+
+## Owner constraints
+
+- Development is isolated on `pipeline/v0.1.1-hardening`, based on the reviewed `v0.1.1-phases-a-d` candidate.
+- `main` and all existing tool/evidence branches remain untouched.
+- One development agent performs Head → Worker → Validate → Internal Auditor → Head. CI jobs may run in parallel; development agents do not.
+- Only free public GitHub-hosted runners are used.
+- No merge, release, tag, or default-branch update is authorized by this pipeline. A separate owner decision is required after the final report.
+
+## Pipeline stages
+
+1. **Head / inventory:** record exact base and candidate SHAs, inspect all source/config/test files, reconcile issue IDs and existing evidence.
+2. **Worker / sequential remediation:** implement one finding group at a time, with regression tests before advancing.
+3. **Validate / parallel CI:** run unit tests, browser tests, import/security tests, deterministic double-builds and dependency audit on public runners.
+4. **Internal Auditor:** inspect the complete diff, tests, logs, artifact hashes, dependency changes and unresolved findings.
+5. **Head / reconcile:** repeat failed gates, classify every finding PASS / FAIL / UNVERIFIED and produce a merge-readiness report.
+6. **Owner gate:** present the report. Do not merge or release without explicit approval.
+
+## Continuous verification
+
+`.github/workflows/verify.yml` runs on pushes to `main`, `v0.1.1-phases-a-d` and `pipeline/**`, pull requests targeting `main`, and manual dispatch.
+
+The verification matrix covers:
+- Ubuntu 24.04, Windows latest and macOS latest.
+- Node.js 22.6+ and 24 LTS.
+- `npm ci`, `npm test`, Chromium installation, deterministic double-build, `npm run verify`, and offline `npm run test:browser`.
+- Dependency audit at high severity or above.
+- Canonical standalone HTML artifact retained for seven days.
+
+## Corrective finding register
+
+| ID | Scope | Implementation state | Required evidence |
+| --- | --- | --- | --- |
+| W-01 | Pause/resume browser timing | Corrected assertion to test while paused, then separately test resumed progression | All six OS/Node matrix cells pass |
+| R-01 | GLB container validation | Added header, chunk-boundary, JSON, buffer-length and external-URI validation | Malformed header/chunk/JSON fixtures rejected; valid weighted and rigid fixtures accepted |
+| R-02 | Local voice readiness | Added voiceschanged retry; only local English voices are eligible | Unit test proves asynchronous local voice readiness and rejects cloud voices |
+| R-03 | Audio lifecycle | Terminal state suspends Web Audio; speech remains separate and may announce result | Unit test proves stop suspends context; browser test has no audio/page errors |
+| R-04 | Simulation/race clock | Existing separate clockStep preserves real elapsed race time during hit-stop | Regression test proves clock uses clockStep while movement uses simulation delta |
+| R-05 | Camera measurement allocations | Reuses Box3 and Vector3 scratch objects; traversal remains per-frame | Cross-platform browser verification plus performance profile before claiming measured speedup |
+| R-06 | Release metadata | Package and lockfile set to 0.1.1; supported Node range documented and declared | npm ci and CI on Node 22/24 |
+
+## Release qualification gates
+
+- Every existing GB, MR and DA regression remains present and passing.
+- All new W-01 and R-01–R-06 regression tests pass.
+- All six OS/Node matrix cells pass on the same candidate SHA.
+- Dependency audit has no untriaged high/critical finding.
+- Deterministic builds match within each runner.
+- Offline browser smoke passes with no page or console errors.
+- Internal diff audit has no unexplained file, generated artifact or dependency changes.
+- Licensing and distribution terms are reviewed before public release.
+- Phase E Blender/GLB mascot assets remain a separately tracked deliverable; passing A–D engineering gates does not claim Phase E completion.
+
+## Explicit limitations
+
+- Repository branch-protection status could not be read through the connected GitHub integration (HTTP 403). CI workflows provide checks but do not prove that GitHub branch protection requires them. Owner/admin must verify or configure required status checks in repository settings.
+- Browser timing tests are not a substitute for physical-device/manual validation.
+- Synthetic GLB fixtures do not certify compatibility with every third-party exporter.
+- Camera scratch reuse reduces recurring object allocations but does not remove the per-frame scene traversal. No performance improvement percentage may be claimed without profiling.
+- The dependency audit may reveal advisories that need triage; findings must not be silently suppressed.
+
+## Current baseline
+
+- Main: `fd752b603e7b0b341709de622b073e0a6188f474` (must remain unchanged).
+- Remediation base: `f77d06ba3e8470e4660058ee34cc281f5ff2aceb`.
+- This pipeline branch is created from that remediation base.
+- No pull request, merge, tag, or release is part of this authorization.

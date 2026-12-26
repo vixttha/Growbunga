@@ -10,6 +10,6 @@
 
 ## First implementation evidence
 
-Use the [feature IDs](https://github.com/vixttha/Growbunga/blob/9ffd82d14e7eb634565cbdbadca1dfe620c19983/features/INDEX.md) and [test case IDs](https://github.com/vixttha/Growbunga/blob/d42e38c276fc8c31bc2d893a89a57aa398bc596f/test-vault/cases.md) as references. When implementation exists, record the exact product commit, source path, line range, test command and result for each feature. Keep development snapshots distinct from released versions. Confirm each cited line against the selected commit before indexing it.
+Use the [feature IDs](https://github.com/vixttha/Growbunga/blob/89b1ee08d45c5b5f5354d06d2db9e61dbe9f6b52/features/INDEX.md) and [test case IDs](https://github.com/vixttha/Growbunga/blob/29b755c2d7b5e89c1a2fcd1182b48fb84525dbe1/test-vault/cases.md) as references. When implementation exists, record the exact product commit, source path, line range, test command and result for each feature. Keep development snapshots distinct from released versions. Confirm each cited line against the selected commit before indexing it.
 
 Begin with the growth rule, the five input bindings and the browser build entry point. The starting revision contains no implementation lines for these features.

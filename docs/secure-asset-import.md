@@ -29,7 +29,7 @@ Pixel accounting is a conservative count across material texture references, not
 
 - A-01 valid rigid, weighted, embedded PNG profile; A-02 file cap; A-03 accessor span/implicit allocation; A-04 copy amplification; A-05 bad geometry/index; A-06 repeated mesh amplification; A-07 graph cycles/depth; A-08 URI and extensions; A-09 texture dimensions and totals; A-10 skin indices/weights; A-11 unsupported features; A-12 failure recovery.
 - Actual Chromium probe A-GLB-TEXTURE-BUDGET-RECOVERY rejects oversized PNG then accepts a valid local PNG in the real UI without remote requests or page errors.
-- All previous 26 unit tests and 41 verification probes retained. Require at least 38 original tests plus the MR-STK-02/03 regressions, 42 probes, browser smoke, static/dependency audit, fail-closed CodeQL and six-runner byte-identical standalone SHA-256.
+- All previous 26 unit tests and 41 verification probes retained. Require at least 38 original tests plus the MR-STK-02/03 regressions, 43 probes, browser smoke, static/dependency audit, fail-closed CodeQL and six-runner byte-identical standalone SHA-256.
 - No physical target FPS claim, no production Frank compatibility claim, no general security certification. All nine exact-head checks and owner merge approval remain mandatory.
 
 Local environment has no usable Chromium; only the 22 mechanical/import verification probes can execute locally. CI must provide browser and cross-platform evidence. Do not treat missing browser evidence as a pass.
@@ -39,3 +39,7 @@ Local environment has no usable Chromium; only the 22 mechanical/import verifica
 MR-STK-02 validates original per-vertex skin sums and joint influences before decoding; zero-sum vertices cannot acquire fabricated weights. Zero unused components remain legal. MR-STK-03 rejects pathological resting world extents after height normalization before returning a template; the existing rejected-scene cleanup applies. The 7.2 m horizontal cap is a conservative initial import policy (four times resting height), not a gameplay growth limit. No animation profile change.
 
 MR-STK-01: verification concurrency is scoped by ref and commit SHA, so advancing a watched pipeline branch cannot cancel a predecessor commit’s required checks. Duplicate runs of the same ref/commit may still supersede one another. Required check names and verification policies are unchanged. Publish future branches at their final candidate SHA in one operation.
+
+## Browser timing correction
+
+The existing advanceTime hook now selects a manual simulation clock until page reload. Normal play continues to use the real frame loop. Browser verification explicitly enables the manual clock before controlled tests, including a 900 ms host-delay witness, without changing attack, camera, or timing assertions. The smoke suite separately verifies live frame progression and pause/resume before switching to deterministic UI checks; GB-17 continues to exercise the actual frame callback.

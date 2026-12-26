@@ -469,13 +469,14 @@ if (browser) {
     const context = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } })
     const errors = []
     const requests = []
-    const open = async (ctx = context) => {
+    const open = async (ctx = context, manual = true) => {
       const p = await ctx.newPage()
       p.setDefaultTimeout(25000)
       p.on('pageerror', (err) => errors.push(err.message))
       p.on('request', (r) => { if (/^https?:/.test(r.url())) requests.push(r.url()) })
       await p.goto(url, { waitUntil: 'domcontentloaded' })
       await p.waitForFunction(() => !!window.render_game_to_text)
+      if (manual) await p.evaluate(() => window.advanceTime(0))
       return p
     }
     const page = await open()
@@ -508,28 +509,53 @@ if (browser) {
       await page.mouse.move((point.x + 1) * 640, (1 - point.y) * 360)
     }
 
+    await probe('CLOCK-MANUAL-ISOLATION', async () => {
+      try {
+        await start()
+        const before = await state()
+        await page.waitForTimeout(900)
+        const delayed = await state()
+        assert.equal(delayed.clock, before.clock, 'host delay must not advance the manual game clock')
+        assert.equal(delayed.player.hp, before.player.hp, 'host delay must not simulate enemy damage')
+        assert.equal(delayed.state, 'game')
+        assert.equal(await page.locator('#zoomReset').isVisible(), true)
+        await advance(100)
+        const after = await state()
+        assert.ok(Math.abs(after.clock - before.clock - 0.1) < 1e-8, 'six explicit fixed steps must advance 100ms')
+      } finally {
+        await back()
+      }
+      return 'Manual clock isolates slow browser command scheduling; explicit fixed steps still execute.'
+    })
+
     await probe('COMBAT-001', async () => {
       for (let i = 0; i < 5; i++) {
         await start()
         await moveIntoRangeAndAim()
         const key = ['q', 'e', 'Space'][i - 2]
-        if (i < 2) await page.mouse.down({ button: i ? 'right' : 'left' })
-        else await page.keyboard.down(key)
-        const armed = await state()
-        assert.ok(armed.player.attacks.includes(i), `input ${i} should queue its matching attack`)
-        await advance(950)
-        if (i < 2) await page.mouse.up({ button: i ? 'right' : 'left' })
-        else await page.keyboard.up(key)
-        const s = await state()
-        assert.equal(s.player.height, 2.01, `attack ${i} should land a deterministic first-wave KO`)
-        assert.deepEqual(s.player.levels, [0, 1, 2, 3, 4].map((v) => Number(v === i)))
-        await back()
+        try {
+          if (i < 2) await page.mouse.down({ button: i ? 'right' : 'left' })
+          else await page.keyboard.down(key)
+          // Deliberately exceed the right kick windup to catch wall-clock races.
+          if (i === 3) await page.waitForTimeout(900)
+          const armed = await state()
+          assert.ok(armed.player.attacks.includes(i), `input ${i} should queue its matching attack; ${JSON.stringify({state: armed.state, clock: armed.clock, attacks: armed.player.attacks, cooldown: armed.player.cooldown})}`)
+          await advance(950)
+          const s = await state()
+          assert.equal(s.player.height, 2.01, `attack ${i} should land a deterministic first-wave KO`)
+          assert.deepEqual(s.player.levels, [0, 1, 2, 3, 4].map((v) => Number(v === i)))
+        } finally {
+          if (i < 2) await page.mouse.up({ button: i ? 'right' : 'left' })
+          else await page.keyboard.up(key)
+          await back()
+        }
       }
     })
 
     await probe('OFFLINE-002', async () => {
       await page.reload({ waitUntil: 'domcontentloaded' })
       await page.waitForFunction(() => !!window.render_game_to_text)
+      await page.evaluate(() => window.advanceTime(0))
       assert.equal((await state()).record, 2.01)
     })
 
@@ -857,7 +883,7 @@ if (browser) {
           window.requestAnimationFrame = (fn) => { tick = fn; return 1 }
           window.frameAt = (n) => tick(n)
         })
-        const p2 = await open(c2)
+        const p2 = await open(c2, false)
         await p2.evaluate(() => {
           window.frameAt(1000)
           document.querySelector('#start-btn').click()

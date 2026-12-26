@@ -458,7 +458,11 @@ window.render_game_to_text = () =>
   })
 let last = performance.now()
 let remaining = 0
+// The existing advanceTime inspection hook opts this page into a manual clock.
+// Normal play never calls it; a fresh page always uses the live frame loop.
+let manualClock = false
 function frame(now: number) {
+  if (manualClock) return
   const realSeconds = Math.max(0, (now - last) / 1000)
   // GB-17: do not advance race clock with unsimulated excess frame time.
   const dt = Math.min(0.1, realSeconds)
@@ -472,6 +476,8 @@ function frame(now: number) {
   requestAnimationFrame(frame)
 }
 window.advanceTime = (ms: number) => {
+  manualClock = true
+  remaining = 0
   for (let i = 0; i < Math.round((ms * 60) / 1000); i++) step(1 / 60)
   draw(ms / 1000)
   last = performance.now()

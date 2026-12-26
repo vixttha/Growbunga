@@ -2,12 +2,10 @@ name: Verify Cross-Platform and Release Gates
 
 on:
   push:
-    branches:
-      - main
-      - v0.1.1-phases-a-d
-      - 'pipeline/**'
+    branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 concurrency:

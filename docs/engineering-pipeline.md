@@ -101,3 +101,10 @@ The verification matrix covers:
 ## v0.1.2 post-merge reconciliation
 
 The historical pre-merge notes above are retained as provenance. PR #2 merged v0.1.2 to main at `90d8330e6ae33121142b853d5e2ca49ba162248c`. See the root [implementation plan](../implementation_plan.md) for current CI, the post-merge security and regression audit, repository protection status, corrective branch and explicit remaining gates. The owner decision rule remains in force.
+
+
+## Sequential CI scheduling (owner decision, 2026-12-26)
+
+For each main-target pull request revision, the full nine-job matrix runs once on the PR's opened, synchronize or reopened event. Only pushes to main automatically run the post-merge matrix. Pipeline branch pushes and PR metadata edits do not independently trigger another full matrix. Stacked PRs wait for their predecessor's main verification before retargeting to main and publishing one reconciled final revision; there is no automatic full CI on stacked intermediate branches. A maintainer can explicitly dispatch a full run for recovery only when no other verification for the same revision is active; use failed-job reruns for an isolated infrastructure cancellation instead.
+
+All six OS/Node cells (Linux, Windows, macOS × Node 22 and 24), security checks, browser probes and smoke, and final six-receipt reproducibility gate remain mandatory. The job definitions, names, concurrency identity, permissions and security enforcement are unchanged. No skipped job or historic success is accepted as current proof. A merge requires the current PR gate and owner approval, and the next version waits for post-merge CI. This reduces avoidable concurrent macOS scheduling but cannot guarantee runner availability. The old duplicate-trigger behavior is covered by CI-SCHED-01; CI-SCHED-02 protects the required verification shape.

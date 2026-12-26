@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000011",
+  "title": "Cross-platform desktop qualification",
+  "summary": "Qualify the same offline Growbunga build and its controls on Windows, Linux and macOS; separate runtime compatibility from packaging and test-host availability.",
+  "kind": "capability",
+  "lifecycle_status": "planned",
+  "implementation_status": "planned",
+  "idea_ids": [
+    "IDEA-000001",
+    "IDEA-000002",
+    "IDEA-000003"
+  ],
+  "acceptance_criteria": [
+    "Build the same standalone HTML from locked dependencies on clean Windows, Linux and macOS environments; compare deterministic bytes or explain any platform-specific difference.",
+    "Test the actual built file offline in a supported desktop browser on each OS: menu, all three game modes, attacks, pause/resume, retry, zoom, overview, fullscreen, local GLB import and audio unavailable fallback; retain exact commit, OS, browser/version and runtime evidence.",
+    "Mouse, trackpad and laptop-keyboard controls work with predictable scroll direction/magnitude, right-click alternatives, modifier-key/focus release, responsive HUD and readable fonts; document supported controls and alternatives. J/K are proposed, not locked bindings.",
+    "Use portable test tooling with no hardcoded Linux-only browser or Python executable locations; capture reproducible public CI or equivalent authorized OS-specific runtime evidence. Skipped/unavailable platforms remain unverified.",
+    "Fail gracefully if WebGL/audio is unavailable and document tested OS, browser and hardware limitations. Do not imply native app, mobile, all browsers or every operating-system version is supported."
+  ],
+  "testing": {
+    "status": "planned"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

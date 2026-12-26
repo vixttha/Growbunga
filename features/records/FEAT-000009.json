@@ -7,7 +7,8 @@
   "lifecycle_status": "implemented",
   "implementation_status": "implemented",
   "idea_ids": [
-    "IDEA-000001"
+    "IDEA-000001",
+    "IDEA-000003"
   ],
   "acceptance_criteria": [
     "A crowded fight stays readable with effects on. Captions leave the aim point visible and slow motion preserves elapsed race time."

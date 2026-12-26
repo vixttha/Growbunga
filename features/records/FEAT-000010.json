@@ -7,7 +7,9 @@
   "lifecycle_status": "implemented",
   "implementation_status": "implemented",
   "idea_ids": [
-    "IDEA-000001"
+    "IDEA-000001",
+    "IDEA-000002",
+    "IDEA-000003"
   ],
   "acceptance_criteria": [
     "Open the file offline, play all modes, punch with right click, start audio by interaction and pause on focus loss."

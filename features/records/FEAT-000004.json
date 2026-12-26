@@ -7,7 +7,8 @@
   "lifecycle_status": "implemented",
   "implementation_status": "implemented",
   "idea_ids": [
-    "IDEA-000001"
+    "IDEA-000001",
+    "IDEA-000003"
   ],
   "acceptance_criteria": [
     "Two fighters using the same model can grow independently. Each of the five moves changes the correct part on each model."

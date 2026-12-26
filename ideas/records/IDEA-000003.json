@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "IDEA-000003",
+  "title": "Younger-player design and comfort",
+  "summary": "Growbunga was conceived by a 13-year-old; develop its intended experience for younger players using approachable controls, readable feedback, playful food-mascot slapstick, comfort options and offline-first privacy.",
+  "kind": "product",
+  "origin": {
+    "created_by": "human",
+    "source": "Owner direction in Growbunga discussion on 2026-12-26: Windows, Linux and macOS support; game conceived by a 13-year-old for a younger demographic."
+  },
+  "lifecycle_status": "adopted",
+  "implementation_status": "planned",
+  "testing": {
+    "status": "planned"
+  },
+  "importance": "high",
+  "complexity": "unknown",
+  "categories": [
+    "audience",
+    "accessibility",
+    "visual-design",
+    "privacy"
+  ],
+  "benefits": [
+    "Young players can understand the controls and progression without extensive instructions.",
+    "Cartoon knockout comedy maintains the game identity while avoiding graphic harm.",
+    "Local-only play keeps accounts, tracking and network dependencies unnecessary."
+  ],
+  "risks": [
+    "Do not confuse the intended audience with a formal ESRB/PEGI rating or verified legal compliance.",
+    "Unreviewed imported GLB content and names can differ from the curated built-in experience; keep imports local and clearly user-supplied.",
+    "Excessive flashing, camera shake, intense narration, confusing game language or inaccessible controls can undermine comfort.",
+    "The final UI wording (KOs, BONKS or KILLS) is a design choice; recommend KOs pending confirmation, keep internal compatibility."
+  ],
+  "related_ideas": [
+    "IDEA-000001"
+  ],
+  "evidence": [],
+  "decision": {
+    "decided_by": "owner",
+    "decided_at": "2026-12-26T06:47:59Z",
+    "reason": "Owner explicitly identified a younger demographic and the age of the original idea creator."
+  }
+}

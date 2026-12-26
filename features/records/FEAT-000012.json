@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000012",
+  "title": "Younger-player visual, comfort and privacy safeguards",
+  "summary": "Qualify the curated built-in experience for younger players without claiming a formal age rating; preserve comic food combat and offline privacy.",
+  "kind": "capability",
+  "lifecycle_status": "planned",
+  "implementation_status": "planned",
+  "idea_ids": [
+    "IDEA-000001",
+    "IDEA-000003"
+  ],
+  "acceptance_criteria": [
+    "All built-in player, rival and boss knockouts use non-graphic, clearly fictional slapstick effects; no blood, gore, graphic dismemberment or realistic injury. Keep the high-quality food-mascot aesthetics.",
+    "Provide concise understandable onboarding, readable HUD, clear button labels and descriptions of every control; age-appropriate default terminology and narration. Recommend KOs as UI copy, with the final label pending owner decision; internal counters can remain compatible.",
+    "Honor reduced-motion preferences or an equivalent in-game reduced-motion option; damp/disable camera shake, excessive flashes, dramatic zoom and slow-motion effects without changing combat outcomes or timing rules. Audio/narration can be muted; absence of a local voice is nonfatal.",
+    "Play offline without required accounts, third-party tracking, advertisements, purchases or external network calls; keep records/settings and optional imported models local. Do not share imported assets or collect children's identity.",
+    "Treat arbitrary local GLB imports as user-provided and not covered by curated content qualification; reject invalid/unsafe resource references, retain a safe default roster and avoid implying all imported content is age-appropriate.",
+    "Review all three game modes, menu/feedback/audio, KO frames and extreme-growth camera behavior for youth-oriented readability and comfort; record actual screenshots, runtime tests and limitations. No formal rating or legal compliance claim without separate evidence."
+  ],
+  "testing": {
+    "status": "planned"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

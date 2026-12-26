@@ -6,7 +6,7 @@
   "kind": "product",
   "origin": {
     "created_by": "human",
-    "source": "Growbunga game design discussion and owner choices"
+    "source": "Growbunga game design discussion and owner choices. Owner confirmed the original game idea was created by a 13-year-old; younger players are the intended audience."
   },
   "lifecycle_status": "captured",
   "implementation_status": "implemented",
@@ -28,9 +28,13 @@
     "Visible growth rewards each kill and makes fighting styles distinct."
   ],
   "risks": [
-    "Extreme proportions can hide targets or make attacks miss."
+    "Extreme proportions can hide targets or make attacks miss.",
+    "Nominal +21 cm progression per finishing hit and strictly independent physical limbs can conflict; preserve current scoring, document the geometry contract and resolve MR-05 before implementation clearance. Do not silently stretch unrelated limbs or change the race rules."
   ],
-  "related_ideas": [],
+  "related_ideas": [
+    "IDEA-000002",
+    "IDEA-000003"
+  ],
   "evidence": [
     {
       "relation": "supports",

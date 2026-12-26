@@ -7,7 +7,9 @@
   "lifecycle_status": "implemented",
   "implementation_status": "implemented",
   "idea_ids": [
-    "IDEA-000001"
+    "IDEA-000001",
+    "IDEA-000002",
+    "IDEA-000003"
   ],
   "acceptance_criteria": [
     "Each input selects the matching part. A short jab can land during a long windup. Longer parts hit harder and farther with a slower windup."

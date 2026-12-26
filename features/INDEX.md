@@ -14,3 +14,5 @@
 | [FEAT-000008](records/FEAT-000008.json) | Height Race | implemented | implemented |
 | [FEAT-000009](records/FEAT-000009.json) | Cartoon spectacle | implemented | implemented |
 | [FEAT-000010](records/FEAT-000010.json) | Offline browser build | implemented | implemented |
+| [FEAT-000011](records/FEAT-000011.json) | Cross-platform desktop qualification | planned | planned |
+| [FEAT-000012](records/FEAT-000012.json) | Younger-player visual, comfort and privacy safeguards | planned | planned |

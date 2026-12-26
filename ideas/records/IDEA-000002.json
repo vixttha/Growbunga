@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "IDEA-000002",
+  "title": "Windows, Linux and macOS compatibility",
+  "summary": "Make Growbunga work on Windows, Linux and macOS as an offline desktop-browser game, without requiring a platform-specific runtime or installation workflow.",
+  "kind": "product",
+  "origin": {
+    "created_by": "human",
+    "source": "Owner direction in Growbunga discussion on 2026-12-26: Windows, Linux and macOS support; game conceived by a 13-year-old for a younger demographic."
+  },
+  "lifecycle_status": "adopted",
+  "implementation_status": "planned",
+  "testing": {
+    "status": "planned"
+  },
+  "importance": "high",
+  "complexity": "unknown",
+  "categories": [
+    "portability",
+    "browser",
+    "verification"
+  ],
+  "benefits": [
+    "Players on all three desktop operating systems can use the same standalone game.",
+    "Cross-platform tests detect browser, input and packaging differences before release."
+  ],
+  "risks": [
+    "A successful HTML build or a single Linux headless run does not establish three-OS support.",
+    "Trackpads, keyboard modifiers, fullscreen, GPU/WebGL availability, file access and browser audio behavior can differ by platform.",
+    "Supported OS/browser/version floor and hardware/performance budget need actual qualification; mobile and native executable packaging are not implied."
+  ],
+  "related_ideas": [
+    "IDEA-000001"
+  ],
+  "evidence": [],
+  "decision": {
+    "decided_by": "owner",
+    "decided_at": "2026-12-26T06:47:59Z",
+    "reason": "Owner explicitly requested support for Windows, Linux and macOS."
+  }
+}

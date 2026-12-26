@@ -18,6 +18,8 @@ A deliberately restricted local GLB 2.0 profile, not a universal glTF conformanc
 | Scanned accessor scalar components | 8,000,000 |
 | Materials / images / textures | 128 / 32 / 32 |
 | Skin count / joints per skin | 32 / 256 |
+| Raw skin weights | Positive per-vertex sum; float sum 1 ± 0.0001, normalized unsigned byte/short sum 255/65535; no duplicate positive joint influences |
+| Resting normalized world dimensions | Height 1.8 m; width and depth each at most 7.2 m (4:1); gameplay growth exempt |
 | Texture dimensions / aggregate pixel budget | 4096 each axis / 16,777,216 pixels (images, textures and material references counted separately) |
 | Names / strings / per-extras serialized size | 128 / 4096 / 4096 |
 
@@ -27,7 +29,13 @@ Pixel accounting is a conservative count across material texture references, not
 
 - A-01 valid rigid, weighted, embedded PNG profile; A-02 file cap; A-03 accessor span/implicit allocation; A-04 copy amplification; A-05 bad geometry/index; A-06 repeated mesh amplification; A-07 graph cycles/depth; A-08 URI and extensions; A-09 texture dimensions and totals; A-10 skin indices/weights; A-11 unsupported features; A-12 failure recovery.
 - Actual Chromium probe A-GLB-TEXTURE-BUDGET-RECOVERY rejects oversized PNG then accepts a valid local PNG in the real UI without remote requests or page errors.
-- All previous 26 unit tests and 41 verification probes retained. Require 38 tests, 42 probes, browser smoke, static/dependency audit, fail-closed CodeQL and six-runner byte-identical standalone SHA-256.
+- All previous 26 unit tests and 41 verification probes retained. Require at least 38 original tests plus the MR-STK-02/03 regressions, 42 probes, browser smoke, static/dependency audit, fail-closed CodeQL and six-runner byte-identical standalone SHA-256.
 - No physical target FPS claim, no production Frank compatibility claim, no general security certification. All nine exact-head checks and owner merge approval remain mandatory.
 
 Local environment has no usable Chromium; only the 22 mechanical/import verification probes can execute locally. CI must provide browser and cross-platform evidence. Do not treat missing browser evidence as a pass.
+
+## Stacked-review corrections
+
+MR-STK-02 validates original per-vertex skin sums and joint influences before decoding; zero-sum vertices cannot acquire fabricated weights. Zero unused components remain legal. MR-STK-03 rejects pathological resting world extents after height normalization before returning a template; the existing rejected-scene cleanup applies. The 7.2 m horizontal cap is a conservative initial import policy (four times resting height), not a gameplay growth limit. No animation profile change.
+
+MR-STK-01: verification concurrency is scoped by ref and commit SHA, so advancing a watched pipeline branch cannot cancel a predecessor commit’s required checks. Duplicate runs of the same ref/commit may still supersede one another. Required check names and verification policies are unchanged. Publish future branches at their final candidate SHA in one operation.

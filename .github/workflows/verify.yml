@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: growbunga-verify-${{ github.ref }}
+  group: growbunga-verify-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:

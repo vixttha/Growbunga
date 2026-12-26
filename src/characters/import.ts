@@ -340,7 +340,12 @@ export async function importFighter(file: File) {
     if (![size.x, size.y, size.z, ...bounds.min.toArray(), ...bounds.max.toArray()].every(v => Number.isFinite(v) && Math.abs(v) <= 1e8) || size.y < 1e-6)
       throw new Error('The fighter needs a standing pose with visible geometry.')
     const center = bounds.getCenter(new T.Vector3())
-    const baseScale = 1.8 / size.y
+    const baseScale = GLB_LIMITS.restHeight / size.y
+    // Check actual posed-world bounds, not declared accessor extrema or local
+    // transforms. This is an admission limit only; gameplay limb growth is unchanged.
+    if (![size.x, size.z].every(v => Number.isFinite(v * baseScale) &&
+        v * baseScale <= GLB_LIMITS.restHorizontalExtent))
+      throw new Error('GLB: resting fighter exceeds normalized width or depth limit (7.2 m).')
     const names = bones.map((bone, i) => bone.name || 'Joint ' + (i + 1))
 
     function create(mapping: number[]): Costume {

@@ -66,3 +66,17 @@ The verification matrix covers:
 - Remediation base: `f77d06ba3e8470e4660058ee34cc281f5ff2aceb`.
 - This pipeline branch is created from that remediation base.
 - No pull request, merge, tag, or release is part of this authorization.
+
+## Security and tooling evidence
+
+- The dependency audit reports no moderate/high/critical advisories, but it does report one **low** advisory: GHSA-g7r4-m6w7-qqqr in esbuild 0.27.3–0.28.0. The advisory concerns arbitrary file reads when the esbuild development server is used on Windows. Growbunga uses esbuild's build API and defines no development-server command. The available automatic remediation upgrades to esbuild 0.28.2 as a breaking change, so no blind `npm audit fix --force` is permitted. Keep this low advisory visible and reassess before adding any dev-server usage or changing esbuild.
+- A dedicated Defense Factory / Daybreak security scan could not be launched through the connected integration (repository/workflow access returned an error). The npm audit is dependency analysis, not a substitute for source SAST or adversarial penetration testing. Do not describe this project as having a completed independent SAST scan.
+- GitHub Actions are pinned to reviewed commit SHAs: checkout v7, setup-node v7 and upload-artifact v7.0.2. This avoids relying on mutable major-version tags and removes the Node 20 action-runtime deprecation from the earlier v4 workflow.
+- The workflow gives the mechanical verification step a 10-minute limit and browser smoke step a 5-minute limit.
+
+## Latest verification reconciliation
+
+- Run `51921617423` on the pre-final workflow commit: Ubuntu 22, Ubuntu 24, macOS 24 and Windows 22 passed all 40 probes and browser smoke. macOS 24 passed all 40 probes and browser smoke. Windows 24 passed all 40 probes but its browser smoke failed because Playwright considered `#zoomReset` invisible at the interaction point.
+- The Windows 24 smoke failure is being diagnosed with explicit game-state, HUD-hidden, computed-style and button-bounds assertions before clicking camera controls. The test does not use forced clicks.
+- The 6-cell matrix must be rerun after this diagnostic change and action SHA pinning. The previous run is not the final release receipt.
+- An escaped newline introduced in a prior comment briefly commented out `g.step()`; CI exposed it through frozen game-clock and attack tests. It was corrected, and the subsequent Mac 24, Ubuntu 22/24 and Windows 22 runs passed all 40 probes. This correction is part of the regression baseline.

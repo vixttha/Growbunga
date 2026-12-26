@@ -107,7 +107,7 @@ export class View {
   plane = new T.Plane(new T.Vector3(0, 1, 0))
   actors = new Map<Fighter, { costume: Costume; mark: ReturnType<typeof marker> }>()
   effects: Effect[] = []
-  custom?: () => Costume
+  custom?: (model: number) => Costume | undefined
   menuFighters: Fighter[] = []
   lastModel = -1
   shake = 0
@@ -199,7 +199,7 @@ export class View {
     for (const f of fighters) {
       let actor = this.actors.get(f)
       if (!actor) {
-        const costume = f.model === 3 && this.custom ? this.custom() : createMascot(f.model, f.player)
+        const costume = this.custom?.(f.model) ?? createMascot(f.model, f.player)
         const mark = marker(f)
         this.scene.add(costume.root, mark.group)
         actor = { costume, mark }

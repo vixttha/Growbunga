@@ -7,7 +7,7 @@ import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'thre
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
 import { importFighter, createAssetPool } from '../src/characters/import.ts'
-import { makeGlbFixture, texturedGlb } from './fixtures/glb-builder.mjs'
+import { makeGlbFixture, texturedGlb, mutateGlb } from './fixtures/glb-builder.mjs'
 
 const distPath = resolve('dist/Growbunga.html')
 assert.ok(existsSync(distPath), 'dist/Growbunga.html missing — run npm run build first')
@@ -824,6 +824,70 @@ if (browser) {
         return a.right > b.left && a.bottom > b.top
       })
       assert.ok(box.x >= 0 && box.x + box.width <= 320 && !overlap)
+    })
+
+    await probe('B-ASSET-REGISTRY-LIFECYCLE', async () => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.waitForFunction(() => !!window.render_game_to_text)
+      const add = async f => {
+        await page.setInputFiles('#file', f)
+        await page.waitForSelector('#setup')
+        assert.ok(await page.locator('#use').isEnabled())
+        await page.click('#use')
+        await page.waitForSelector('#menu')
+      }
+      const replace = async f => {
+        const chooser = page.waitForEvent('filechooser')
+        await page.click('#replace')
+        await (await chooser).setFiles(f)
+      }
+      await add({ ...makeGlbFixture('validWeighted'), name: 'Roster-A.glb' })
+      await add({ ...makeGlbFixture('validRigid'), name: 'Roster-B.glb' })
+      assert.equal((await state()).assets.registered, 2)
+      await page.click('#prev')
+      await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).model === 'Roster-A')
+      await add({ ...makeGlbFixture('validWeighted'), name: 'Duplicate.glb' })
+      assert.equal((await state()).model, 'Roster-A')
+      assert.equal((await state()).assets.registered, 2)
+      await replace(makeGlbFixture('truncated'))
+      await page.waitForFunction(() => /GLB/.test(document.querySelector('#msg').textContent) && !/Loading/.test(document.querySelector('#msg').textContent))
+      assert.equal((await state()).model, 'Roster-A')
+      assert.equal((await state()).assets.registered, 2)
+      await replace({ ...mutateGlb(g => { g.nodes[0].name = 'ReplacementRoot' }), name: 'Replacement.glb' })
+      await page.waitForSelector('#setup')
+      await page.click('#use')
+      await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).model === 'Replacement')
+      assert.equal((await state()).assets.registered, 2)
+      await page.click('#remove')
+      assert.equal((await state()).model, 'Frank the Tank')
+      await page.click('#prev')
+      await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).model === 'Roster-B')
+      await page.click('#remove')
+      assert.equal((await state()).assets.registered, 0)
+      assert.equal((await state()).assets.instances, 0)
+      assert.equal((await state()).assets.sourceBytes, 0)
+      assert.deepEqual(requests, [])
+      assert.deepEqual(errors, [])
+    })
+
+    await probe('B-BITMAP-FINAL-RELEASE', async () => {
+      await page.evaluate(() => {
+        window.closedBitmaps = 0
+        const close = ImageBitmap.prototype.close
+        ImageBitmap.prototype.close = function () { window.closedBitmaps++; return close.call(this) }
+      })
+      await page.setInputFiles('#file', texturedGlb())
+      await page.waitForSelector('#setup')
+      await page.click('#use')
+      await page.waitForSelector('#menu')
+      await page.click('#remove')
+      assert.equal((await state()).assets.registered, 0)
+      assert.equal((await state()).assets.sourceBytes, 0)
+      assert.equal((await state()).assets.resourceBytes, 0)
+      assert.ok(await page.evaluate(() => window.closedBitmaps > 0))
+      assert.deepEqual(requests, [])
+      assert.deepEqual(errors, [])
     })
 
     // Close primary WebGL context before launching isolated contexts so SwiftShader

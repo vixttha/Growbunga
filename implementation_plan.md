@@ -66,3 +66,6 @@ Each pipeline has its own version, development branch, tests and merge review, w
 | 0.1.10 | H — Comprehensive stress, endurance and regression QA |
 
 See [Secure asset import profile](docs/secure-asset-import.md) for v0.1.3 acceptance limits and verification. No release is certified until exact-head CI, all nine required checks and owner approval are recorded.
+
+## v0.1.4 — Pipeline B execution
+The approved roadmap's Asset Management phase is implemented on a separate branch stacked on v0.1.3 PR #5 (all nine push checks green, not yet merged). See [Asset Management contracts](docs/asset-management.md). All 30 planned acceptance gates plus three added negative/race controls are tracked individually. Preserve the prior owner merge gate, historical PRs and issue #4. Pipeline C is not started until v0.1.4 is qualified and locked.

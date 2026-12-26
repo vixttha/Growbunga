@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { GLTFLoader, type GLTFParser } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { Costume } from './mascot.ts'
 import { applyKnockout } from './mascot.ts'
@@ -91,7 +91,7 @@ export function validateMapping(
   return null
 }
 
-export function validateGlb(data: ArrayBuffer) {
+function inspectGlb(data: ArrayBuffer) {
   const invalid = () => new Error('Choose a complete GLB 2.0 file.')
   if (data.byteLength > GLB_LIMITS.fileBytes) throw new Error('Choose a GLB smaller than 32 MB.')
   if (data.byteLength < 20) throw invalid()
@@ -188,8 +188,20 @@ export function validateGlb(data: ArrayBuffer) {
     if ((json.extensionsRequired as string[]).some((ext) => /draco|meshopt|basisu/i.test(ext)))
       throw new Error('Export an uncompressed GLB with PNG or JPEG textures.')
   }
-  checkGlbProfile(json, bin)
-  return json
+  return { json, profile: checkGlbProfile(json, bin) }
+}
+
+export function validateGlb(data: ArrayBuffer) { return inspectGlb(data).json }
+
+export function estimateGlb(data: ArrayBuffer) {
+  const { profile } = inspectGlb(data)
+  // Accounting units, not measured VRAM: decoded views/attributes, 4-byte CPU pixels
+  // plus GPU mip/copy allowance, and conservative scene/instance overhead.
+  return {
+    templateBytes: data.byteLength + profile.viewBytes + profile.accessorBytes +
+      profile.texturePixels * 12 + profile.nodes * 4096,
+    instanceBytes: Math.max(4096, profile.nodes * 4096),
+  }
 }
 
 function bonesOf(scene: T.Object3D): T.Bone[] {
@@ -252,45 +264,62 @@ function computeSkinWeights(scene: T.Object3D): Map<T.Bone, number> {
  * Disposing one cloned instance disposes only its own Skeletons and decrements refs;
  * shared geometries, materials, and textures are disposed ONLY when refs hits 0.
  */
-export function createAssetPool(root: T.Object3D) {
+function resourceSet() {
   const geometries = new Set<T.BufferGeometry>()
   const materials = new Set<T.Material>()
   const textures = new Set<T.Texture>()
-  root.traverse((obj) => {
-    if (obj instanceof T.Mesh) {
-      if (obj.geometry) geometries.add(obj.geometry)
-      const list = Array.isArray(obj.material) ? obj.material : [obj.material]
-      for (const mat of list) {
-        if (!mat) continue
-        materials.add(mat)
-        for (const value of Object.values(mat)) {
-          if (value instanceof T.Texture) textures.add(value)
-        }
-      }
-    }
-  })
-  let refs = 1 // template owner
+  const bitmaps = new Set<ImageBitmap>()
+  const skeletons = new Set<T.Skeleton>()
+  const add = (value: unknown) => {
+    if (Array.isArray(value)) { value.forEach(add); return }
+    if (value instanceof T.BufferGeometry) geometries.add(value)
+    else if (value instanceof T.Texture) {
+      textures.add(value)
+      if (typeof ImageBitmap !== 'undefined' && value.image instanceof ImageBitmap) bitmaps.add(value.image)
+    } else if (value instanceof T.Material) {
+      materials.add(value)
+      for (const v of Object.values(value)) if (v instanceof T.Texture) add(v)
+    } else if (value instanceof T.Skeleton) skeletons.add(value)
+    else if (value instanceof T.Object3D) value.traverse(obj => {
+      if (obj instanceof T.Mesh) { add(obj.geometry); add(obj.material) }
+      if (obj instanceof T.SkinnedMesh && obj.skeleton) add(obj.skeleton)
+    })
+  }
   let freed = false
+  return { add, dispose() {
+    if (freed) return
+    freed = true
+    skeletons.forEach(v => v.dispose())
+    textures.forEach(v => v.dispose())
+    materials.forEach(v => v.dispose())
+    geometries.forEach(v => v.dispose())
+    bitmaps.forEach(v => v.close())
+    skeletons.clear(); textures.clear(); materials.clear(); geometries.clear(); bitmaps.clear()
+  } }
+}
+
+export function createAssetPool(root: T.Object3D, resources = resourceSet()) {
+  resources.add(root)
+  let refs = 1
+  let freed = false
+  const release = () => {
+    if (freed) return
+    if (--refs === 0) { freed = true; resources.dispose() }
+  }
   return {
     retain() {
-      if (!freed) refs++
+      if (freed) throw new Error('Asset already disposed.')
+      refs++
     },
-    release() {
-      if (freed) return
-      refs = Math.max(0, refs - 1)
-      if (refs === 0) {
-        freed = true
-        textures.forEach((t) => t.dispose())
-        materials.forEach((m) => m.dispose())
-        geometries.forEach((g) => g.dispose())
-      }
+    release,
+    lease() {
+      if (freed) throw new Error('Asset already disposed.')
+      refs++
+      let active = true
+      return () => { if (active) { active = false; release() } }
     },
-    get refCount() {
-      return refs
-    },
-    get disposed() {
-      return freed
-    },
+    get refCount() { return refs },
+    get disposed() { return freed },
   }
 }
 
@@ -305,9 +334,16 @@ function disposeSkeletons(root: T.Object3D) {
 export async function importFighter(file: File) {
   if (file.size > GLB_LIMITS.fileBytes) throw new Error('Choose a GLB smaller than 32 MB.')
   const data = await file.arrayBuffer()
+  return decodeFighter(data)
+}
+
+export async function decodeFighter(data: ArrayBuffer) {
   validateGlb(data)
   const manager = new T.LoadingManager()
+  const resources = resourceSet()
   const urls = new Set<string>()
+  const pending = new Set<Promise<unknown>>()
+  let parser: GLTFParser | undefined
   let resourceFailed = false
   manager.onError = (url) => {
     resourceFailed = true
@@ -318,11 +354,38 @@ export async function importFighter(file: File) {
     urls.add(url)
     return url
   })
-  const { scene } = await new GLTFLoader(manager).parseAsync(data, '').finally(() => {
-    // Three revokes decoded image URLs itself; also revoke failures.
+  const track = <V>(promise: Promise<V>): Promise<V> => {
+    const tracked = promise.then(value => { resources.add(value); return value })
+    pending.add(tracked)
+    void tracked.then(() => pending.delete(tracked), () => pending.delete(tracked))
+    return tracked
+  }
+  const drain = async () => {
+    while (pending.size) await Promise.allSettled([...pending])
+    parser?.associations.forEach((_ref, resource) => resources.add(resource))
     for (const url of urls) URL.revokeObjectURL(url)
+    urls.clear()
+  }
+  const loader = new GLTFLoader(manager).register(p => {
+    parser = p
+    const dependency = p.getDependency.bind(p)
+    p.getDependency = (type, index) => track(dependency(type, index))
+    const image = p.loadImageSource.bind(p)
+    p.loadImageSource = (index, imageLoader) => track(image(index, imageLoader))
+    const geometry = p.loadGeometries.bind(p)
+    p.loadGeometries = primitives => track(geometry(primitives))
+    return { name: 'GrowbungaResourceOwnership' }
   })
-  const pool = createAssetPool(scene)
+  let scene: T.Group
+  try {
+    scene = (await loader.parseAsync(data, '')).scene
+    await drain()
+  } catch (error) {
+    await drain()
+    resources.dispose()
+    throw error
+  }
+  const pool = createAssetPool(scene, resources)
   let templateDisposed = false
   try {
     if (resourceFailed) throw new Error('GLB: embedded texture could not be decoded.')
@@ -350,68 +413,74 @@ export async function importFighter(file: File) {
       const root = new T.Group()
       const rig = new T.Group()
       const model = hasSkinnedMesh ? clone(scene) : scene.clone(true)
-      pool.retain()
-      const { nodes: joints } = rigNodesOf(model)
-      const selected = mapping.map((i) => joints[i])
-      const rest = selected.map((b) => ({
-        scale: b.scale.clone(),
-        rotation: b.quaternion.clone(),
-        position: b.position.clone(),
-        longAxis: (() => {
-          const child = b.children.find((c) => c instanceof T.Bone || c instanceof T.Mesh)
-          const offset = child?.position || defaultOffset
-          const axes = ['x', 'y', 'z'] as const
-          return axes.reduce((a, c) => (Math.abs(offset[a]) > Math.abs(offset[c]) ? a : c))
-        })(),
-      }))
-      rig.add(model)
-      root.add(rig)
-      model.position.set(-center.x, -bounds.min.y, -center.z)
-      model.traverse((obj) => {
-        if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
-      })
-      let disposed = false
-      return {
-        root,
-        pose(f, _time) {
-          if (disposed) return
-          // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
-          // stretch only the mapped limb bone rather than uniformly scaling the whole model.
-          rig.scale.set(baseScale, baseScale, baseScale)
-          rig.position.set(0, 0, 0)
-          for (const [i, bone] of selected.entries()) {
-            const side = i % 2 === 0 ? 1 : -1
-            const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
-            const progress = a
-              ? a.landed
-                ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
-                : -0.3 * Math.sin((Math.PI * a.elapsed) / a.windup)
-              : 0
-            const length = Math.min(12, f.levels[i])
-            const r = rest[i]
-            bone.quaternion.copy(r.rotation)
-            bone.position.copy(r.position)
-            bone.scale.copy(r.scale)
-            bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
-            tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * 1.35 : -progress * 1.7)
-            if (i < 2) {
-              tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
-              tmpRot.multiply(tmpSubRot)
+      const release = pool.lease()
+      try {
+        const { nodes: joints } = rigNodesOf(model)
+        const selected = mapping.map((i) => joints[i])
+        const rest = selected.map((b) => ({
+          scale: b.scale.clone(),
+          rotation: b.quaternion.clone(),
+          position: b.position.clone(),
+          longAxis: (() => {
+            const child = b.children.find((c) => c instanceof T.Bone || c instanceof T.Mesh)
+            const offset = child?.position || defaultOffset
+            const axes = ['x', 'y', 'z'] as const
+            return axes.reduce((a, c) => (Math.abs(offset[a]) > Math.abs(offset[c]) ? a : c))
+          })(),
+        }))
+        rig.add(model)
+        root.add(rig)
+        model.position.set(-center.x, -bounds.min.y, -center.z)
+        model.traverse((obj) => {
+          if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
+        })
+        let disposed = false
+        return {
+          root,
+          pose(f, _time) {
+            if (disposed) return
+            // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
+            // stretch only the mapped limb bone rather than uniformly scaling the whole model.
+            rig.scale.set(baseScale, baseScale, baseScale)
+            rig.position.set(0, 0, 0)
+            for (const [i, bone] of selected.entries()) {
+              const side = i % 2 === 0 ? 1 : -1
+              const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
+              const progress = a
+                ? a.landed
+                  ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
+                  : -0.3 * Math.sin((Math.PI * a.elapsed) / a.windup)
+                : 0
+              const length = Math.min(12, f.levels[i])
+              const r = rest[i]
+              bone.quaternion.copy(r.rotation)
+              bone.position.copy(r.position)
+              bone.scale.copy(r.scale)
+              bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
+              tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * 1.35 : -progress * 1.7)
+              if (i < 2) {
+                tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
+                tmpRot.multiply(tmpSubRot)
+              }
+              if (!f.death && (i === 2 || i === 3)) {
+                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0))
+                tmpRot.multiply(tmpSubRot)
+              }
+              bone.quaternion.premultiply(tmpRot)
             }
-            if (!f.death && (i === 2 || i === 3)) {
-              tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0))
-              tmpRot.multiply(tmpSubRot)
-            }
-            bone.quaternion.premultiply(tmpRot)
-          }
-          applyKnockout(root, f)
-        },
-        dispose() {
-          if (disposed) return
-          disposed = true
-          disposeSkeletons(model)
-          pool.release()
-        },
+            applyKnockout(root, f)
+          },
+          dispose() {
+            if (disposed) return
+            disposed = true
+            disposeSkeletons(model)
+            release()
+          },
+        }
+      } catch (error) {
+        disposeSkeletons(model)
+        release()
+        throw error
       }
     }
     return {
@@ -424,12 +493,10 @@ export async function importFighter(file: File) {
       dispose() {
         if (templateDisposed) return
         templateDisposed = true
-        disposeSkeletons(scene)
         pool.release()
       },
     }
   } catch (error) {
-    disposeSkeletons(scene)
     pool.release()
     throw error
   }

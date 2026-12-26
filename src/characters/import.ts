@@ -165,7 +165,7 @@ export function validateGlb(data: ArrayBuffer) {
 
   const buffers = (json.buffers ?? []) as { uri?: string; byteLength?: unknown }[]
   for (const buffer of buffers) {
-    if (!Number.isSafeInteger(buffer.byteLength) || (buffer.byteLength as number) < 0)
+    if (typeof buffer.byteLength !== 'number' || !Number.isSafeInteger(buffer.byteLength) || buffer.byteLength < 0)
       throw invalid()
     if (!buffer.uri && (buffer.byteLength as number) > 0) {
       if (binChunkLength === undefined) throw invalid()

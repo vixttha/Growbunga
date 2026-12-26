@@ -9,6 +9,7 @@ assert.ok(existsSync(distPath), 'dist/Growbunga.html missing — run npm run bui
 
 const browser = await chromium.launch({
   headless: true,
+  ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
   args: [
     '--use-gl=angle',
     '--use-angle=swiftshader',

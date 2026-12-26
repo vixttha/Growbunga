@@ -32,6 +32,29 @@ try {
   await page.waitForTimeout(300)
 
   const readState = async () => JSON.parse(await page.evaluate(() => window.render_game_to_text()))
+  const clickCameraControl = async (selector) => {
+    const ui = await page.evaluate(() => {
+      const hud = document.querySelector('#hud')
+      const controls = document.querySelector('#cameraTools')
+      const button = document.querySelector('#zoomReset')
+      const rect = button.getBoundingClientRect()
+      const style = getComputedStyle(controls)
+      return {
+        gameState: JSON.parse(window.render_game_to_text()).state,
+        hudHidden: hud.hidden,
+        controlsDisplay: style.display,
+        controlsVisibility: style.visibility,
+        buttonRect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      }
+    })
+    assert.equal(ui.gameState, 'game', `camera controls require active gameplay: ${JSON.stringify(ui)}`)
+    assert.equal(ui.hudHidden, false, `HUD must be visible during gameplay: ${JSON.stringify(ui)}`)
+    assert.notEqual(ui.controlsDisplay, 'none', `camera controls must be laid out: ${JSON.stringify(ui)}`)
+    assert.equal(ui.controlsVisibility, 'visible', `camera controls must be visible: ${JSON.stringify(ui)}`)
+    assert.ok(ui.buttonRect.width > 0 && ui.buttonRect.height > 0, `reset button has no visible bounds: ${JSON.stringify(ui)}`)
+    await page.locator('#cameraTools').scrollIntoViewIfNeeded()
+    await page.locator(selector).click()
+  }
 
   // 1. Menu loads cleanly
   let s = await readState()
@@ -75,7 +98,7 @@ try {
   s = await readState()
   assert.ok(s.camera.zoomTarget > startZoom, `wheel down should zoom out: ${s.camera.zoomTarget} vs ${startZoom}`)
 
-  await page.click('#zoomReset')
+  await clickCameraControl('#zoomReset')
   await page.evaluate(() => window.advanceTime(250))
   s = await readState()
   assert.equal(s.camera.zoomTarget, 1)
@@ -94,7 +117,7 @@ try {
   assert.equal(s.camera.zoomTarget, 1)
 
   // 4. On-screen zoom buttons do not trigger punches
-  await page.click('#zoomIn')
+  await clickCameraControl('#zoomIn')
   await page.evaluate(() => window.advanceTime(100))
   s = await readState()
   assert.ok(s.camera.zoomTarget < 1)

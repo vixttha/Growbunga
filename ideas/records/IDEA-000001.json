@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "IDEA-000001",
+  "title": "Growbunga",
+  "summary": "Build a 3D arena brawler where every kill makes the fighter taller and the finishing move determines which body part stretches.",
+  "kind": "product",
+  "origin": {
+    "created_by": "human",
+    "source": "Growbunga game design discussion and owner choices"
+  },
+  "lifecycle_status": "captured",
+  "implementation_status": "not_planned",
+  "testing": {
+    "status": "untested"
+  },
+  "importance": "high",
+  "complexity": "unknown",
+  "categories": [
+    "gameplay",
+    "browser"
+  ],
+  "benefits": [
+    "Visible growth rewards each kill and makes fighting styles distinct."
+  ],
+  "risks": [
+    "Extreme proportions can hide targets or make attacks miss."
+  ],
+  "related_ideas": [],
+  "evidence": []
+}

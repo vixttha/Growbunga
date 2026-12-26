@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000010",
+  "title": "Offline browser build",
+  "summary": "Package the playable game as Desktop/Growbunga/Growbunga.html with separate project source.",
+  "kind": "capability",
+  "lifecycle_status": "proposed",
+  "implementation_status": "not_planned",
+  "idea_ids": [
+    "IDEA-000001"
+  ],
+  "acceptance_criteria": [
+    "Open the file offline, play all modes, punch with right click, start audio by interaction and pause on focus loss."
+  ],
+  "testing": {
+    "status": "untested"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

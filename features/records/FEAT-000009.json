@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000009",
+  "title": "Cartoon spectacle",
+  "summary": "Combine neon streets, screaming food mascots, exaggerated muscles, reaction captions, dramatic narration and slow-motion explosions.",
+  "kind": "capability",
+  "lifecycle_status": "proposed",
+  "implementation_status": "not_planned",
+  "idea_ids": [
+    "IDEA-000001"
+  ],
+  "acceptance_criteria": [
+    "A crowded fight stays readable with effects on. Captions leave the aim point visible and slow motion preserves elapsed race time."
+  ],
+  "testing": {
+    "status": "untested"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

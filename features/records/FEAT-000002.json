@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000002",
+  "title": "Five attacks and mouse aim",
+  "summary": "Move with WASD, punch with left and right clicks, kick with Q and E and headbutt with Space. Aim with the mouse and assist near misses at close range.",
+  "kind": "capability",
+  "lifecycle_status": "proposed",
+  "implementation_status": "not_planned",
+  "idea_ids": [
+    "IDEA-000001"
+  ],
+  "acceptance_criteria": [
+    "Each input selects the matching part. A short jab can land during a long windup. Longer parts hit harder and farther with a slower windup."
+  ],
+  "testing": {
+    "status": "untested"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000003",
+  "title": "Camera and stance",
+  "summary": "Keep nearby targets visible as fighters grow. Adjust the stance for unequal leg lengths.",
+  "kind": "capability",
+  "lifecycle_status": "proposed",
+  "implementation_status": "not_planned",
+  "idea_ids": [
+    "IDEA-000001"
+  ],
+  "acceptance_criteria": [
+    "At 0, 10 and 30 kills with each move, both feet touch the ground at rest and the player can see and hit a nearby target."
+  ],
+  "testing": {
+    "status": "untested"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

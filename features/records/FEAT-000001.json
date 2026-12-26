@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000001",
+  "title": "Independent growth",
+  "summary": "Every finishing hit increases standing height by the same amount. The striking arm, leg or neck stretches independently.",
+  "kind": "capability",
+  "lifecycle_status": "proposed",
+  "implementation_status": "not_planned",
+  "idea_ids": [
+    "IDEA-000001"
+  ],
+  "acceptance_criteria": [
+    "Ten kills with any move give the same height as ten mixed kills. Three kills from one right punch grow the right arm three times."
+  ],
+  "testing": {
+    "status": "untested"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

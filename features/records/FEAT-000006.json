@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000006",
+  "title": "Survival",
+  "summary": "Fight escalating waves and track the best standing height. Enemies can kill each other and grow.",
+  "kind": "capability",
+  "lifecycle_status": "proposed",
+  "implementation_status": "not_planned",
+  "idea_ids": [
+    "IDEA-000001"
+  ],
+  "acceptance_criteria": [
+    "An enemy kill grows only the attacker. Defeat ends the run. Restart resets growth and retains the best height."
+  ],
+  "testing": {
+    "status": "untested"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

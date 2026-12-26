@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000008",
+  "title": "Height Race",
+  "summary": "Time the climb past the tallest rooftop using standing height.",
+  "kind": "capability",
+  "lifecycle_status": "proposed",
+  "implementation_status": "not_planned",
+  "idea_ids": [
+    "IDEA-000001"
+  ],
+  "acceptance_criteria": [
+    "A tie or attack pose keeps the clock running. The first kill that clears the roof stops it. Enemy attacks cannot remove other targets."
+  ],
+  "testing": {
+    "status": "untested"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

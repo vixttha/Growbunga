@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000005",
+  "title": "Custom GLB fighters",
+  "summary": "Detect joints in local GLB files, allow manual corrections and preview the five attacks before play.",
+  "kind": "capability",
+  "lifecycle_status": "proposed",
+  "implementation_status": "not_planned",
+  "idea_ids": [
+    "IDEA-000001"
+  ],
+  "acceptance_criteria": [
+    "Correct a swapped arm, preview all five moves and start at the standard height. A missing joint produces a useful message."
+  ],
+  "testing": {
+    "status": "untested"
+  },
+  "evidence": [],
+  "release_membership": "NOT_ASSERTED"
+}

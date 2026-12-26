@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { Costume } from './mascot.ts'
 import { applyKnockout } from './mascot.ts'
+import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 
 const labels = ['Left arm', 'Right arm', 'Left leg', 'Right leg', 'Neck']
 const xAxis = new T.Vector3(1, 0, 0)
@@ -92,6 +93,7 @@ export function validateMapping(
 
 export function validateGlb(data: ArrayBuffer) {
   const invalid = () => new Error('Choose a complete GLB 2.0 file.')
+  if (data.byteLength > GLB_LIMITS.fileBytes) throw new Error('Choose a GLB smaller than 32 MB.')
   if (data.byteLength < 20) throw invalid()
   const header = new DataView(data)
   if (
@@ -104,6 +106,7 @@ export function validateGlb(data: ArrayBuffer) {
   let chunkIndex = 0
   let jsonText = ''
   let binChunkLength: number | undefined
+  let bin: Uint8Array | undefined
   while (offset < data.byteLength) {
     if (data.byteLength - offset < 8) throw invalid()
     const chunkLength = header.getUint32(offset, true)
@@ -118,7 +121,7 @@ export function validateGlb(data: ArrayBuffer) {
     ) throw invalid()
 
     if (chunkIndex === 0) {
-      if (chunkType !== 0x4e4f534a || chunkLength < 4) throw invalid()
+      if (chunkType !== 0x4e4f534a || chunkLength < 4 || chunkLength > GLB_LIMITS.jsonBytes) throw invalid()
       try {
         jsonText = new TextDecoder('utf-8', { fatal: true })
           .decode(new Uint8Array(data, chunkStart, chunkLength))
@@ -130,7 +133,8 @@ export function validateGlb(data: ArrayBuffer) {
       // The GLB BIN chunk, when present, must immediately follow the JSON chunk.
       if (chunkIndex !== 1 || binChunkLength !== undefined) throw invalid()
       binChunkLength = chunkLength
-    }
+      bin = new Uint8Array(data, chunkStart, chunkLength)
+    } else throw invalid()
     offset = chunkEnd
     chunkIndex++
   }
@@ -184,6 +188,7 @@ export function validateGlb(data: ArrayBuffer) {
     if ((json.extensionsRequired as string[]).some((ext) => /draco|meshopt|basisu/i.test(ext)))
       throw new Error('Export an uncompressed GLB with PNG or JPEG textures.')
   }
+  checkGlbProfile(json, bin)
   return json
 }
 
@@ -298,109 +303,135 @@ function disposeSkeletons(root: T.Object3D) {
 }
 
 export async function importFighter(file: File) {
-  if (file.size > 32 * 1024 * 1024) throw new Error('Choose a GLB smaller than 32 MB.')
+  if (file.size > GLB_LIMITS.fileBytes) throw new Error('Choose a GLB smaller than 32 MB.')
   const data = await file.arrayBuffer()
   validateGlb(data)
-  const { scene } = await new GLTFLoader().parseAsync(data, '')
-  const { nodes: bones, hasSkinnedMesh } = rigNodesOf(scene)
-  if (bones.length < 5) throw new Error('This model needs movable left and right arms, legs and a neck.')
-  const boneWeights = hasSkinnedMesh ? computeSkinWeights(scene) : undefined
-  if (hasSkinnedMesh && (!boneWeights || boneWeights.size === 0))
-    throw new Error('This model skeleton has no positive skin weights.')
-  const bounds = new T.Box3().setFromObject(scene, true)
-  const size = bounds.getSize(new T.Vector3())
-  if (!Number.isFinite(size.y) || size.y <= 0)
-    throw new Error('The fighter needs a standing pose with visible geometry.')
-  const center = bounds.getCenter(new T.Vector3())
-  const baseScale = 1.8 / size.y
-  const names = bones.map((bone, i) => bone.name || 'Joint ' + (i + 1))
+  const manager = new T.LoadingManager()
+  const urls = new Set<string>()
+  let resourceFailed = false
+  manager.onError = (url) => {
+    resourceFailed = true
+    if (urls.has(url)) URL.revokeObjectURL(url)
+  }
+  manager.setURLModifier((url) => {
+    if (!url.startsWith('blob:')) throw new Error('GLB: external resource access denied.')
+    urls.add(url)
+    return url
+  })
+  const { scene } = await new GLTFLoader(manager).parseAsync(data, '').finally(() => {
+    // Three revokes decoded image URLs itself; also revoke failures.
+    for (const url of urls) URL.revokeObjectURL(url)
+  })
   const pool = createAssetPool(scene)
   let templateDisposed = false
-
-  function create(mapping: number[]): Costume {
-    if (templateDisposed || pool.disposed) throw new Error('This imported model has been disposed.')
-    const issue = validateMapping(bones, mapping, boneWeights, hasSkinnedMesh)
-    if (issue) throw new Error(issue)
-    const root = new T.Group()
-    const rig = new T.Group()
-    const model = hasSkinnedMesh ? clone(scene) : scene.clone(true)
-    pool.retain()
-    const { nodes: joints } = rigNodesOf(model)
-    const selected = mapping.map((i) => joints[i])
-    const rest = selected.map((b) => ({
-      scale: b.scale.clone(),
-      rotation: b.quaternion.clone(),
-      position: b.position.clone(),
-      longAxis: (() => {
-        const child = b.children.find((c) => c instanceof T.Bone || c instanceof T.Mesh)
-        const offset = child?.position || defaultOffset
-        const axes = ['x', 'y', 'z'] as const
-        return axes.reduce((a, c) => (Math.abs(offset[a]) > Math.abs(offset[c]) ? a : c))
-      })(),
-    }))
-    rig.add(model)
-    root.add(rig)
-    model.position.set(-center.x, -bounds.min.y, -center.z)
-    model.traverse((obj) => {
-      if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
+  try {
+    if (resourceFailed) throw new Error('GLB: embedded texture could not be decoded.')
+    scene.updateMatrixWorld(true)
+    scene.traverse(obj => {
+      if (!obj.matrixWorld.elements.every(Number.isFinite)) throw new Error('GLB: invalid world transform.')
     })
-    let disposed = false
+    const { nodes: bones, hasSkinnedMesh } = rigNodesOf(scene)
+    if (bones.length < 5) throw new Error('This model needs movable left and right arms, legs and a neck.')
+    const boneWeights = hasSkinnedMesh ? computeSkinWeights(scene) : undefined
+    if (hasSkinnedMesh && (!boneWeights || boneWeights.size === 0))
+      throw new Error('This model skeleton has no positive skin weights.')
+    const bounds = new T.Box3().setFromObject(scene, true)
+    const size = bounds.getSize(new T.Vector3())
+    if (![size.x, size.y, size.z, ...bounds.min.toArray(), ...bounds.max.toArray()].every(v => Number.isFinite(v) && Math.abs(v) <= 1e8) || size.y < 1e-6)
+      throw new Error('The fighter needs a standing pose with visible geometry.')
+    const center = bounds.getCenter(new T.Vector3())
+    const baseScale = 1.8 / size.y
+    const names = bones.map((bone, i) => bone.name || 'Joint ' + (i + 1))
+
+    function create(mapping: number[]): Costume {
+      if (templateDisposed || pool.disposed) throw new Error('This imported model has been disposed.')
+      const issue = validateMapping(bones, mapping, boneWeights, hasSkinnedMesh)
+      if (issue) throw new Error(issue)
+      const root = new T.Group()
+      const rig = new T.Group()
+      const model = hasSkinnedMesh ? clone(scene) : scene.clone(true)
+      pool.retain()
+      const { nodes: joints } = rigNodesOf(model)
+      const selected = mapping.map((i) => joints[i])
+      const rest = selected.map((b) => ({
+        scale: b.scale.clone(),
+        rotation: b.quaternion.clone(),
+        position: b.position.clone(),
+        longAxis: (() => {
+          const child = b.children.find((c) => c instanceof T.Bone || c instanceof T.Mesh)
+          const offset = child?.position || defaultOffset
+          const axes = ['x', 'y', 'z'] as const
+          return axes.reduce((a, c) => (Math.abs(offset[a]) > Math.abs(offset[c]) ? a : c))
+        })(),
+      }))
+      rig.add(model)
+      root.add(rig)
+      model.position.set(-center.x, -bounds.min.y, -center.z)
+      model.traverse((obj) => {
+        if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
+      })
+      let disposed = false
+      return {
+        root,
+        pose(f, _time) {
+          if (disposed) return
+          // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
+          // stretch only the mapped limb bone rather than uniformly scaling the whole model.
+          rig.scale.set(baseScale, baseScale, baseScale)
+          rig.position.set(0, 0, 0)
+          for (const [i, bone] of selected.entries()) {
+            const side = i % 2 === 0 ? 1 : -1
+            const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
+            const progress = a
+              ? a.landed
+                ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
+                : -0.3 * Math.sin((Math.PI * a.elapsed) / a.windup)
+              : 0
+            const length = Math.min(12, f.levels[i])
+            const r = rest[i]
+            bone.quaternion.copy(r.rotation)
+            bone.position.copy(r.position)
+            bone.scale.copy(r.scale)
+            bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
+            tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * 1.35 : -progress * 1.7)
+            if (i < 2) {
+              tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
+              tmpRot.multiply(tmpSubRot)
+            }
+            if (!f.death && (i === 2 || i === 3)) {
+              tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0))
+              tmpRot.multiply(tmpSubRot)
+            }
+            bone.quaternion.premultiply(tmpRot)
+          }
+          applyKnockout(root, f)
+        },
+        dispose() {
+          if (disposed) return
+          disposed = true
+          disposeSkeletons(model)
+          pool.release()
+        },
+      }
+    }
     return {
-      root,
-      pose(f, _time) {
-        if (disposed) return
-        // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
-        // stretch only the mapped limb bone rather than uniformly scaling the whole model.
-        rig.scale.set(baseScale, baseScale, baseScale)
-        rig.position.set(0, 0, 0)
-        for (const [i, bone] of selected.entries()) {
-          const side = i % 2 === 0 ? 1 : -1
-          const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
-          const progress = a
-            ? a.landed
-              ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
-              : -0.3 * Math.sin((Math.PI * a.elapsed) / a.windup)
-            : 0
-          const length = Math.min(12, f.levels[i])
-          const r = rest[i]
-          bone.quaternion.copy(r.rotation)
-          bone.position.copy(r.position)
-          bone.scale.copy(r.scale)
-          bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
-          tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * 1.35 : -progress * 1.7)
-          if (i < 2) {
-            tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
-            tmpRot.multiply(tmpSubRot)
-          }
-          if (!f.death && (i === 2 || i === 3)) {
-            tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0))
-            tmpRot.multiply(tmpSubRot)
-          }
-          bone.quaternion.premultiply(tmpRot)
-        }
-        applyKnockout(root, f)
-      },
+      names,
+      bones,
+      hasSkinnedMesh,
+      assetPool: pool,
+      create,
+      validate: (mapping: number[]) => validateMapping(bones, mapping, boneWeights, hasSkinnedMesh),
       dispose() {
-        if (disposed) return
-        disposed = true
-        disposeSkeletons(model)
+        if (templateDisposed) return
+        templateDisposed = true
+        disposeSkeletons(scene)
         pool.release()
       },
     }
-  }
-  return {
-    names,
-    bones,
-    hasSkinnedMesh,
-    assetPool: pool,
-    create,
-    validate: (mapping: number[]) => validateMapping(bones, mapping, boneWeights, hasSkinnedMesh),
-    dispose() {
-      if (templateDisposed) return
-      templateDisposed = true
-      disposeSkeletons(scene)
-      pool.release()
-    },
+  } catch (error) {
+    disposeSkeletons(scene)
+    pool.release()
+    throw error
   }
 }
 

@@ -7,7 +7,7 @@ import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'thre
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
 import { importFighter, createAssetPool } from '../src/characters/import.ts'
-import { makeGlbFixture } from './fixtures/glb-builder.mjs'
+import { makeGlbFixture, texturedGlb } from './fixtures/glb-builder.mjs'
 
 const distPath = resolve('dist/Growbunga.html')
 assert.ok(existsSync(distPath), 'dist/Growbunga.html missing — run npm run build first')
@@ -679,6 +679,24 @@ if (browser) {
         await page.waitForFunction(() => /GLB|textures/.test(document.querySelector('#msg').textContent))
         assert.equal((await state()).model, 'Frank the Tank')
       }
+    })
+
+    await probe('A-GLB-TEXTURE-BUDGET-RECOVERY', async () => {
+      try {
+        await page.setInputFiles('#file', texturedGlb(true))
+        await page.waitForFunction(() => /oversized integer/.test(document.querySelector('#msg').textContent))
+        assert.equal((await state()).state, 'menu')
+        await page.setInputFiles('#file', texturedGlb())
+        await page.waitForSelector('#setup')
+        assert.equal(await page.locator('#use').isEnabled(), true)
+        await page.click('#cancel')
+        assert.equal((await state()).state, 'menu')
+        assert.deepEqual(requests, [])
+        assert.deepEqual(errors, [])
+      } finally {
+        await back()
+      }
+      return 'Oversized PNG rejected before decode; valid embedded PNG imports offline immediately afterward.'
     })
 
     await probe('IMPORT-001', async () => {

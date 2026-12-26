@@ -179,3 +179,34 @@ export function makeGlbFixture(variant = 'validWeighted') {
   }
   return { name: `Fixture_${variant}.glb`, mimeType: 'model/gltf-binary', buffer: buildGlb(data, binary) }
 }
+
+// Mutate a deterministic, originally valid fixture without relying on external assets.
+export function mutateGlb(edit, variant = 'validWeighted') {
+  const f = makeGlbFixture(variant)
+  const length = f.buffer.readUInt32LE(12)
+  const json = JSON.parse(f.buffer.subarray(20, 20 + length).toString())
+  const bin = Buffer.from(f.buffer.subarray(28 + length))
+  const updated = edit(json, bin) ?? bin
+  json.buffers[0].byteLength = updated.length
+  return { ...f, buffer: buildGlb(json, updated) }
+}
+
+export function texturedGlb(oversized = false) {
+  // A single original 1x1 PNG pixel; oversized fixture changes only its declared dimension.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgWPD/PwAE4gKf9X2tZQAAAABJRU5ErkJggg==', 'base64')
+  if (oversized) png.writeUInt32BE(8192, 16)
+  return mutateGlb((g, bin) => {
+    const start = bin.length
+    g.bufferViews.push({ buffer: 0, byteOffset: start, byteLength: png.length })
+    g.images = [{ mimeType: 'image/png', bufferView: g.bufferViews.length - 1 }]
+    g.textures = [{ source: 0 }]
+    g.materials[0].pbrMetallicRoughness.baseColorTexture = { index: 0 }
+    // Provide the required UV data so the browser can use the texture.
+    const padded = Buffer.concat([bin, png, Buffer.alloc((4 - png.length % 4) % 4)])
+    const n = g.accessors[0].count
+    g.bufferViews.push({ buffer: 0, byteOffset: padded.length, byteLength: n * 8 })
+    g.accessors.push({ bufferView: g.bufferViews.length - 1, componentType: 5126, count: n, type: 'VEC2' })
+    g.meshes[0].primitives[0].attributes.TEXCOORD_0 = g.accessors.length - 1
+    return Buffer.concat([padded, Buffer.alloc(n * 8)])
+  })
+}

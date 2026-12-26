@@ -49,3 +49,20 @@ Scope main only: require pull request; require status checks and latest base; re
 4. Review entire corrective diff against main and reconcile each PM item. If any gate fails, diagnose → repair on branch → add regression → repeat exact-head CI → internal review. Never weaken a test for green status.
 5. Present merge readiness and remaining scope explicitly; owner controls merge. After authorized merge, run same checks on new main and record receipts.
 6. No release/tag or Phase E asset changes as part of this audit. PM-06 through PM-08 remain separate recorded obligations.
+
+## v0.1.3–v0.1.10 sequential engine roadmap (owner-directed)
+
+Each pipeline has its own version, development branch, tests and merge review, with owner approval before merging and post-merge CI before advancing. v0.1.3 development is stacked on PR #3's qualified corrective head until the owner approves PR #3; do not merge the stack out of order. macOS cancellation investigation is deferred to issue #4 (retry passed all nine PR #3 jobs). Frank's independent mascot work is excluded.
+
+| Version | Scope |
+| --- | --- |
+| 0.1.3 | A — Secure asset import |
+| 0.1.4 | B — Character registry, caching and lifecycle |
+| 0.1.5 | C — Performance (CPU/GPU, FPS, memory) |
+| 0.1.6 | D — Combat mechanics |
+| 0.1.7 | E — Animation system |
+| 0.1.8 | F — Match and scene architecture |
+| 0.1.9 | G — Developer diagnostics |
+| 0.1.10 | H — Comprehensive stress, endurance and regression QA |
+
+See [Secure asset import profile](docs/secure-asset-import.md) for v0.1.3 acceptance limits and verification. No release is certified until exact-head CI, all nine required checks and owner approval are recorded.

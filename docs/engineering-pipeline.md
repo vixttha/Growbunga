@@ -80,3 +80,10 @@ The verification matrix covers:
 - The Windows 24 smoke failure is being diagnosed with explicit game-state, HUD-hidden, computed-style and button-bounds assertions before clicking camera controls. The test does not use forced clicks.
 - The 6-cell matrix must be rerun after this diagnostic change and action SHA pinning. The previous run is not the final release receipt.
 - An escaped newline introduced in a prior comment briefly commented out `g.step()`; CI exposed it through frozen game-clock and attack tests. It was corrected, and the subsequent Mac 24, Ubuntu 22/24 and Windows 22 runs passed all 40 probes. This correction is part of the regression baseline.
+
+## Cross-platform byte reproducibility
+
+- `.gitattributes` enforces LF checkout for text sources and marks model/image/binary assets as binary.
+- Every one of the six OS/Node jobs uploads a seven-day SHA-256 receipt after its double-build and browser checks.
+- The `cross-platform-reproducibility` job downloads all six receipts and fails unless all six hashes are identical.
+- This is stricter than the previous per-runner double-build check. The prior fully green six-cell run `51923715305` reproduced identical hashes within each runner, but Windows' hash differed from Linux/macOS. The new line-ending policy and cross-runner hash gate must pass on the exact final commit before release qualification.

@@ -28,7 +28,7 @@ Every KO adds **+21 cm** to your canonical progression height (`Height Race` and
 
 ## Build & Verify
 
-Use Node.js 22 LTS or 24 LTS and npm on Windows, Linux, or macOS:
+Use Node.js 22.6+ or 24 LTS and npm on Windows, Linux, or macOS:
 
 ```bash
 npm ci

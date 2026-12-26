@@ -1,17 +1,23 @@
+# Growbunga technology inventory
+
 # Growbunga technology plan
 
-**Code-Stack installation pending.** The [v0.0.3.4 source reviewed](https://github.com/vixttha/Code-Stack/blob/60546fa78456211b94df660683b11e0e529e7b24/README.md#L11) is in development. Its [installation procedure](https://github.com/vixttha/Code-Stack/blob/60546fa78456211b94df660683b11e0e529e7b24/LIFECYCLE.md#L7) requires a reviewed published package. The three local foundation checks passed on that source. This is a project proposal based on the [initial Growbunga revision](https://github.com/vixttha/Growbunga/commit/e4b70e22c0aa84dda92bfbc4a55e819478675f77).
+**Code-Stack installation pending.** The [v0.0.3.4 source reviewed](https://github.com/vixttha/Code-Stack/blob/60546fa78456211b94df660683b11e0e529e7b24/README.md#L11) is in development. Its [installation procedure](https://github.com/vixttha/Code-Stack/blob/60546fa78456211b94df660683b11e0e529e7b24/LIFECYCLE.md#L7) requires a reviewed published package. The three local foundation checks passed on that source.
 
-| Area | Proposed choice | What to verify |
-|---|---|---|
-| Game rules | TypeScript for combat, AI, modes and growth | Each fighter owns its own growth state. A finishing hit is counted once. |
-| 3D scene | Three.js for models, animation, lighting and camera | A nearby target stays visible and hittable after 30 kills with one move. |
-| Custom models | GLTFLoader with local GLB bytes and a joint mapping preview | All five moves work after correcting a mapping. Unsupported models leave the current fighter available. |
-| Interface | HTML and CSS for menus, HUD and previews | The aim point remains visible and right click punches during play. |
-| Build | TypeScript checks and esbuild with a JavaScript packaging script | Open the bundled HTML from disk with networking disabled and an empty cache. |
+## Playable baseline
 
-## Proposed source layout
+[Growbunga v0.1.0](https://github.com/vixttha/Growbunga/commit/fd752b603e7b0b341709de622b073e0a6188f474) uses Node 24.14.0 and npm for the verified local build. [Package declarations](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/package.json#L7-L19) and [lockfile](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/package-lock.json) pin the tools. The [feature records](https://github.com/vixttha/Growbunga/blob/fda9b28e5378840d5984c2e027bc43ebfdc2441d/features/INDEX.md) and [test run](https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md) describe current behavior and limitations.
 
-Keep rules in `src/game/`, character mapping in `src/characters/`, rendering in `src/scene/`, menus in `src/ui/` and narration and effects playback in `src/audio/`. Keep built-in files in `assets/` and checks in `tests/`. The standalone output belongs at `Desktop/Growbunga/Growbunga.html`.
+| Component | Actual implementation | Verification or open issue |
+| --- | --- | --- |
+| TypeScript 5.9.3 | [Game rules](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/game/arena.ts) and [entry point](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/main.ts) | Type checking passed. Six arena tests passed. Issue #1 covers attack order, knockback and race priority. |
+| Three.js 0.183.2 | [Procedural fighters](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/characters/mascot.ts), [city](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/scene/city.ts) and [camera](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/scene/view.ts) | Three built-ins. Extreme growth clips the head and feet. |
+| Three.js GLTFLoader and SkeletonUtils | [Embedded GLB import](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/characters/import.ts) with manual mapping | Synthetic fixture passed; incompatible mapping and stale requests reproduced. |
+| HTML and CSS | [Controls and HUD](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/index.html) with [responsive styles](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/ui/game.css) | Desktop interactions passed. The narrow HUD overlaps at 320 px. |
+| Web Audio and speech synthesis | [Impact sounds and narration](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/src/audio/sound.ts) | A failed AudioContext blocks startup. Local voice availability varies. |
+| esbuild 0.27.4 | [Single-file build](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/build.mjs) | Offline HTML matched the Desktop copy. SHA-256 `3368791367b17c6202ad7832a354d384899a3870563ba36635a790df4e679144`. |
+| Node test runner and Playwright 1.60.0 | [Arena suite](https://github.com/vixttha/Growbunga/blob/fd752b603e7b0b341709de622b073e0a6188f474/tests/arena.test.mjs) and [vault probes](https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/checks/run.mjs) | Chromium 148.0.7778.96 offline. The vault contains separate regression checks. |
 
-The [feature catalog](https://github.com/vixttha/Growbunga/blob/89b1ee08d45c5b5f5354d06d2db9e61dbe9f6b52/features/INDEX.md) and [test plan](https://github.com/vixttha/Growbunga/blob/29b755c2d7b5e89c1a2fcd1182b48fb84525dbe1/test-vault/cases.md) define what to check. Pin dependency versions when the project is built. Record actual browser results before approving the stack.
+## Asset pipeline
+
+The build creates meshes, textures and sound effects in code. [BART](https://github.com/vixttha/Growbunga/tree/d14b94ace6d8d8aa26c51a81c8a6b216d9bd650f) is an independent authoring toolkit. [Issue #1](https://github.com/vixttha/Growbunga/issues/1) proposes Blender-authored assets for a future update. The current game has no Blender runtime or bundled production GLB. Keep that asset workflow separate from the browser build.

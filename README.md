@@ -14,4 +14,4 @@
 
 Keep rules in `src/game/`, character mapping in `src/characters/`, rendering in `src/scene/`, menus in `src/ui/` and narration and effects playback in `src/audio/`. Keep built-in files in `assets/` and checks in `tests/`. The standalone output belongs at `Desktop/Growbunga/Growbunga.html`.
 
-The [feature catalog](https://github.com/vixttha/Growbunga/blob/9ffd82d14e7eb634565cbdbadca1dfe620c19983/features/INDEX.md) and [test plan](https://github.com/vixttha/Growbunga/blob/d42e38c276fc8c31bc2d893a89a57aa398bc596f/test-vault/cases.md) define what to check. Pin dependency versions when the project is built. Record actual browser results before approving the stack.
+The [feature catalog](https://github.com/vixttha/Growbunga/blob/89b1ee08d45c5b5f5354d06d2db9e61dbe9f6b52/features/INDEX.md) and [test plan](https://github.com/vixttha/Growbunga/blob/29b755c2d7b5e89c1a2fcd1182b48fb84525dbe1/test-vault/cases.md) define what to check. Pin dependency versions when the project is built. Record actual browser results before approving the stack.

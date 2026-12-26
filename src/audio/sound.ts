@@ -1,4 +1,4 @@
-import { Impact } from '../game/arena.ts'
+import type { Impact } from '../game/arena.ts'
 
 export class Sound {
   enabled = true

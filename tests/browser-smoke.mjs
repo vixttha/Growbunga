@@ -65,6 +65,27 @@ try {
     await page.locator(selector).click()
   }
 
+  // A fresh page runs the actual live rAF loop. Check progress and pause/resume
+  // before opting into the existing manual simulation hook for precise UI assertions.
+  await page.locator('#start-btn').click()
+  await page.waitForFunction(() => {
+    const state = JSON.parse(window.render_game_to_text())
+    return state.state === 'game' && state.clock >= 0.1
+  })
+  await page.keyboard.press('KeyP')
+  const livePaused = await readState()
+  assert.equal(livePaused.state, 'pause')
+  await page.waitForTimeout(250)
+  assert.equal((await readState()).clock, livePaused.clock)
+  await page.keyboard.press('KeyP')
+  await page.waitForFunction((clock) => {
+    const state = JSON.parse(window.render_game_to_text())
+    return state.state === 'game' && state.clock > clock
+  }, livePaused.clock)
+  await page.keyboard.press('KeyP')
+  await page.locator('#back').click()
+  await page.evaluate(() => window.advanceTime(0))
+
   // 1. Menu loads cleanly
   let s = await readState()
   assert.equal(s.state, 'menu')
@@ -107,6 +128,9 @@ try {
   s = await readState()
   assert.ok(s.camera.zoomTarget > startZoom, `wheel down should zoom out: ${s.camera.zoomTarget} vs ${startZoom}`)
 
+  const beforeCameraDelay = await readState()
+  await page.waitForTimeout(900)
+  assert.equal((await readState()).clock, beforeCameraDelay.clock, 'camera controls must not race wall-clock combat')
   await clickCameraControl('#zoomReset')
   await page.evaluate(() => window.advanceTime(250))
   s = await readState()

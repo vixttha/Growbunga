@@ -5,6 +5,8 @@ export class Sound {
   private context?: AudioContext
   private audioUnavailable = false
   private lastLine = -10
+  private pendingLine?: string
+  private voicesListener?: () => void
   start() {
     if (!this.enabled || this.audioUnavailable) return
     try {
@@ -23,8 +25,12 @@ export class Sound {
     }
   }
   stop() {
+    this.pendingLine = undefined
     try {
-      window.speechSynthesis?.cancel()
+      const synth = window.speechSynthesis
+      if (synth && this.voicesListener) synth.removeEventListener('voiceschanged', this.voicesListener)
+      this.voicesListener = undefined
+      synth?.cancel()
     } catch {
       // Ignore speech synthesis errors on restricted environments.
     }
@@ -36,20 +42,48 @@ export class Sound {
   }
   speak(line: string) {
     if (!this.enabled || typeof window === 'undefined' || !window.speechSynthesis) return
-    try {
-      const synth = window.speechSynthesis
-      const voices = synth.getVoices().filter((v) => v.localService && v.lang.startsWith('en'))
-      // GB-18: offline-safe — do not send text to nonlocal/cloud voices.
-      if (!voices.length) return
-      synth.cancel()
-      const voice = new SpeechSynthesisUtterance(line)
-      voice.voice = voices.find((v) => /David|Mark|George/i.test(v.name)) ?? voices[0]
-      voice.pitch = 0.63
-      voice.rate = 1.04
-      voice.volume = 0.83
-      synth.speak(voice)
-    } catch {
-      // Gracefully degrade if TTS fails.
+    const synth = window.speechSynthesis
+    const localVoices = () => synth.getVoices().filter((v) => v.localService && v.lang.startsWith('en'))
+    const speakNow = (text: string) => {
+      const voices = localVoices()
+      if (!voices.length) return false
+      try {
+        synth.cancel()
+        const utterance = new SpeechSynthesisUtterance(text)
+        utterance.voice = voices.find((v) => /David|Mark|George/i.test(v.name)) ?? voices[0]
+        utterance.pitch = 0.63
+        utterance.rate = 1.04
+        utterance.volume = 0.83
+        synth.speak(utterance)
+        return true
+      } catch {
+        return false
+      }
+    }
+    if (speakNow(line)) {
+      this.pendingLine = undefined
+      if (this.voicesListener) synth.removeEventListener('voiceschanged', this.voicesListener)
+      this.voicesListener = undefined
+      return
+    }
+
+    // Some browsers populate local voices asynchronously after the first request.
+    // Queue only the latest line and retry only when the voice list changes; never
+    // fall back to remote/cloud voices.
+    this.pendingLine = line
+    if (!this.voicesListener) {
+      this.voicesListener = () => {
+        this.voicesListener = undefined
+        const pending = this.pendingLine
+        this.pendingLine = undefined
+        if (pending && this.enabled) this.speak(pending)
+      }
+      try {
+        synth.addEventListener('voiceschanged', this.voicesListener, { once: true })
+      } catch {
+        this.voicesListener = undefined
+        this.pendingLine = undefined
+      }
     }
   }
   impact(event: Impact, time: number) {

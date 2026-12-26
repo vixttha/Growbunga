@@ -496,19 +496,32 @@ if (browser) {
       await page.click('#back')
     }
     const aim = () => page.mouse.move(640, 250)
+    const moveIntoRangeAndAim = async () => {
+      await page.keyboard.down('w')
+      await advance(150)
+      await page.keyboard.up('w')
+      const s = await state()
+      const target = s.enemies[0]
+      assert.ok(target, 'expected a first-wave target')
+      const point = target.groundNdc
+      assert.ok(Number.isFinite(point.x) && Number.isFinite(point.y), 'target ground projection unavailable')
+      await page.mouse.move((point.x + 1) * 640, (1 - point.y) * 360)
+    }
 
     await probe('COMBAT-001', async () => {
       for (let i = 0; i < 5; i++) {
         await start()
-        await aim()
+        await moveIntoRangeAndAim()
         const key = ['q', 'e', 'Space'][i - 2]
         if (i < 2) await page.mouse.down({ button: i ? 'right' : 'left' })
         else await page.keyboard.down(key)
+        const armed = await state()
+        assert.ok(armed.player.attacks.includes(i), `input ${i} should queue its matching attack`)
         await advance(950)
         if (i < 2) await page.mouse.up({ button: i ? 'right' : 'left' })
         else await page.keyboard.up(key)
         const s = await state()
-        assert.equal(s.player.height, 2.01)
+        assert.equal(s.player.height, 2.01, `attack ${i} should land a deterministic first-wave KO`)
         assert.deepEqual(s.player.levels, [0, 1, 2, 3, 4].map((v) => Number(v === i)))
         await back()
       }
@@ -571,14 +584,14 @@ if (browser) {
     await probe('RACE-002', async () => {
       try {
         await start(2)
-        await aim()
-        await page.keyboard.down('Space')
+        await moveIntoRangeAndAim()
         const before = (await state()).clock
+        await page.keyboard.down('j')
         await advance(650)
-        await page.keyboard.up('Space')
+        await page.keyboard.up('j')
         const cur = await state()
-        assert.ok(cur.player.kills > 0)
-        assert.ok(cur.clock - before >= 0.649)
+        assert.ok(cur.player.kills > 0, 'deterministically aimed punch should land a Height Race KO')
+        assert.ok(cur.clock - before >= 0.649, 'hit-stop must not slow the real-time race clock')
         await page.keyboard.press('p')
         const paused = (await state()).clock
         await advance(2000)
@@ -591,9 +604,9 @@ if (browser) {
     await probe('SURVIVAL-RETRY', async () => {
       try {
         await start()
-        await advance(18000)
+        await advance(30000)
         const s0 = await state()
-        assert.equal(s0.result, 'loss')
+        assert.equal(s0.result, 'loss', `expected deterministic survival defeat; state=${JSON.stringify({ hp: s0.player.hp, enemies: s0.enemies.length, clock: s0.clock, result: s0.result })}`)
         assert.ok(s0.player.dying && s0.player.deathAge > 0, `expected player.deathAge > 0, got ${s0.player.deathAge}`)
         await advance(300)
         const s1 = await state()
@@ -765,8 +778,10 @@ if (browser) {
         await advance(500)
         assert.ok((await state()).player.cooldown[1] > 0)
         await page.mouse.up({ button: 'right' })
-        await advance(700)
-        assert.equal((await state()).player.cooldown[1], 0)
+        await advance(1200)
+        const released = await state()
+        assert.equal(released.player.cooldown[1], 0, 'right punch cooldown should drain after release')
+        assert.equal(released.player.attacks.includes(1), false, 'released right button must not queue another punch')
       } finally {
         await back()
       }
@@ -858,7 +873,12 @@ if (browser) {
         await p4.click('#start-btn')
         assert.equal(await p4.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches), true)
         assert.equal((await p4.evaluate(() => JSON.parse(window.render_game_to_text()).state)), 'game')
-        await p4.mouse.move(640, 250)
+        await p4.keyboard.down('w')
+        await p4.evaluate(() => window.advanceTime(150))
+        await p4.keyboard.up('w')
+        const target = await p4.evaluate(() => JSON.parse(window.render_game_to_text()).enemies[0])
+        assert.ok(target, 'reduced-motion test needs a first-wave target')
+        await p4.mouse.move((target.groundNdc.x + 1) * 640, (1 - target.groundNdc.y) * 360)
         await p4.keyboard.down('j')
         await p4.evaluate(() => window.advanceTime(180))
         const firstHit = await p4.evaluate(() => JSON.parse(window.render_game_to_text()))

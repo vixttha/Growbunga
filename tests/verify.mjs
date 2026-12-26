@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { Box3, Vector3 } from 'three'
+import { Box3, Vector3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
-import { importFighter, validateMapping } from '../src/characters/import.ts'
+import { importFighter, validateMapping, createAssetPool } from '../src/characters/import.ts'
 import { makeGlbFixture } from './fixtures/glb-builder.mjs'
 
 const distPath = resolve('dist/Growbunga.html')
@@ -413,6 +413,28 @@ await probe('KO-ALL-MODES-AND-BUILTINS', () => {
   boss.stepVisuals(1)
   assert.equal(boss.corpses.length, 0)
   return 'All three modes x three built-in fighters, simultaneous knockouts, boss defeat and corpse cleanup verified.'
+})
+
+await probe('DA-05-TEXTURE-DISPOSAL', () => {
+  const root = new Group()
+  const geometry = new BoxGeometry()
+  const texture = new Texture()
+  const material = new MeshBasicMaterial({ map: texture })
+  root.add(new Mesh(geometry, material))
+  const pool = createAssetPool(root)
+  let geometryDisposals = 0
+  let materialDisposals = 0
+  let textureDisposals = 0
+  geometry.addEventListener('dispose', () => geometryDisposals++)
+  material.addEventListener('dispose', () => materialDisposals++)
+  texture.addEventListener('dispose', () => textureDisposals++)
+  pool.retain()
+  pool.release()
+  assert.deepEqual([geometryDisposals, materialDisposals, textureDisposals], [0, 0, 0])
+  pool.release()
+  assert.deepEqual([geometryDisposals, materialDisposals, textureDisposals], [1, 1, 1])
+  assert.equal(pool.disposed, true)
+  return 'Shared geometry, material and texture each emit exactly one dispose event at reference count zero.'
 })
 
 // ---------- BROWSER PROBES (CROSS-PLATFORM PLAYWRIGHT DISCOVERY) ----------

@@ -172,7 +172,7 @@ function computeSkinWeights(scene: T.Object3D): Map<T.Bone, number> {
  * Disposing one cloned instance disposes only its own Skeletons and decrements refs;
  * shared geometries, materials, and textures are disposed ONLY when refs hits 0.
  */
-function createAssetPool(root: T.Object3D) {
+export function createAssetPool(root: T.Object3D) {
   const geometries = new Set<T.BufferGeometry>()
   const materials = new Set<T.Material>()
   const textures = new Set<T.Texture>()

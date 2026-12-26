@@ -45,9 +45,9 @@ export class Sound {
     const synth = window.speechSynthesis
     const localVoices = () => synth.getVoices().filter((v) => v.localService && v.lang.startsWith('en'))
     const speakNow = (text: string) => {
-      const voices = localVoices()
-      if (!voices.length) return false
       try {
+        const voices = localVoices()
+        if (!voices.length) return false
         synth.cancel()
         const utterance = new SpeechSynthesisUtterance(text)
         utterance.voice = voices.find((v) => /David|Mark|George/i.test(v.name)) ?? voices[0]

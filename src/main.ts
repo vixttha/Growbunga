@@ -406,7 +406,8 @@ function step(dt: number) {
   const delta = dt * (slow > 0 ? 0.39 : 1)
   slow = Math.max(0, slow - dt)
   captionTime = Math.max(0, captionTime - dt)
-  // Simulation slows during hit-stop; the separate clockStep stays real-time for Height Race.\n  g.step(delta, x, z, angle, dt)
+  // Simulation slows during hit-stop; the separate clockStep stays real-time for Height Race.
+  g.step(delta, x, z, angle, dt)
   if (g.result) finish(g)
 }
 function draw(dt: number) {

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { Arena, Fighter } from '../src/game/arena.ts'
 import { createMascot, applyKnockout } from '../src/characters/mascot.ts'
-import { validateMapping } from '../src/characters/import.ts'
+import { validateMapping, validateGlb } from '../src/characters/import.ts'
+import { makeGlbFixture } from './fixtures/glb-builder.mjs'
 
 test('MR-01: player death age advances over multiple frames during stepVisuals', () => {
   const g = new Arena('Survival', 0)
@@ -77,4 +78,38 @@ test('MR-03: validateMapping rejects namespaced and suffixed torso/root aliases'
     const issue = validateMapping([b0, b1, b2, b3, b4], [0, 1, 2, 3, 4])
     assert.ok(issue, `expected alias "${alias}" to be rejected`)
   }
+})
+
+
+test('GLB validation: accepts valid fixtures and rejects malformed chunk boundaries', () => {
+  const toArrayBuffer = (buffer) => Uint8Array.from(buffer).buffer
+  const weighted = makeGlbFixture('validWeighted').buffer
+  const rigid = makeGlbFixture('validRigid').buffer
+  assert.equal(validateGlb(toArrayBuffer(weighted)).asset.version, '2.0')
+  assert.equal(validateGlb(toArrayBuffer(rigid)).asset.version, '2.0')
+
+  const malformed = (edit) => {
+    const copy = Buffer.from(weighted)
+    edit(copy)
+    return toArrayBuffer(copy)
+  }
+  assert.throws(() => validateGlb(toArrayBuffer(Buffer.from([0, 1, 2]))), /complete GLB/)
+  assert.throws(() => validateGlb(malformed((b) => b.writeUInt32LE(b.length - 4, 8))), /complete GLB/)
+  assert.throws(() => validateGlb(malformed((b) => b.writeUInt32LE(0xfffffff0, 12))), /complete GLB/)
+  assert.throws(() => validateGlb(malformed((b) => b.writeUInt32LE(0x004e4942, 16))), /complete GLB/)
+
+  const jsonLength = weighted.readUInt32LE(12)
+  const binHeader = 20 + jsonLength
+  assert.throws(
+    () => validateGlb(malformed((b) => b.writeUInt32LE(0xfffffff0, binHeader))),
+    /complete GLB/,
+  )
+  assert.throws(
+    () => validateGlb(malformed((b) => b[20] = 0x21)),
+    /complete GLB/,
+  )
+  assert.throws(
+    () => validateGlb(toArrayBuffer(makeGlbFixture('externalTexture').buffer)),
+    /Embed textures and buffers/,
+  )
 })

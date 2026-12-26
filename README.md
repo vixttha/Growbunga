@@ -42,7 +42,7 @@ Open `dist/Growbunga.html` directly. The build embeds the code, styles and Three
 
 ## Engineering pipeline
 
-The sequential remediation, cross-platform CI gates, regression requirements and release controls are documented in [docs/engineering-pipeline.md](docs/engineering-pipeline.md). The default branch is not changed by development work; merges and releases require owner approval.
+The sequential remediation, six-runner byte-reproducibility gate, regression requirements and release controls are documented in [docs/engineering-pipeline.md](docs/engineering-pipeline.md). The default branch is not changed by development work; merges and releases require owner approval.
 
 ## License
 

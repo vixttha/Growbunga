@@ -363,6 +363,27 @@ select {
   font-size: 12px;
   padding: 6px;
 }
+#cameraTools {
+  position: absolute;
+  right: 20px;
+  top: 64px;
+  display: flex;
+  gap: 5px;
+  pointer-events: auto;
+}
+#cameraTools button {
+  font-size: 12px;
+  padding: 5px 9px;
+  background: #1e1435eb;
+  color: #fff8dd;
+  border: 2px solid #9781c8;
+  box-shadow: 0 2px #140e28;
+}
+#cameraTools button[aria-pressed='true'] {
+  background: #63ffe2;
+  color: #170f29;
+  border-color: #170f29;
+}
 @media (max-aspect-ratio: 9/10) {
   #menu {
     padding: 0 5vw 5vh;
@@ -401,9 +422,57 @@ select {
   }
   #goal {
     top: 16vh;
+    max-width: 92vw;
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .stats {
+    left: 8px;
+    top: 8px;
+    width: calc(100vw - 178px);
+    max-width: 175px;
+    min-width: 118px;
+    padding: 6px 8px;
+  }
+  #meter {
+    font-size: 22px;
+  }
+  #score {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #tools {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+  #tools button {
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  #cameraTools {
+    top: auto;
+    bottom: 11vh;
+    right: 50%;
+    transform: translateX(50%);
   }
   #moves {
-    gap: 1px;
+    gap: 2px;
+    width: 96vw;
+    max-width: 96vw;
+    justify-content: center;
+  }
+  #moves > div {
+    width: 18vw;
+    padding: 5px 1px;
+  }
+  #moves b {
+    font-size: 14px;
+  }
+  #moves small {
+    font-size: 9px;
   }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 9/10) {

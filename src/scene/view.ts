@@ -1,7 +1,11 @@
 import * as T from 'three'
-import { Arena, Fighter, Attack, Impact, distance } from '../game/arena.ts'
-import { createMascot, Costume } from '../characters/mascot.ts'
+import { Arena, Fighter, Attack, Impact, distance, clamp } from '../game/arena.ts'
+import { createMascot, Costume, visualHeight } from '../characters/mascot.ts'
 import { createCity } from './city.ts'
+
+const MAX_EFFECTS = 320
+const MIN_ZOOM = 0.35
+const MAX_ZOOM = 2.8
 
 const disk = new T.CircleGeometry(1, 48)
 const ring = new T.RingGeometry(0.93, 1, 64)
@@ -11,14 +15,52 @@ const shadow = new T.MeshBasicMaterial({
   opacity: 0.6,
   depthWrite: false,
 })
-const colors = [0xffec4f, 0xff275d, 0x46f9fc, 0xfff8e7]
-const particles = colors.map((color) => new T.MeshBasicMaterial({ color }))
+const defaultColors = [0xffec4f, 0xff275d, 0x46f9fc, 0xfff8e7]
+// Character-specific knockout burst accents (Phase C):
+// Frank: ketchup/mustard/bun, Bun Diesel: lettuce/patty/cheese/sesame, Fizz Kid: fizz cyan/pink/foam.
+const characterColors: Record<number, number[]> = {
+  0: [0xe94038, 0xffe031, 0xffb34d, 0xfff8dc],
+  1: [0x66ec3d, 0x63273d, 0xffdd14, 0xfff8dc],
+  2: [0x20d9fd, 0xff4771, 0xfff8dc, 0x63ffe2],
+  3: defaultColors,
+}
+const materialCache = new Map<number, T.MeshBasicMaterial>()
+function particleMat(hex: number) {
+  let mat = materialCache.get(hex)
+  if (!mat) {
+    mat = new T.MeshBasicMaterial({ color: hex })
+    materialCache.set(hex, mat)
+  }
+  return mat
+}
 const shard = new T.OctahedronGeometry(1)
+const bubble = new T.SphereGeometry(0.65, 8, 6)
 const arcCache = new Map<number, T.BufferGeometry>()
 function reach(a: Attack) {
   if (!arcCache.has(a.arc))
     arcCache.set(a.arc, new T.RingGeometry(0.01, 1, 48, 1, Math.PI / 2 - a.arc, a.arc * 2))
   return arcCache.get(a.arc)!
+}
+
+const tmpPoint = new T.Vector3()
+const tmpLook = new T.Vector3()
+const tmpProj = new T.Vector3()
+
+function createArcMesh(player: boolean) {
+  const m = new T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>(
+    disk,
+    new T.MeshBasicMaterial({
+      color: player ? 0xffe450 : 0xff154b,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  )
+  m.rotation.x = -Math.PI / 2
+  m.position.y = 0.024
+  m.visible = false
+  return m
 }
 
 function marker(f: Fighter) {
@@ -31,19 +73,8 @@ function marker(f: Fighter) {
   line.rotation.x = -Math.PI / 2
   line.position.y = 0.014
   group.add(line)
-  const arc = new T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>(
-    disk,
-    new T.MeshBasicMaterial({
-      color: f.player ? 0xffe450 : 0xff154b,
-      transparent: true,
-      opacity: 0.35,
-      depthWrite: false,
-      side: T.DoubleSide,
-    }),
-  )
-  arc.rotation.x = -Math.PI / 2
-  arc.position.y = 0.024
-  group.add(arc)
+  const arcs = [createArcMesh(f.player), createArcMesh(f.player)]
+  arcs.forEach((a) => group.add(a))
   const arrow = new T.Mesh(
     new T.ConeGeometry(0.13, 0.22, 4),
     new T.MeshBasicMaterial({ color: 0xff4d78, depthTest: false, depthWrite: false }),
@@ -57,57 +88,110 @@ function marker(f: Fighter) {
   hp.position.z = 0.008
   bar.add(back, hp)
   group.add(bar)
-  return { group, arc, bar, hp, line, arrow }
+  return { group, arcs, bar, hp, line, arrow }
 }
+
+type Effect = { mesh: T.Mesh; v: T.Vector3; age: number; life: number; fizz: boolean }
+
 export class View {
   scene = new T.Scene()
   renderer = new T.WebGLRenderer({
     antialias: true,
     alpha: false,
     powerPreference: 'high-performance',
-    preserveDrawingBuffer: true,
+    preserveDrawingBuffer: false,
   })
-  camera = new T.PerspectiveCamera(47, 1, 0.05, 120)
+  camera = new T.PerspectiveCamera(47, 1, 0.05, 180)
   cursor = new T.Vector2(0, -0.4)
   ray = new T.Raycaster()
   plane = new T.Plane(new T.Vector3(0, 1, 0))
   actors = new Map<Fighter, { costume: Costume; mark: ReturnType<typeof marker> }>()
-  effects: { mesh: T.Mesh; v: T.Vector3; age: number }[] = []
+  effects: Effect[] = []
   custom?: () => Costume
   menuFighters: Fighter[] = []
   lastModel = -1
   shake = 0
+  // Phase D camera state
+  zoom = 1
+  zoomTarget = 1
+  overview = false
+  private baseFogDensity = 0.019
+  private fog?: T.FogExp2
+
   constructor() {
     this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio))
     document.body.prepend(this.renderer.domElement)
     createCity(this.scene)
+    if (this.scene.fog instanceof T.FogExp2) {
+      this.fog = this.scene.fog
+      this.baseFogDensity = this.fog.density
+    }
     this.resize()
     addEventListener('resize', () => this.resize())
   }
   resize() {
-    this.camera.aspect = innerWidth / innerHeight
+    const w = Math.max(1, innerWidth)
+    const h = Math.max(1, innerHeight)
+    this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
-    this.renderer.setSize(innerWidth, innerHeight)
+    this.renderer.setSize(w, h)
+  }
+  zoomBy(factor: number) {
+    this.zoomTarget = clamp(this.zoomTarget * factor, MIN_ZOOM, MAX_ZOOM)
+  }
+  resetCamera() {
+    this.zoomTarget = 1
+    this.overview = false
+  }
+  toggleOverview() {
+    this.overview = !this.overview
+    if (this.overview && this.zoomTarget < 1) this.zoomTarget = 1
+    return this.overview
+  }
+  cameraState() {
+    return {
+      zoom: this.zoom,
+      zoomTarget: this.zoomTarget,
+      overview: this.overview,
+      near: this.camera.near,
+      far: this.camera.far,
+      position: this.camera.position.toArray(),
+    }
+  }
+  projectPoint(x: number, y: number, z: number) {
+    this.camera.updateMatrixWorld()
+    tmpProj.set(x, y, z).project(this.camera)
+    return { x: tmpProj.x, y: tmpProj.y, z: tmpProj.z }
   }
   aim(p: Fighter) {
+    this.camera.updateMatrixWorld()
     this.ray.setFromCamera(this.cursor, this.camera)
-    const point = new T.Vector3()
-    if (!this.ray.ray.intersectPlane(this.plane, point)) return Math.PI
-    return Math.atan2(point.x - p.x, point.z - p.z)
+    if (!this.ray.ray.intersectPlane(this.plane, tmpPoint)) return Math.PI
+    return Math.atan2(tmpPoint.x - p.x, tmpPoint.z - p.z)
+  }
+  private disposeActor(actor: { costume: Costume; mark: ReturnType<typeof marker> }) {
+    const { costume, mark } = actor
+    this.scene.remove(costume.root, mark.group)
+    costume.dispose?.()
+    mark.group.traverse((o) => {
+      if (o instanceof T.Mesh && o.material !== shadow) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material]
+        mats.forEach((m) => m.dispose())
+      }
+    })
+    mark.bar.children.forEach((o) => {
+      if (o instanceof T.Mesh) o.geometry.dispose()
+    })
+    mark.arrow.geometry.dispose()
   }
   show(fighters: Fighter[], t: number, menu = false) {
-    for (const [f, { mark, costume }] of this.actors) {
-      if (fighters.includes(f)) continue
-      this.scene.remove(costume.root, mark.group)
-      mark.group.traverse((o) => {
-        if (o instanceof T.Mesh && o.material !== shadow) o.material.dispose()
-      })
-      mark.bar.children.forEach((o) => {
-        if (o instanceof T.Mesh) o.geometry.dispose()
-      })
-      mark.arrow.geometry.dispose()
+    const liveSet = new Set(fighters)
+    for (const [f, actor] of this.actors) {
+      if (liveSet.has(f)) continue
+      this.disposeActor(actor)
       this.actors.delete(f)
     }
+    const hero = fighters[0]
     for (const f of fighters) {
       let actor = this.actors.get(f)
       if (!actor) {
@@ -119,24 +203,32 @@ export class View {
       }
       const { costume, mark } = actor
       costume.pose(f, t)
+      const isDead = !!f.death
+      const vH = visualHeight(f)
       mark.group.position.set(f.x, 0.015, f.z)
       mark.line.scale.setScalar(f.radius * 1.35)
-      mark.group.visible = !menu
-      const near = !f.player && distance(f, fighters[0]) < 3
+      mark.group.visible = !menu && !isDead
+      const near = !isDead && !f.player && hero && distance(f, hero) < 3.5 + hero.radius
       mark.arrow.visible = near
-      mark.arrow.position.set(0, f.size + 0.55, 0)
-      mark.bar.visible = !f.player && (f.hp < f.maxHP || f.boss)
-      mark.bar.position.set(0, f.size + 0.35, 0)
+      mark.arrow.position.set(0, vH + 0.55, 0)
+      mark.bar.visible = !isDead && !f.player && (f.hp < f.maxHP || f.boss)
+      mark.bar.position.set(0, vH + 0.35, 0)
       mark.bar.quaternion.copy(this.camera.quaternion)
-      mark.hp.scale.x = f.hp / f.maxHP
-      mark.hp.position.x = (mark.hp.scale.x - 1) / 2
-      const a = f.attacks.find((a) => !a.landed)
-      mark.arc.visible = !!a
-      if (a) {
-        mark.arc.geometry = reach(a)
-        mark.arc.rotation.z = a.angle - Math.PI
-        mark.arc.scale.setScalar(a.reach)
-        mark.arc.material.opacity = 0.19 + (0.35 * a.elapsed) / a.windup
+      const hpRatio = Math.max(0, f.hp / Math.max(1, f.maxHP))
+      mark.hp.scale.x = hpRatio
+      mark.hp.position.x = (hpRatio - 1) / 2
+      // GB-13: render indicators for up to two active windup attacks matching exact reach/arc.
+      const pending = isDead ? [] : f.attacks.filter((a) => !a.landed)
+      for (let i = 0; i < mark.arcs.length; i++) {
+        const arc = mark.arcs[i]
+        const a = pending[i]
+        arc.visible = !!a
+        if (a) {
+          arc.geometry = reach(a)
+          arc.rotation.z = a.angle - Math.PI
+          arc.scale.setScalar(a.reach)
+          arc.material.opacity = 0.19 + (0.35 * a.elapsed) / a.windup
+        }
       }
       mark.line.material.color.setHex(f.flash > 0 ? 0xffffff : f.player ? 0x45fff1 : 0xff3572)
     }
@@ -157,11 +249,16 @@ export class View {
       group[1].facing = 0.62
       group[2].facing = -0.47
     }
+    const vH = visualHeight(hero)
     const dist =
-      (preview ? 4.2 : 3.65) * Math.max(1, hero.size / 1.8) * Math.max(1, 1.5 / this.camera.aspect)
-    const focus = hero.size * 0.54
+      (preview ? 4.2 : 3.65) * Math.max(1, vH / 1.8) * Math.max(1, 1.5 / this.camera.aspect)
+    const focus = vH * 0.52
+    this.camera.near = 0.05
+    this.camera.far = Math.max(180, dist * 4)
+    this.camera.updateProjectionMatrix()
     this.camera.position.set(0.16, focus + 0.32, dist)
     this.camera.lookAt(0, focus, 0)
+    if (this.fog) this.fog.density = this.baseFogDensity
     const aspect = this.camera.aspect
     const x = aspect < 0.92 ? 0 : preview ? 0.45 : Math.min(0.41, 0.18 + Math.max(0, aspect - 1.3) * 0.4)
     const y = aspect < 0.92 ? 0.35 : 0
@@ -177,17 +274,32 @@ export class View {
     this.renderer.render(this.scene, this.camera)
   }
   burst(e: Impact) {
-    this.shake = e.kills ? 0.19 : 0.055
-    const n = e.kills ? 34 : 11
+    if (e.firstInSwing) {
+      this.shake = Math.max(this.shake, e.swingKills > 0 ? (e.target.boss ? 0.32 : 0.19) : 0.055)
+    }
+    const palette = e.killed
+      ? (characterColors[e.target.model] ?? defaultColors)
+      : defaultColors
+    const n = e.killed ? (e.target.boss ? 48 : 26) : 9
+    const isFizz = e.killed && e.target.model === 2
+    const originY = Math.min(2.4, Math.max(0.6, e.target.size * 0.45))
     for (let i = 0; i < n; i++) {
-      const mesh = new T.Mesh(shard, particles[i % 4])
-      mesh.position.set(e.target.x, 0.83, e.target.z)
-      mesh.scale.set(0.12, 0.13, 0.22)
-      const angle = i * 2.4
-      const speed = 2 + Math.random() * 5
-      const v = new T.Vector3(Math.sin(angle) * speed, Math.random() * 6, Math.cos(angle) * speed)
+      // GB-19: cap active particles so endurance runs stay bounded.
+      if (this.effects.length >= MAX_EFFECTS) {
+        const old = this.effects.shift()
+        if (old) this.scene.remove(old.mesh)
+      }
+      const mesh = new T.Mesh(isFizz ? bubble : shard, particleMat(palette[i % palette.length]))
+      mesh.position.set(e.target.x, originY, e.target.z)
+      const s = e.killed ? (e.target.boss ? 0.22 : 0.13) : 0.11
+      mesh.scale.set(s, s * 1.1, s * (isFizz ? 1 : 1.7))
+      const angle = i * 2.4 + Math.random() * 0.4
+      const speed = (e.killed ? 2.6 : 1.8) + Math.random() * (e.target.boss ? 7 : 5)
+      const upSpeed = isFizz ? 3.5 + Math.random() * 6 : Math.random() * (e.killed ? 6.5 : 4.5)
+      const v = new T.Vector3(Math.sin(angle) * speed, upSpeed, Math.cos(angle) * speed)
       mesh.rotation.set(0.4, angle, 1)
-      this.effects.push({ mesh, v, age: 0 })
+      const life = e.killed ? (e.target.boss ? 0.72 : 0.56) : 0.42
+      this.effects.push({ mesh, v, age: 0, life, fizz: isFizz })
       this.scene.add(mesh)
     }
   }
@@ -196,26 +308,85 @@ export class View {
     this.effects = []
     this.shake = 0
     this.lastModel = -1
+    for (const actor of this.actors.values()) this.disposeActor(actor)
+    this.actors.clear()
+  }
+  private fitCamera(p: Fighter) {
+    const vH = visualHeight(p)
+    const fovRad = T.MathUtils.degToRad(this.camera.fov)
+    const tanHalfV = Math.tan(fovRad / 2)
+    const tanHalfH = tanHalfV * Math.max(0.4, this.camera.aspect)
+    const pitch = this.overview ? 0.94 : 0.52
+    const padV = this.overview ? 1.38 : 1.28
+    const halfH = vH * 0.5 * padV
+    const focusY = vH * (this.overview ? 0.36 : 0.47)
+    const leadZ = this.overview ? 0.4 : 1.1
+
+    // Fit full fighter height vertically + nearby combat width horizontally.
+    const distV = halfH / tanHalfV + halfH * Math.cos(pitch) * 0.55
+    const combatHalfW = this.overview ? Math.max(15, vH * 0.65) : Math.max(4.5, vH * 0.48)
+    const distH = combatHalfW / tanHalfH
+    const baseDist = Math.max(8.2, distV, distH)
+    const dist = baseDist * this.zoom
+
+    const high = focusY + Math.sin(pitch) * dist
+    const back = Math.cos(pitch) * dist
+    // Dynamic near/far planes prevent feet/head clipping even at 1000+ kills (GB-06).
+    this.camera.near = Math.max(0.05, Math.min(2.5, dist * 0.012))
+    this.camera.far = Math.max(200, dist + vH * 2.5 + 100)
+    this.camera.updateProjectionMatrix()
+    this.camera.clearViewOffset()
+
+    const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake
+    this.camera.position.set(p.x + shakeOffset, high, p.z + back)
+    tmpLook.set(p.x, focusY, p.z - leadZ)
+    this.camera.lookAt(tmpLook)
+    this.camera.updateMatrixWorld()
+
+    // Fine-tune auto/overview fit so head and feet projections stay strictly inside NDC bounds.
+    if (this.zoom >= 0.99) {
+      let scale = 1
+      for (const sampleY of [0, vH]) {
+        tmpProj.set(p.x, sampleY, p.z).project(this.camera)
+        const absY = Math.abs(tmpProj.y)
+        if (absY > 0.84) scale = Math.max(scale, absY / 0.8)
+      }
+      if (scale > 1.001) {
+        const adj = dist * scale
+        this.camera.far = Math.max(this.camera.far, adj + vH * 2.5 + 100)
+        this.camera.updateProjectionMatrix()
+        this.camera.position.set(
+          p.x + shakeOffset,
+          focusY + Math.sin(pitch) * adj,
+          p.z + Math.cos(pitch) * adj,
+        )
+        this.camera.lookAt(tmpLook)
+        this.camera.updateMatrixWorld()
+      }
+    }
+
+    if (this.fog) {
+      this.fog.density = this.baseFogDensity * Math.min(1, 35 / Math.max(35, dist))
+    }
   }
   play(g: Arena, dt: number) {
-    const p = g.player
+    // Fast zoom-out, smoothly damped zoom-in (Phase D).
+    const rate = this.zoomTarget > this.zoom ? 12 : 7
+    const blend = dt > 0 ? 1 - Math.exp(-dt * rate) : 1
+    this.zoom += (this.zoomTarget - this.zoom) * blend
+    if (Math.abs(this.zoomTarget - this.zoom) < 0.002) this.zoom = this.zoomTarget
+
     this.shake = Math.max(0, this.shake - dt * 1.6)
-    const lift = Math.max(0, p.size - 1.8)
-    const high = 5.65 + lift * 1.18
-    const back = 7.45 + lift * 0.57
-    this.camera.clearViewOffset()
-    this.camera.position.set(p.x + Math.sin(g.time * 120) * this.shake, high, p.z + back)
-    this.camera.lookAt(p.x, p.size * 0.54, p.z - 1.48)
-    this.camera.updateMatrixWorld()
-    this.show(g.fighters, g.time)
+    this.fitCamera(g.player)
+    this.show(g.visualFighters, g.time)
     for (const e of this.effects) {
       e.age += dt
-      e.v.y -= dt * 13
+      e.v.y += e.fizz ? dt * 1.5 : -dt * 13
       e.mesh.position.addScaledVector(e.v, dt)
-      e.mesh.scale.multiplyScalar(Math.max(0.01, 1 - dt * 2.4))
-      if (e.age > 0.59) this.scene.remove(e.mesh)
+      e.mesh.scale.multiplyScalar(Math.max(0.01, 1 - dt * (e.fizz ? 1.4 : 2.3)))
+      if (e.age > e.life) this.scene.remove(e.mesh)
     }
-    this.effects = this.effects.filter((e) => e.age <= 0.59)
+    this.effects = this.effects.filter((e) => e.age <= e.life)
     this.renderer.render(this.scene, this.camera)
   }
 }

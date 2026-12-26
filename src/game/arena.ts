@@ -10,10 +10,14 @@ export const distance = (a: Fighter, b: Fighter) => Math.hypot(a.x - b.x, a.z - 
 export const heading = (a: Fighter, b: Fighter) => Math.atan2(b.x - a.x, b.z - a.z)
 export const difference = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
 
+export const MAX_STAT_LEVEL = 12
+
 export function moveStats(part: number, level: number, boss = false) {
   const foot = part === 2 || part === 3
   const neck = part === 4
-  const growth = Math.min(12, level)
+  // Intentional balance cap (GB-07): combat stats stop scaling at MAX_STAT_LEVEL
+  // while visible height continues to grow by exactly +21 cm per kill.
+  const growth = Math.min(MAX_STAT_LEVEL, level)
   const stomp = foot && level >= 4
   return {
     windup: (foot ? 0.23 : neck ? 0.26 : 0.13) + growth * 0.035 + (boss ? 0.22 : 0),
@@ -22,6 +26,16 @@ export function moveStats(part: number, level: number, boss = false) {
     damage: (foot ? 34 : neck ? 42 : 25) + growth * 5,
     stomp,
   }
+}
+
+export type DeathInfo = {
+  part: number
+  angle: number
+  stomp: boolean
+  age: number
+  duration: number
+  startX: number
+  startZ: number
 }
 
 export type Attack = ReturnType<typeof moveStats> & {
@@ -42,6 +56,7 @@ export class Fighter {
   wait = 0
   walk = 0
   moving = false
+  death: DeathInfo | null = null
 
   constructor(
     public id: number,
@@ -67,10 +82,22 @@ export class Fighter {
   }
 }
 
-export type Impact = { attacker: Fighter; target: Fighter; part: number; kills: number; stomp: boolean }
+export type Impact = {
+  attacker: Fighter
+  target: Fighter
+  part: number
+  kills: number
+  killed: boolean
+  stomp: boolean
+  angle: number
+  hitCount: number
+  swingKills: number
+  firstInSwing: boolean
+}
 export class Arena {
   player: Fighter
   enemies: Fighter[] = []
+  corpses: Fighter[] = []
   time = 0
   wave = 0
   result: 'win' | 'loss' | null = null
@@ -87,6 +114,20 @@ export class Arena {
   }
   get fighters() {
     return [this.player, ...this.enemies]
+  }
+  get visualFighters() {
+    const list: Fighter[] = [this.player, ...this.enemies, ...this.corpses]
+    return list
+  }
+  private clampFighter(f: Fighter) {
+    f.x = clamp(f.x, -boundary, boundary)
+    f.z = clamp(f.z, -boundary, boundary)
+  }
+  stepVisuals(dt: number) {
+    for (const c of this.corpses) {
+      if (c.death) c.death.age += dt
+    }
+    this.corpses = this.corpses.filter((c) => c.death && c.death.age < c.death.duration)
   }
   spawn() {
     this.wave++
@@ -110,7 +151,7 @@ export class Arena {
       this.player.hp = Math.min(100, this.player.hp + (this.mode === 'Survival' ? 8 : 16))
   }
   canHit(a: Fighter, b: Fighter) {
-    return a !== b && b.alive && (a.player || b.player || this.mode === 'Survival')
+    return a !== b && a.alive && b.alive && (a.player || b.player || this.mode === 'Survival')
   }
   strike(f: Fighter, part: number, angle: number) {
     if (!f.alive || this.result || f.cooldown[part] > 0 || f.stun > 0) return
@@ -118,6 +159,7 @@ export class Arena {
     if (f.player) {
       let best = 0.48
       for (const e of this.enemies) {
+        if (!e.alive) continue
         const d = distance(f, e)
         const delta = Math.abs(difference(angle, heading(f, e)))
         if (d < 2.45 && delta < best) {
@@ -131,13 +173,17 @@ export class Arena {
     f.facing = angle
   }
   private land(f: Fighter, attack: Attack) {
-    let kills = 0
-    let target: Fighter | undefined
+    // GB-01: living-attacker requirement — dead fighters cannot finish queued strikes.
+    if (!f.alive) return
+    const victims: { target: Fighter; killed: boolean }[] = []
     for (const other of this.fighters) {
       if (!this.canHit(f, other)) continue
       const d = distance(f, other)
-      if (d > attack.reach + other.radius) continue
-      if (d > 1.05 && Math.abs(difference(heading(f, other), attack.angle)) > attack.arc) continue
+      // GB-13: match hitbox radius directly to the visual attack indicator reach.
+      if (d > attack.reach) continue
+      // GB-05: reserve 360-degree hitboxes for stomp; keep forward strikes directional.
+      if (!attack.stomp && d > 0.2 && Math.abs(difference(heading(f, other), attack.angle)) > attack.arc)
+        continue
       const damage = f.player
         ? attack.damage
         : Math.min(18, (f.boss ? 15 : 7) + f.kills + Math.floor(this.wave / 3))
@@ -147,16 +193,46 @@ export class Arena {
         other.stun = 0.13
         other.x += Math.sin(attack.angle) * 0.26
         other.z += Math.cos(attack.angle) * 0.26
+        // GB-04: clamp after knockback so living targets stay inside arena bounds.
+        this.clampFighter(other)
       }
-      if (!other.alive) {
-        kills++
+      const killed = !other.alive
+      if (killed) {
+        other.attacks = []
+        other.stun = 0
+        other.moving = false
+        other.death = {
+          part: attack.part,
+          angle: attack.angle,
+          stomp: attack.stomp,
+          age: 0,
+          duration: other.boss ? 0.65 : 0.5,
+          startX: other.x,
+          startZ: other.z,
+        }
         if (other.boss) this.bossDefeated = true
       }
-      target = other
+      victims.push({ target: other, killed })
     }
-    f.kills += kills
-    f.levels[attack.part] += kills
-    if (target) this.impact({ attacker: f, target, part: attack.part, kills, stomp: attack.stomp })
+    const swingKills = victims.reduce((sum, v) => sum + (v.killed ? 1 : 0), 0)
+    f.kills += swingKills
+    f.levels[attack.part] += swingKills
+    // GB-03: emit one event per affected victim with exact killed status and finishing limb.
+    for (let i = 0; i < victims.length; i++) {
+      const { target, killed } = victims[i]
+      this.impact({
+        attacker: f,
+        target,
+        part: attack.part,
+        kills: killed ? 1 : 0,
+        killed,
+        stomp: attack.stomp,
+        angle: attack.angle,
+        hitCount: victims.length,
+        swingKills,
+        firstInSwing: i === 0,
+      })
+    }
   }
   private move(f: Fighter, x: number, z: number, speed: number, dt: number) {
     const length = Math.hypot(x, z)
@@ -169,7 +245,7 @@ export class Arena {
   }
   private ai(e: Fighter, dt: number) {
     e.moving = false
-    if (e.stun > 0 || e.attacks.length) return
+    if (!e.alive || e.stun > 0 || e.attacks.length) return
     let target = this.player
     if (this.mode === 'Survival' && e.id % 3 !== 0) {
       for (const rival of this.enemies) {
@@ -191,6 +267,7 @@ export class Arena {
   step(dt: number, x = 0, z = 0, aim = Math.PI, clockStep = dt) {
     if (this.result) return
     this.time += clockStep
+    this.stepVisuals(dt)
     const p = this.player
     if (!p.attacks.length) p.facing = aim
     this.move(p, x, z, 5.45, dt)
@@ -226,14 +303,18 @@ export class Arena {
         b.z -= dz * overlap * (1 - share)
       }
     }
-    for (const f of active) {
-      f.x = clamp(f.x, -boundary, boundary)
-      f.z = clamp(f.z, -boundary, boundary)
-    }
+    for (const f of active) this.clampFighter(f)
     for (const [f, a] of impacts) this.land(f, a)
+    // GB-04: guarantee arena bounds after all displacement including knockback.
+    for (const f of active) this.clampFighter(f)
+    // GB-09: immediately exclude dead enemies from combat while retaining visual corpses.
+    for (const e of this.enemies) {
+      if (!e.alive) this.corpses.push(e)
+    }
     this.enemies = this.enemies.filter((e) => e.alive)
-    if (this.bossDefeated || (this.mode === 'Height Race' && p.size > roof)) this.result = 'win'
-    else if (!p.alive) this.result = 'loss'
+    // GB-02: explicit terminal priority — loss takes precedence over simultaneous win.
+    if (!p.alive) this.result = 'loss'
+    else if (this.bossDefeated || (this.mode === 'Height Race' && p.size > roof)) this.result = 'win'
     else if (!this.enemies.length) {
       this.nextWave += dt
       if (this.nextWave >= 0.85) {

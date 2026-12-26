@@ -1,4 +1,4 @@
-import { Arena, Fighter, Impact, modes, moves, roster, roof, height } from './game/arena.ts'
+import { Arena, Fighter, Impact, modes, moves, roster, roof } from './game/arena.ts'
 import { View } from './scene/view.ts'
 import { Sound } from './audio/sound.ts'
 import { importFighter, assignJoints } from './characters/import.ts'
@@ -24,6 +24,10 @@ let lastSlow = -10
 let captionTime = 0
 let record = 0
 let sessionOnly = false
+let importToken = 0
+let activeImport: Awaited<ReturnType<typeof importFighter>> | undefined
+let savedImport: Awaited<ReturnType<typeof importFighter>> | undefined
+let savedCostume: View['custom']
 const keys = new Set<string>()
 const held = new Set<number>()
 const bindings: Record<string, number> = { KeyQ: 2, KeyE: 3, Space: 4 }
@@ -37,7 +41,7 @@ try {
   sessionOnly = true
 }
 
-const indicators = moves.map((name, i) => {
+const indicators = moves.map((_name, i) => {
   const node = document.createElement('div')
   const label = document.createElement('small')
   label.textContent = ['L CLICK', 'R CLICK', 'Q', 'E', 'SPACE'][i]
@@ -47,6 +51,9 @@ const indicators = moves.map((name, i) => {
   el('moves').append(node)
   return { level, bar }
 })
+function syncCameraUI() {
+  el('camOverview').setAttribute('aria-pressed', String(view.overview))
+}
 function change(next: typeof state) {
   state = next
   held.clear()
@@ -64,16 +71,19 @@ function change(next: typeof state) {
     demonstration = undefined
     game = undefined
     view.clear()
+    view.resetCamera()
+    syncCameraUI()
     el('name').textContent = names[model]
   }
 }
 function impact(e: Impact) {
   if (!game) return
+  // GB-03: spawn burst for every affected victim (using exact victim & model).
   view.burst(e)
   sound.impact(e, game.time)
-  if (e.attacker.player && e.kills) {
+  if (e.firstInSwing && e.attacker.player && e.swingKills > 0) {
     const part = e.stomp ? 'STOMP' : moves[e.part]
-    el('caption').textContent = part.toUpperCase() + ' +' + e.kills
+    el('caption').textContent = part.toUpperCase() + ' +' + e.swingKills
     captionTime = 0.83
     if (slow <= 0 && game.time - lastSlow > 1.25) {
       slow = 0.17
@@ -92,9 +102,13 @@ function impact(e: Impact) {
 function start(mode: (typeof modes)[number]) {
   sound.start()
   view.clear()
+  view.resetCamera()
+  syncCameraUI()
   game = new Arena(mode, model, impact)
   slow = captionTime = 0
   lastSlow = -10
+  last = performance.now()
+  remaining = 0
   change('game')
   view.cursor.set(0, 0.24)
   view.play(game, 0)
@@ -124,7 +138,7 @@ function hud(g: Arena) {
             ? '  ·  ' + (sessionOnly ? 'SESSION' : 'BEST') + ' ' + meters(record)
             : ' / 3')
   el('goal').textContent = goal
-  el('damage').style.opacity = String(p.flash * 6)
+  el('damage').style.opacity = String(Math.min(1, p.flash * 6))
   el('caption').style.opacity = String(Math.min(1, captionTime * 5))
   el('cross').style.left = (view.cursor.x + 1) * 50 + '%'
   el('cross').style.top = (1 - view.cursor.y) * 50 + '%'
@@ -139,7 +153,7 @@ function pause() {
   change('pause')
   el('title').textContent = 'Paused'
   el('summary').textContent =
-    'WASD to move · Mouse to aim · Click to punch · Q / E to kick · Space to headbutt'
+    'WASD to move · Mouse to aim · Click to punch · Q / E to kick · Space to headbutt · Wheel/+/- zoom · R reset · V overview'
 }
 function finish(g: Arena) {
   change('end')
@@ -163,6 +177,8 @@ el('pause').onclick = pause
 el('back').onclick = () => change('menu')
 el('resume').onclick = () => {
   sound.start()
+  last = performance.now()
+  remaining = 0
   change('game')
 }
 el('retry').onclick = () => {
@@ -174,6 +190,25 @@ el('sound').onclick = () => {
   if (sound.enabled) sound.start()
   else sound.stop()
 }
+// Phase D camera buttons — isolated from combat mouse handlers
+el('zoomOut').onclick = (e) => {
+  e.stopPropagation()
+  view.zoomBy(1.22)
+}
+el('zoomIn').onclick = (e) => {
+  e.stopPropagation()
+  view.zoomBy(1 / 1.22)
+}
+el('zoomReset').onclick = (e) => {
+  e.stopPropagation()
+  view.resetCamera()
+  syncCameraUI()
+}
+el('camOverview').onclick = (e) => {
+  e.stopPropagation()
+  view.toggleOverview()
+  syncCameraUI()
+}
 function choose(n: number) {
   model = (model + n + names.length) % names.length
   el('name').textContent = names[model]
@@ -183,9 +218,13 @@ el('next').onclick = () => choose(1)
 el('import').onclick = () => el('file').click()
 const input = el('file') as HTMLInputElement
 const use = el('use') as HTMLButtonElement
-let savedCostume: View['custom']
 el('cancel').onclick = () => {
+  importToken++
+  if (activeImport && activeImport !== savedImport) activeImport.dispose()
+  activeImport = savedImport
   view.custom = savedCostume
+  preview = undefined
+  demonstration = undefined
   view.clear()
   change('menu')
 }
@@ -193,25 +232,29 @@ input.onchange = async () => {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
+  const token = ++importToken
   el('msg').textContent = 'Loading fighter…'
   try {
     const imported = await importFighter(file)
-    if (state !== 'menu') return
+    // GB-15: ignore stale async import if cancelled, navigated, or superseded.
+    if (token !== importToken || state !== 'menu') {
+      imported.dispose()
+      return
+    }
     savedCostume = view.custom
+    savedImport = activeImport
+    activeImport = imported
     el('msg').textContent = ''
     change('setup')
     assignJoints(imported.names, (map) => {
-      const missing = map.some((i) => i < 0)
-      const repeated = new Set(map).size !== 5
-      use.disabled = missing || repeated
-      el('issue').textContent = missing
-        ? 'Choose each missing joint.'
-        : repeated
-          ? 'Use a different joint for each part.'
-          : 'Try each move to preview its growth.'
+      const issue = imported.validate(map)
+      use.disabled = !!issue
+      el('issue').textContent = issue ?? 'Try each move to preview its growth.'
       el('preview').replaceChildren()
       preview = undefined
-      if (use.disabled) return
+      demonstration = undefined
+      view.clear()
+      if (issue) return
       view.custom = () => imported.create(map)
       demonstration = new Arena('Survival', 3)
       preview = demonstration.player
@@ -233,11 +276,15 @@ input.onchange = async () => {
       })
     })
     use.onclick = () => {
+      if (savedImport && savedImport !== activeImport) savedImport.dispose()
+      savedImport = activeImport
+      savedCostume = view.custom
       names[3] = file.name.replace(/\.glb$/i, '')
       model = 3
       change('menu')
     }
   } catch (error) {
+    if (token !== importToken) return
     if (state === 'setup') el('cancel').click()
     el('msg').textContent =
       error instanceof Error && error.message.length < 120
@@ -258,9 +305,28 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (state === 'pause') el('resume').click()
     else if (state === 'setup') el('cancel').click()
-    else pause()
+    else if (state === 'game') pause()
   }
   if (state !== 'game') return
+  // Phase D camera keyboard controls
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') {
+    view.zoomBy(1 / 1.2)
+    return
+  }
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract') {
+    view.zoomBy(1.2)
+    return
+  }
+  if (e.code === 'KeyR' || e.code === 'Digit0') {
+    view.resetCamera()
+    syncCameraUI()
+    return
+  }
+  if (e.code === 'KeyV') {
+    view.toggleOverview()
+    syncCameraUI()
+    return
+  }
   if (e.code === 'Space') e.preventDefault()
   keys.add(e.code)
   if (e.code in bindings) {
@@ -271,26 +337,49 @@ window.addEventListener('keydown', (e) => {
 })
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code)
-  held.delete(bindings[e.code])
+  if (e.code in bindings) held.delete(bindings[e.code])
 })
 window.addEventListener('mousemove', (e) =>
   view.cursor.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2),
 )
 const canvas = view.renderer.domElement
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+// Phase D scroll wheel zoom (isolated from combat inputs)
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (state !== 'game') return
+    e.preventDefault()
+    if (e.deltaY === 0) return
+    const factor = e.deltaY > 0 ? 1.16 : 1 / 1.16
+    view.zoomBy(factor)
+  },
+  { passive: false },
+)
+// GB-16: strictly restrict combat mouse buttons to left (0) and right (2).
 canvas.addEventListener('mousedown', (e) => {
-  if (state !== 'game' || !game || e.button === 1) return
+  if (state !== 'game' || !game || (e.button !== 0 && e.button !== 2)) return
   view.cursor.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2)
   const part = e.button === 0 ? 0 : 1
   held.add(part)
   game.strike(game.player, part, view.aim(game.player))
 })
-window.addEventListener('mouseup', (e) => held.delete(e.button === 0 ? 0 : 1))
+window.addEventListener('mouseup', (e) => {
+  if (e.button !== 0 && e.button !== 2) return
+  held.delete(e.button === 0 ? 0 : 1)
+})
 
 function step(dt: number) {
   elapsed += dt
   if (state === 'setup' && preview && demonstration) {
-    if (preview.attacks.length) demonstration.step(dt, 0, 0, 0)
+    if (preview.attacks.length || demonstration.corpses.length) {
+      demonstration.step(dt, 0, 0, 0)
+    }
+    return
+  }
+  if (state === 'end' && game) {
+    // GB-10: let death animations and particle bursts finish without altering result or clock.
+    game.stepVisuals(dt)
     return
   }
   if (state !== 'game' || !game) return
@@ -306,9 +395,9 @@ function step(dt: number) {
   if (g.result) finish(g)
 }
 function draw(dt: number) {
-  if (state === 'game' && game) {
+  if ((state === 'game' || state === 'end') && game) {
     view.play(game, dt)
-    hud(game)
+    if (state === 'game') hud(game)
   } else if (state === 'menu' || state === 'setup')
     view.menu(model, elapsed, state === 'setup' ? preview : undefined)
 }
@@ -325,6 +414,7 @@ function info(f: Fighter) {
     aim: f.facing,
     attacks: f.attacks.map((a) => a.part),
     cooldown: f.cooldown,
+    dying: !!f.death,
   }
 }
 window.render_game_to_text = () =>
@@ -337,8 +427,11 @@ window.render_game_to_text = () =>
     result: game?.result,
     axes: 'x right, z down, origin center, bounds ±14',
     moves,
+    camera: view.cameraState(),
     player: game ? info(game.player) : undefined,
     enemies: game?.enemies.map(info),
+    corpses: game?.corpses.length ?? 0,
+    effects: view.effects.length,
     record,
     preview: preview ? info(preview) : undefined,
   })
@@ -346,8 +439,8 @@ let last = performance.now()
 let remaining = 0
 function frame(now: number) {
   const realSeconds = Math.max(0, (now - last) / 1000)
+  // GB-17: do not advance race clock with unsimulated excess frame time.
   const dt = Math.min(0.1, realSeconds)
-  if (state === 'game' && game) game.time += realSeconds - dt
   last = now
   remaining += dt
   while (remaining >= 1 / 60) {

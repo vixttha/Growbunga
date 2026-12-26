@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { chromium } from 'playwright'
+
+const distPath = resolve('dist/Growbunga.html')
+assert.ok(existsSync(distPath), 'dist/Growbunga.html missing — run npm run build first')
+
+const chromeCandidates = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']
+const executablePath = chromeCandidates.find((p) => existsSync(p))
+assert.ok(executablePath, 'No local Chrome/Chromium executable found')
+
+const browser = await chromium.launch({
+  executablePath,
+  headless: true,
+  args: [
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+  ],
+})
+
+const pageErrors = []
+const consoleErrors = []
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, offline: true })
+  const page = await context.newPage()
+  page.on('pageerror', (err) => pageErrors.push(err.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text())
+  })
+
+  await page.goto(pathToFileURL(distPath).href, { waitUntil: 'load' })
+  await page.waitForTimeout(300)
+
+  const readState = async () => JSON.parse(await page.evaluate(() => window.render_game_to_text()))
+
+  // 1. Menu loads cleanly
+  let s = await readState()
+  assert.equal(s.state, 'menu')
+  assert.equal(s.model, 'Frank the Tank')
+
+  // Cycle fighter picker
+  await page.click('#next')
+  s = await readState()
+  assert.equal(s.model, 'Bun Diesel')
+  await page.click('#next')
+  s = await readState()
+  assert.equal(s.model, 'Fizz Kid')
+
+  // 2. Start Survival mode
+  await page.click('#start-btn')
+  await page.waitForTimeout(150)
+  s = await readState()
+  assert.equal(s.state, 'game')
+  assert.equal(s.mode, 'Survival')
+  assert.ok(s.camera.far >= 200)
+
+  // 3. Camera zoom controls: wheel, keys, and on-screen buttons
+  const startZoom = s.camera.zoomTarget
+  await page.mouse.move(640, 360)
+  await page.mouse.wheel(0, 240)
+  await page.evaluate(() => window.advanceTime(250))
+  s = await readState()
+  assert.ok(s.camera.zoomTarget > startZoom, `wheel down should zoom out: ${s.camera.zoomTarget} vs ${startZoom}`)
+
+  await page.click('#zoomReset')
+  await page.evaluate(() => window.advanceTime(250))
+  s = await readState()
+  assert.equal(s.camera.zoomTarget, 1)
+  assert.equal(s.camera.overview, false)
+
+  await page.keyboard.press('KeyV')
+  await page.evaluate(() => window.advanceTime(100))
+  s = await readState()
+  assert.equal(s.camera.overview, true)
+  const ariaPressed = await page.getAttribute('#camOverview', 'aria-pressed')
+  assert.equal(ariaPressed, 'true')
+
+  await page.keyboard.press('KeyR')
+  s = await readState()
+  assert.equal(s.camera.overview, false)
+  assert.equal(s.camera.zoomTarget, 1)
+
+  // 4. On-screen zoom buttons do not trigger punches
+  await page.click('#zoomIn')
+  await page.evaluate(() => window.advanceTime(100))
+  s = await readState()
+  assert.ok(s.camera.zoomTarget < 1)
+  assert.deepEqual(s.player.attacks, [])
+
+  await page.click('#zoomReset')
+  await page.mouse.move(640, 360)
+
+  // 5. GB-16: Middle mouse click does NOT punch
+  await page.mouse.down({ button: 'middle' })
+  await page.mouse.up({ button: 'middle' })
+  await page.evaluate(() => window.advanceTime(50))
+  s = await readState()
+  assert.deepEqual(s.player.attacks, [], 'middle click must not trigger any attack')
+
+  // Left click punches part 0
+  await page.mouse.down({ button: 'left' })
+  await page.evaluate(() => window.advanceTime(50))
+  s = await readState()
+  assert.ok(s.player.attacks.includes(0), 'left click should trigger left punch')
+  await page.mouse.up({ button: 'left' })
+
+  // 6. Pause & Resume freeze clock cleanly
+  await page.keyboard.press('KeyP')
+  s = await readState()
+  assert.equal(s.state, 'pause')
+  const pausedClock = s.clock
+  await page.waitForTimeout(250)
+  await page.keyboard.press('KeyP')
+  s = await readState()
+  assert.equal(s.state, 'game')
+  assert.equal(s.clock, pausedClock, 'pause/resume must not leak unsimulated clock time')
+
+  // 7. Portrait viewport layout bounds sanity (GB-20)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => window.advanceTime(100))
+  const boxes = await page.evaluate(() => {
+    const pick = (sel) => {
+      const r = document.querySelector(sel)?.getBoundingClientRect()
+      return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null
+    }
+    return {
+      stats: pick('.stats'),
+      goal: pick('#goal'),
+      cameraTools: pick('#cameraTools'),
+      moves: pick('#moves'),
+    }
+  })
+  for (const [name, box] of Object.entries(boxes)) {
+    assert.ok(box, `${name} should be visible`)
+    assert.ok(box.left >= -2 && box.right <= 392, `${name} overflows horizontally: ${JSON.stringify(box)}`)
+  }
+
+  assert.equal(pageErrors.length, 0, `page errors: ${pageErrors.join('; ')}`)
+  assert.equal(consoleErrors.length, 0, `console errors: ${consoleErrors.join('; ')}`)
+  console.log('Browser smoke verification PASSED (offline Chrome, 0 page/console errors)')
+} finally {
+  await browser.close()
+}

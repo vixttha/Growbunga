@@ -3,8 +3,15 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { Fighter } from '../game/arena.ts'
 import type { Costume } from './mascot.ts'
+import { applyKnockout } from './mascot.ts'
 
 const labels = ['Left arm', 'Right arm', 'Left leg', 'Right leg', 'Neck']
+const xAxis = new T.Vector3(1, 0, 0)
+const yAxis = new T.Vector3(0, 1, 0)
+const defaultOffset = new T.Vector3(0, 1, 0)
+const tmpRot = new T.Quaternion()
+const tmpSubRot = new T.Quaternion()
+
 export function guessJoints(names: string[]) {
   const normalized = names.map((n) => n.toLowerCase().replace(/[^a-z0-9]/g, ''))
   return labels.map((_, i) => {
@@ -25,6 +32,32 @@ export function guessJoints(names: string[]) {
     }
     return -1
   })
+}
+
+function isDescendant(child: T.Object3D, ancestor: T.Object3D) {
+  let cur = child.parent
+  while (cur) {
+    if (cur === ancestor) return true
+    cur = cur.parent
+  }
+  return false
+}
+
+export function validateMapping(bones: T.Bone[], mapping: number[]): string | null {
+  if (mapping.length !== 5 || mapping.some((i) => !Number.isInteger(i) || i < 0 || i >= bones.length))
+    return 'Choose each missing joint.'
+  if (new Set(mapping).size !== 5) return 'Use a different joint for each part.'
+  const selected = mapping.map((i) => bones[i])
+  const nonLimbPattern = /^(body|torso|spine|hip|hips|pelvis|root|chest|waist)$/i
+  for (let i = 0; i < selected.length; i++) {
+    if (nonLimbPattern.test(selected[i].name.trim()))
+      return `${labels[i]} cannot use torso or root joint "${selected[i].name}".`
+    for (let j = 0; j < selected.length; j++) {
+      if (i !== j && isDescendant(selected[i], selected[j]))
+        return `${labels[i]} cannot be nested inside ${labels[j]}.`
+    }
+  }
+  return null
 }
 
 function validate(data: ArrayBuffer) {
@@ -55,6 +88,45 @@ function bonesOf(scene: T.Object3D) {
   return bones
 }
 
+function hasSkinnedInfluence(scene: T.Object3D, bones: T.Bone[]): boolean {
+  let foundSkin = false
+  const influenced = new Set<T.Bone>()
+  scene.traverse((obj) => {
+    if (obj instanceof T.SkinnedMesh && obj.skeleton) {
+      foundSkin = true
+      for (const b of obj.skeleton.bones) influenced.add(b)
+    }
+  })
+  // Allow non-skinned hierarchical rigs (rigid-body limbs), or skinned rigs whose bones are in skeleton
+  if (!foundSkin) return true
+  return bones.some((b) => influenced.has(b))
+}
+
+function disposeObject(root: T.Object3D) {
+  const geometries = new Set<T.BufferGeometry>()
+  const materials = new Set<T.Material>()
+  const textures = new Set<T.Texture>()
+  root.traverse((obj) => {
+    if (obj instanceof T.Mesh) {
+      if (obj.geometry) geometries.add(obj.geometry)
+      const list = Array.isArray(obj.material) ? obj.material : [obj.material]
+      for (const mat of list) {
+        if (!mat) continue
+        materials.add(mat)
+        for (const value of Object.values(mat)) {
+          if (value instanceof T.Texture) textures.add(value)
+        }
+      }
+    }
+    if (obj instanceof T.SkinnedMesh && obj.skeleton) {
+      obj.skeleton.dispose()
+    }
+  })
+  textures.forEach((t) => t.dispose())
+  materials.forEach((m) => m.dispose())
+  geometries.forEach((g) => g.dispose())
+}
+
 export async function importFighter(file: File) {
   if (file.size > 32 * 1024 * 1024) throw new Error('Choose a GLB smaller than 32 MB.')
   const data = await file.arrayBuffer()
@@ -62,14 +134,19 @@ export async function importFighter(file: File) {
   const { scene } = await new GLTFLoader().parseAsync(data, '')
   const bones = bonesOf(scene)
   if (bones.length < 5) throw new Error('This model needs movable left and right arms, legs and a neck.')
+  if (!hasSkinnedInfluence(scene, bones))
+    throw new Error('This model skeleton has no skin-influenced bones.')
   const bounds = new T.Box3().setFromObject(scene, true)
   const size = bounds.getSize(new T.Vector3())
   if (!Number.isFinite(size.y) || size.y <= 0)
     throw new Error('The fighter needs a standing pose with visible geometry.')
   const center = bounds.getCenter(new T.Vector3())
-  const scale = 1.8 / size.y
+  const baseScale = 1.8 / size.y
   const names = bones.map((bone, i) => bone.name || 'Joint ' + (i + 1))
+
   function create(mapping: number[]): Costume {
+    const issue = validateMapping(bones, mapping)
+    if (issue) throw new Error(issue)
     const root = new T.Group()
     const rig = new T.Group()
     const model = clone(scene)
@@ -79,70 +156,70 @@ export async function importFighter(file: File) {
       scale: b.scale.clone(),
       rotation: b.quaternion.clone(),
       position: b.position.clone(),
+      longAxis: (() => {
+        const child = b.children.find((c) => c instanceof T.Bone)
+        const offset = child?.position || defaultOffset
+        const axes = ['x', 'y', 'z'] as const
+        return axes.reduce((a, c) => (Math.abs(offset[a]) > Math.abs(offset[c]) ? a : c))
+      })(),
     }))
     rig.add(model)
     root.add(rig)
-    model.position.sub(new T.Vector3(center.x, bounds.min.y, center.z))
+    model.position.set(-center.x, -bounds.min.y, -center.z)
     model.traverse((obj) => {
       if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
     })
+    let disposed = false
     return {
       root,
-      pose(f, time) {
-        const neck = f.levels[4]
-        const leg = Math.max(f.levels[2], f.levels[3])
-        const lift = 1 + 0.06 * leg + 0.07 * neck
-        rig.scale.set(
-          scale * (1 + 0.015 * f.kills),
-          (scale * f.size) / 1.8 / lift,
-          scale * (1 + 0.015 * f.kills),
-        )
+      pose(f, _time) {
+        if (disposed) return
+        // Rest-time uniform normalization (no per-frame Box3 stretch distortion — GB-14).
+        const growthRatio = f.size / 1.8
+        const s = baseScale * growthRatio
+        rig.scale.set(s, s, s)
+        rig.position.set(0, 0, 0)
         for (const [i, bone] of selected.entries()) {
           const side = i % 2 === 0 ? 1 : -1
-          const a = f.attacks.find((a) => a.part === i)
+          const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
           const progress = a
             ? a.landed
               ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
               : -0.3 * Math.sin((Math.PI * a.elapsed) / a.windup)
             : 0
-          const length = f.levels[i]
-          bone.quaternion.copy(rest[i].rotation)
-          bone.position.copy(rest[i].position)
-          bone.scale.copy(rest[i].scale)
-          const child = bone.children.find((b) => b instanceof T.Bone)
-          const offset = child?.position || new T.Vector3(0, 1, 0)
-          const axis = ['x', 'y', 'z'] as const
-          const long = axis.reduce((a, b) => (Math.abs(offset[a]) > Math.abs(offset[b]) ? a : b))
-          bone.scale[long] *= 1 + length * (i < 2 ? 0.17 : 0.09)
-          const rotation = new T.Quaternion().setFromAxisAngle(
-            new T.Vector3(1, 0, 0),
-            i === 4 ? progress * 1.35 : -progress * 1.7,
-          )
-          if (i < 2)
-            rotation.multiply(
-              new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), side * progress * 0.7),
-            )
-          if (i === 2 || i === 3)
-            rotation.multiply(
-              new T.Quaternion().setFromAxisAngle(
-                new T.Vector3(1, 0, 0),
-                side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0),
-              ),
-            )
-          bone.quaternion.premultiply(rotation)
+          const length = Math.min(12, f.levels[i])
+          const r = rest[i]
+          bone.quaternion.copy(r.rotation)
+          bone.position.copy(r.position)
+          bone.scale.copy(r.scale)
+          bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
+          tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * 1.35 : -progress * 1.7)
+          if (i < 2) {
+            tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
+            tmpRot.multiply(tmpSubRot)
+          }
+          if (!f.death && (i === 2 || i === 3)) {
+            tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0))
+            tmpRot.multiply(tmpSubRot)
+          }
+          bone.quaternion.premultiply(tmpRot)
         }
-        const box = new T.Box3().setFromObject(rig, true)
-        const h = box.max.y - box.min.y
-        if (h > 0 && Number.isFinite(h)) {
-          rig.scale.y *= f.size / h
-          rig.position.y = ((rig.position.y - box.min.y) * f.size) / h
-        }
-        root.position.set(f.x, 0, f.z)
-        root.rotation.y = f.facing
+        applyKnockout(root, f)
+      },
+      dispose() {
+        if (disposed) return
+        disposed = true
+        disposeObject(model)
       },
     }
   }
-  return { names, create }
+  return {
+    names,
+    bones,
+    create,
+    validate: (mapping: number[]) => validateMapping(bones, mapping),
+    dispose: () => disposeObject(scene),
+  }
 }
 
 export function assignJoints(names: string[], onSelect: (map: number[]) => void) {

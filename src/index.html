@@ -27,7 +27,8 @@
       <div class="controls">
         <span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Aim</span>
         <span><kbd>L / R click</kbd> Punch</span><span><kbd>Q / E</kbd> Kick</span
-        ><span><kbd>Space</kbd> Headbutt</span>
+        ><span><kbd>Space</kbd> Headbutt</span><span><kbd>Wheel / + / −</kbd> Zoom</span>
+        <span><kbd>R</kbd> Reset · <kbd>V</kbd> Overview</span>
       </div>
       <p id="msg" role="status"></p>
     </main>
@@ -38,14 +39,20 @@
         <div id="score"></div>
       </div>
       <div id="goal"></div>
+      <div id="cameraTools" aria-label="Camera controls">
+        <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+        <button id="zoomReset" type="button" aria-label="Reset camera to auto fit">Auto</button>
+        <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+        <button id="camOverview" type="button" aria-label="Toggle tactical overview" aria-pressed="false">View</button>
+      </div>
       <div id="moves"></div>
       <div id="cross"></div>
       <div id="caption"></div>
       <div id="damage"></div>
     </aside>
     <div id="tools">
-      <button id="sound" aria-label="Toggle sound">Sound on</button
-      ><button id="pause" hidden>Pause</button>
+      <button id="sound" type="button" aria-label="Toggle sound">Sound on</button
+      ><button id="pause" type="button" aria-label="Pause game" hidden>Pause</button>
     </div>
     <div id="cover" hidden>
       <section>

@@ -44,3 +44,14 @@ Future checks include testing more third-party skeleton layouts, confirming loca
 - Added six per-runner SHA-256 artifacts and a final cross-platform reproducibility job that requires all six hashes to be identical.
 - Added `tests/check-cross-platform-hashes.mjs` to mechanically reconcile the six receipts.
 - New final CI run is required; no merge, PR, tag or release authorized.
+
+
+## Final qualification result (2026-12-26)
+
+- Final candidate commit tested: `2278635585054b210ee9874e1e72b462ba56b47b`.
+- Run `51925220231`: all six OS/Node cells passed 41/41 probes; all six offline browser smoke tests passed; dependency audit passed.
+- Cross-platform reproducibility job passed: all six runner hashes were byte-identical at `bb69e12f56e695fb751d868d99377e9301e67a95f63cdccc3725f61973013817`.
+- Canonical standalone HTML and six hash receipts retained for seven days.
+- Created `docs/merge-readiness.md` with the final technical receipts and outstanding gates.
+- Automated engineering qualification PASS; merge/release recommendation HOLD pending Phase E, license/distribution review, independent SAST, branch-protection confirmation, camera performance profiling and authoritative DA-01–DA-05 definitions.
+- `main` remains `fd752b603e7b0b341709de622b073e0a6188f474`. No PR, merge, tag or release performed.

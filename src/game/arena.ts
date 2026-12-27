@@ -75,11 +75,21 @@ export class Fighter {
     return this.id === 0
   }
   get radius() {
-    return Math.min(1.2, 0.39 + this.size * 0.065)
+    // D-F02: only leg growth widens the logical ground footprint.
+    const stanceHeight = height(this.levels[2] + this.levels[3]) + (this.boss ? 2.8 : 0)
+    return Math.min(1.2, 0.39 + stanceHeight * 0.065)
   }
   get alive() {
     return this.hp > 0
   }
+}
+
+/** Distance a body can travel along a unit vector without leaving the arena. */
+function roomAlong(f: Fighter, x: number, z: number) {
+  return Math.max(0, Math.min(
+    x > 0 ? (boundary - f.x) / x : x < 0 ? (-boundary - f.x) / x : Infinity,
+    z > 0 ? (boundary - f.z) / z : z < 0 ? (-boundary - f.z) / z : Infinity,
+  ))
 }
 
 export type Impact = {
@@ -157,7 +167,12 @@ export class Arena {
     return a !== b && a.alive && b.alive && (a.player || b.player || this.mode === 'Survival')
   }
   strike(f: Fighter, part: number, angle: number) {
-    if (!f.alive || this.result || f.cooldown[part] > 0 || f.stun > 0) return
+    // D-F03: reject malformed commands before indexing state or changing facing.
+    if (!Number.isInteger(part) || part < 0 || part >= moves.length || !Number.isFinite(angle) ||
+      (f !== this.player && !this.enemies.includes(f)) || !f.alive || this.result ||
+      !Number.isInteger(f.levels[part]) || f.levels[part] < 0 ||
+      !Number.isFinite(f.cooldown[part]) || f.cooldown[part] > 0 || f.stun > 0) return
+    angle = Math.atan2(Math.sin(angle), Math.cos(angle))
     const stats = moveStats(part, f.levels[part], f.boss)
     if (f.player) {
       let best = 0.48
@@ -185,7 +200,9 @@ export class Arena {
       // GB-13: match hitbox radius directly to the visual attack indicator reach.
       if (d > attack.reach) continue
       // GB-05: reserve 360-degree hitboxes for stomp; keep forward strikes directional.
-      if (!attack.stomp && d > 0.2 && Math.abs(difference(heading(f, other), attack.angle)) > attack.arc)
+      // D-F06: the center must be in the sector even at near contact.
+      // An exactly coincident center has no direction; only a stomp can hit it.
+      if (!attack.stomp && (d <= 1e-9 || Math.abs(difference(heading(f, other), attack.angle)) > attack.arc))
         continue
       const damage = f.player
         ? attack.damage
@@ -239,12 +256,13 @@ export class Arena {
   }
   private move(f: Fighter, x: number, z: number, speed: number, dt: number) {
     const length = Math.hypot(x, z)
-    f.moving = length > 0
-    if (!length) return
-    const step = (dt * speed) / length
+    f.moving = Number.isFinite(length) && length > 0
+    if (!f.moving) return
+    // D-F01: preserve sub-unit analog input; cap keyboard/mixed vectors at 1.
+    const step = (dt * speed) / Math.max(1, length)
     f.x += x * step
     f.z += z * step
-    f.walk += dt * speed * 2.4
+    f.walk += dt * speed * 2.4 * Math.min(1, length)
   }
   private ai(e: Fighter, dt: number) {
     e.moving = false
@@ -268,11 +286,11 @@ export class Arena {
     }
   }
   step(dt: number, x = 0, z = 0, aim = Math.PI, clockStep = dt) {
-    if (this.result) return
+    if (this.result || !Number.isFinite(dt) || dt < 0 || !Number.isFinite(clockStep) || clockStep < 0) return
     this.time += clockStep
     this.stepVisuals(dt)
     const p = this.player
-    if (!p.attacks.length) p.facing = aim
+    if (!p.attacks.length && Number.isFinite(aim)) p.facing = Math.atan2(Math.sin(aim), Math.cos(aim))
     this.move(p, x, z, 5.45, dt)
     const active = this.fighters
     const impacts: [Fighter, Attack][] = []
@@ -291,22 +309,40 @@ export class Arena {
       }
       f.attacks = f.attacks.filter((a) => a.elapsed < a.windup + 0.23)
     }
-    for (let i = 0; i < active.length; i++) {
-      const a = active[i]
-      for (const b of active.slice(i + 1)) {
-        const d = distance(a, b)
-        const overlap = a.radius + b.radius - d
-        if (overlap <= 0) continue
-        const dx = d ? (a.x - b.x) / d : 1
-        const dz = d ? (a.z - b.z) / d : 0
-        const share = a.player ? 0.15 : 0.5
-        a.x += dx * overlap * share
-        a.z += dz * overlap * share
-        b.x -= dx * overlap * (1 - share)
-        b.z -= dz * overlap * (1 - share)
-      }
-    }
+    // D-F05: solve contact within arena bounds, transferring a blocked share
+    // to the other body. A finite sweep budget handles crowded clusters without
+    // an unbounded loop; the following tick can resolve any residual overlap.
     for (const f of active) this.clampFighter(f)
+    for (let sweep = 0; sweep < 8; sweep++) {
+      let corrected = false
+      for (let i = 0; i < active.length; i++) {
+        const a = active[i]
+        for (let j = i + 1; j < active.length; j++) {
+          const b = active[j]
+          const d = distance(a, b)
+          const overlap = a.radius + b.radius - d
+          if (overlap <= 1e-6) continue
+          const dx = d ? (a.x - b.x) / d : a.id <= b.id ? 1 : -1
+          const dz = d ? (a.z - b.z) / d : 0
+          const share = a.player ? 0.15 : 0.5
+          const roomA = roomAlong(a, dx, dz)
+          const roomB = roomAlong(b, -dx, -dz)
+          let moveA = Math.min(roomA, overlap * share)
+          let moveB = Math.min(roomB, overlap * (1 - share))
+          moveA += Math.min(roomA - moveA, Math.max(0, overlap - moveA - moveB))
+          moveB += Math.min(roomB - moveB, Math.max(0, overlap - moveA - moveB))
+          if (moveA + moveB <= 1e-9) continue
+          a.x += dx * moveA
+          a.z += dz * moveA
+          b.x -= dx * moveB
+          b.z -= dz * moveB
+          this.clampFighter(a)
+          this.clampFighter(b)
+          corrected = true
+        }
+      }
+      if (!corrected) break
+    }
     for (const [f, a] of impacts) this.land(f, a)
     // GB-04: guarantee arena bounds after all displacement including knockback.
     for (const f of active) this.clampFighter(f)

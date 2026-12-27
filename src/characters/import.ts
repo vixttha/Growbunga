@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTFParser } from 'three/examples/jsm/loaders/GLTFLoad
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { Costume } from './mascot.ts'
 import { applyKnockout } from './mascot.ts'
+import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 
 const labels = ['Left arm', 'Right arm', 'Left leg', 'Right leg', 'Neck']
@@ -11,6 +12,8 @@ const yAxis = new T.Vector3(0, 1, 0)
 const defaultOffset = new T.Vector3(0, 1, 0)
 const tmpRot = new T.Quaternion()
 const tmpSubRot = new T.Quaternion()
+const tmpAimRot = new T.Quaternion()
+const tmpAimInverse = new T.Quaternion()
 
 export function guessJoints(names: string[]) {
   const normalized = names.map((n) => n.toLowerCase().replace(/[^a-z0-9]/g, ''))
@@ -436,6 +439,25 @@ export async function decodeFighter(data: ArrayBuffer) {
         rig.add(model)
         root.add(rig)
         model.position.set(-center.x, -bounds.min.y, -center.z)
+        root.updateMatrixWorld(true)
+        // Selected joints cannot be ancestors of one another. Their parent
+        // frames are stable relative to the root, so cache root-up in each
+        // parent space once rather than traversing the skeleton every frame.
+        const aimFrames = selected.map(bone => {
+          const matrix = bone.parent?.matrixWorld ?? new T.Matrix4()
+          const axes = [0, 1, 2].map(i => new T.Vector3().setFromMatrixColumn(matrix, i))
+          const lengths = axes.map(axis => axis.length())
+          const min = Math.min(...lengths), max = Math.max(...lengths)
+          axes.forEach(axis => axis.normalize())
+          // A rotation-only basis cannot exactly represent world steering
+          // through shear, reflection or nonuniform scaling. Keep admission
+          // unchanged and use the authoritative attack marker for that case.
+          const steerable = min > 1e-9 && max / min < 1.0001 && matrix.determinant() > 0 &&
+            Math.abs(axes[0].dot(axes[1])) < 1e-4 && Math.abs(axes[0].dot(axes[2])) < 1e-4 &&
+            Math.abs(axes[1].dot(axes[2])) < 1e-4
+          const parentRotation = bone.parent?.getWorldQuaternion(new T.Quaternion()) ?? new T.Quaternion()
+          return { steerable, up: new T.Vector3(0, 1, 0).applyQuaternion(parentRotation.invert()).normalize() }
+        })
         model.traverse((obj) => {
           if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
         })
@@ -451,7 +473,8 @@ export async function decodeFighter(data: ArrayBuffer) {
             for (const [i, bone] of selected.entries()) {
               const side = i % 2 === 0 ? 1 : -1
               const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
-              const progress = a
+              const deltaYaw = a ? difference(a.angle, f.facing) : 0
+              const progress = a && (aimFrames[i].steerable || Math.abs(deltaYaw) < 1e-6)
                 ? a.landed
                   ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
                   : -0.3 * Math.sin((Math.PI * a.elapsed) / a.windup)
@@ -466,6 +489,14 @@ export async function decodeFighter(data: ArrayBuffer) {
               if (i < 2) {
                 tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
                 tmpRot.multiply(tmpSubRot)
+              }
+              // D-F04: steer only the attack rotation delta, not the rest
+              // transform or the growth scale. Conjugation preserves the idle
+              // pose exactly, even when the latest swing turns the body.
+              if (a && progress !== 0) {
+                tmpAimRot.setFromAxisAngle(aimFrames[i].up, deltaYaw)
+                tmpAimInverse.copy(tmpAimRot).invert()
+                tmpRot.premultiply(tmpAimRot).multiply(tmpAimInverse)
               }
               if (!f.death && (i === 2 || i === 3)) {
                 tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0))

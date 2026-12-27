@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { Fighter, MAX_STAT_LEVEL } from '../game/arena.ts'
+import { Fighter, MAX_STAT_LEVEL, difference } from '../game/arena.ts'
 
 export interface Costume {
   root: T.Group
@@ -275,9 +275,10 @@ export function createMascot(model: number, player: boolean): Costume {
       const hip = 0.514 + legLevel * 0.21 + (f.boss ? 1.4 : 0) + bob
       // Head height depends strictly on hip + fixed torso + neck level (never arm kills).
       const headY = hip + 0.906 + neckLevel * 0.21 + (f.boss ? 1.4 : 0)
+      const attack = (part: number) => f.death ? undefined : f.attacks.find(a => a.part === part)
+      const yaw = (part: number) => { const a = attack(part); return a ? difference(a.angle, f.facing) : 0 }
       const phase = (part: number) => {
-        if (f.death) return 0
-        const a = f.attacks.find((a) => a.part === part)
+        const a = attack(part)
         if (!a) return 0
         return a.landed
           ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
@@ -288,19 +289,27 @@ export function createMascot(model: number, player: boolean): Costume {
       body.position.set(0, hip, 0)
       body.rotation.z = (f.death ? 0 : 0.042 * Math.sin(time * 3 + f.id)) - legTilt * 0.45
       head.scale.setScalar(base)
+      // D-F04: local limb motion is steered by its own captured world aim,
+      // not by the latest attack that happens to turn the shared body root.
+      const headYaw = yaw(4)
+      const headX = nod * Math.sin(nod * 4) * neckExtra * 0.4
+      const headZ = nod * (1.48 + neckExtra)
       head.position.set(
-        nod * Math.sin(nod * 4) * neckExtra * 0.4,
+        headX * Math.cos(headYaw) + headZ * Math.sin(headYaw),
         headY - Math.max(0, nod) * (headY - 0.82),
-        nod * (1.48 + neckExtra),
+        -headX * Math.sin(headYaw) + headZ * Math.cos(headYaw),
       )
       head.rotation.x = nod * 0.9
+      head.rotation.y = headYaw * Math.min(1, Math.abs(nod))
       tmpA.set(0, hip + 0.41 * base, 0)
       span(neck, tmpA, head.position)
       for (const [i, l] of limbs.entries()) {
         const s = l.s
         const kick = phase(i + 2)
         const jab = phase(i)
-        const swing = f.death ? undefined : f.attacks.find((a) => a.part === i)
+        const swing = attack(i)
+        const kickYaw = yaw(i + 2)
+        const jabYaw = yaw(i)
         const leg = f.levels[i + 2]
         const arm = f.levels[i]
         const shoeScale = base + Math.min(0.7, leg * 0.032)
@@ -310,12 +319,13 @@ export function createMascot(model: number, player: boolean): Costume {
         // Offset by boot outline thickness (0.015 * shoeScale) so soles stay planted at y >= 0.
         const outlineClearance = 0.015 * shoeScale
         tmpFoot.set(
-          s * 0.238 * base,
+          s * 0.238 * base + Math.sin(kickYaw) * kick * (1.76 + long),
           Math.max(0, step * 0.09) + lift + outlineClearance,
-          step * 0.15 + kick * (1.76 + long),
+          step * 0.15 + Math.cos(kickYaw) * kick * (1.76 + long),
         )
         l.shoe.position.copy(tmpFoot)
         l.shoe.rotation.x = -kick * 0.72
+        l.shoe.rotation.y = kickYaw * Math.min(1, Math.abs(kick))
         l.shoe.scale.setScalar(shoeScale)
         // Unequal leg height offset at the hip socket keeps shorter leg visibly bent/distinct.
         tmpTop.set(s * 0.22 * base, hip + 0.09 + s * legTilt * 0.22 * base, 0)
@@ -343,13 +353,15 @@ export function createMascot(model: number, player: boolean): Costume {
         if (jab !== 0) {
           const sweep = swing?.landed ? Math.min(1.6, Math.min(MAX_STAT_LEVEL, arm) * 0.14) * (1 - 2 * jab) : 0
           const dist = 1.93 + Math.min(3.4, length * 1.3)
-          tmpGlove.x += s * jab * (0.19 + Math.sin(sweep) * dist)
-          tmpGlove.z += jab * Math.cos(sweep) * dist
+          const strikeX = s * jab * (0.19 + Math.sin(sweep) * dist)
+          const strikeZ = jab * Math.cos(sweep) * dist
+          tmpGlove.x += strikeX * Math.cos(jabYaw) + strikeZ * Math.sin(jabYaw)
+          tmpGlove.z += -strikeX * Math.sin(jabYaw) + strikeZ * Math.cos(jabYaw)
           tmpGlove.y += jab * (0.65 - tmpGlove.y)
           tmpElbow.lerp(tmpGlove, 0.54 * jab)
         }
         l.fist.position.copy(tmpGlove)
-        l.fist.rotation.y = s * 0.24
+        l.fist.rotation.y = s * 0.24 + jabYaw * Math.min(1, Math.abs(jab))
         l.fist.scale.setScalar(fistScale)
         l.elbow.position.copy(tmpElbow)
         span(l.bicep, tmpShoulder, tmpElbow)

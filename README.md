@@ -21,3 +21,8 @@
 ## Asset pipeline
 
 The build creates meshes, textures and sound effects in code. [BART](https://github.com/vixttha/Growbunga/tree/d14b94ace6d8d8aa26c51a81c8a6b216d9bd650f) is an independent authoring toolkit. [Issue #1](https://github.com/vixttha/Growbunga/issues/1) proposes Blender-authored assets for a future update. The current game has no Blender runtime or bundled production GLB. Keep that asset workflow separate from the browser build.
+
+
+## Growbunga adoption status
+
+See [READINESS.md](READINESS.md) for the exact installation status, licensing/publication blockers and conditions required before adoption.

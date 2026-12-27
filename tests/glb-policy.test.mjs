@@ -194,3 +194,38 @@ test('MR-STK-02: movable parent with real descendant influence remains admissibl
   assert.equal(template.validate(guessJoints(template.names)), null)
   template.dispose()
 })
+
+test('R-01: imported rigid camera bounds and sphere use decoded positions, not accessor extrema', async () => {
+  const fixture = mutateGlb(g => {
+    for (const a of g.accessors) if (a.type === 'VEC3' && a.min) {
+      a.min = [0, 0, 0]; a.max = [0, 0, 0]
+    }
+  }, 'validRigid')
+  const template = await importFighter(asFile(fixture))
+  const model = template.create(guessJoints(template.names))
+  const fighter = new Fighter(0, 3, 0, 0)
+  try {
+    for (const levels of [[0,0,0,0,0], [5,1,3,4,2], [12,12,12,12,12]]) {
+      fighter.levels = levels
+      model.pose(fighter, 0)
+      const exact = new T.Box3().setFromObject(model.root, true)
+      const cached = new T.Box3().setFromObject(model.root, false)
+      assert.ok(cached.clone().expandByScalar(1e-6).containsBox(exact),
+        'cached GLB bounds must enclose decoded posed geometry')
+      model.root.traverse(obj => {
+        if (!(obj instanceof T.Mesh)) return
+        const sphere = obj.geometry.boundingSphere
+        const pos = obj.geometry.getAttribute('position')
+        assert.ok(sphere)
+        const point = new T.Vector3()
+        for (let i=0; i<pos.count; i++) {
+          point.fromBufferAttribute(pos,i)
+          assert.ok(sphere.center.distanceTo(point) <= sphere.radius + 1e-6,
+            'cached GLB sphere must enclose decoded local vertices')
+        }
+      })
+    }
+  } finally {
+    model.dispose(); template.dispose()
+  }
+})

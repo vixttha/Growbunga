@@ -552,6 +552,47 @@ if (browser) {
       }
     })
 
+    await probe('R-02-BROWSER-SHAKE-AIM', async () => {
+      // Real input events on identical game states after the first KO. Only the
+      // wall-clock shake phase changes; the simulation clock stays frozen.
+      const cases = []
+      for (const phase of [0, Math.PI / .08]) {
+        try {
+          await start()
+          await moveIntoRangeAndAim()
+          await page.keyboard.press('Space')
+          await advance(250)
+          await advance(17)
+          const hit = await state()
+          assert.equal(hit.player.kills, 1)
+          assert.ok(hit.motion.shake > 0, 'fixture must reproduce active KO shake')
+          await page.mouse.move(850, 570)
+          const cameraX = await page.evaluate(phase => {
+            Object.defineProperty(performance, 'now', { configurable: true, value: () => phase })
+            window.advanceTime(0)
+            return JSON.parse(window.render_game_to_text()).camera.position[0]
+          }, phase)
+          await page.keyboard.press('k')
+          await advance(0)
+          const armed = await state()
+          assert.ok(armed.player.attacks.includes(1))
+          assert.equal(armed.playerIndicators.length, 1)
+          cases.push({ cameraX, rotation: armed.playerIndicators[0].rotZ, clock: armed.clock,
+            x: armed.player.x, z: armed.player.z, hp: armed.player.hp })
+        } finally {
+          await page.evaluate(() => { delete performance.now })
+          await back()
+        }
+      }
+      assert.ok(Math.abs(cases[0].cameraX - cases[1].cameraX) > 1e-4,
+        'fixture must show different render camera shake phases')
+      assert.deepEqual(cases.map(x => [x.clock,x.x,x.z,x.hp]), cases.map(() =>
+        [cases[0].clock,cases[0].x,cases[0].z,cases[0].hp]))
+      assert.ok(Math.abs(cases[0].rotation - cases[1].rotation) < 1e-9,
+        'the same real keyboard attack was aimed differently by cosmetic shake')
+      return 'Actual keyboard attack indicators match under opposite cosmetic shake phases.'
+    })
+
     await probe('OFFLINE-002', async () => {
       await page.reload({ waitUntil: 'domcontentloaded' })
       await page.waitForFunction(() => !!window.render_game_to_text)

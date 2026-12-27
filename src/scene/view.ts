@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { Arena, Fighter, Attack, Impact, distance, clamp } from '../game/arena.ts'
-import { createMascot, Costume, visualHeight } from '../characters/mascot.ts'
+import { type Arena, Fighter, type Attack, type Impact, distance, clamp } from '../game/arena.ts'
+import { createMascot, type Costume, visualHeight } from '../characters/mascot.ts'
 import { createCity } from './city.ts'
 import { BoundedPool, cameraBounds, pixelRatio, type Quality } from './performance.ts'
 
@@ -103,6 +103,8 @@ export class View {
     preserveDrawingBuffer: false,
   })
   camera = new T.PerspectiveCamera(47, 1, 0.05, 180)
+  private aimCamera = new T.PerspectiveCamera(47, 1, 0.05, 180)
+  private aimOrigin = new T.Vector2()
   cursor = new T.Vector2(0, -0.4)
   ray = new T.Raycaster()
   plane = new T.Plane(new T.Vector3(0, 1, 0))
@@ -167,6 +169,8 @@ export class View {
     if(this.appliedDpr !== dpr) { this.renderer.setPixelRatio(dpr); this.appliedDpr = dpr }
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+    this.aimCamera.aspect = w / h
+    this.aimCamera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
   }
   zoomBy(factor: number) {
@@ -196,11 +200,13 @@ export class View {
     tmpProj.set(x, y, z).project(this.camera)
     return { x: tmpProj.x, y: tmpProj.y, z: tmpProj.z }
   }
-  aim(p: Fighter) {
-    this.camera.updateMatrixWorld()
-    this.ray.setFromCamera(this.cursor, this.camera)
+  aim(_p: Fighter) {
+    this.aimCamera.updateMatrixWorld()
+    this.ray.setFromCamera(this.cursor, this.aimCamera)
     if (!this.ray.ray.intersectPlane(this.plane, tmpPoint)) return Math.PI
-    return Math.atan2(tmpPoint.x - p.x, tmpPoint.z - p.z)
+    // Interpret the pointer relative to the player in the same camera snapshot.
+    // A skipped render cannot inject additional movement into input direction.
+    return Math.atan2(tmpPoint.x - this.aimOrigin.x, tmpPoint.z - this.aimOrigin.y)
   }
   private disposeActor(actor: { costume: Costume; mark: ReturnType<typeof marker> }) {
     const { costume, mark } = actor
@@ -443,9 +449,7 @@ export class View {
       this.camera.far = Math.max(200, distance + vH * 2.5 + size.length() + 100)
       this.camera.updateProjectionMatrix()
       this.camera.clearViewOffset()
-      const shakeScale = this.reducedMotion() ? 0.12 : 1
-      const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake * shakeScale
-      this.camera.position.set(focusX + shakeOffset, high, focusZ + back)
+      this.camera.position.set(focusX, high, focusZ + back)
       tmpLook.set(focusX, focusY, focusZ - leadZ)
       this.camera.lookAt(tmpLook)
       this.camera.updateMatrixWorld()
@@ -470,6 +474,19 @@ export class View {
         dist *= scale * 1.025
         setCamera(dist)
       }
+    }
+    // Fit and snapshot the unshaken projection first. Presentation-only shake
+    // must not alter raycast input, adaptive framing, or combat hit outcomes.
+    this.aimOrigin.set(p.x, p.z)
+    this.aimCamera.copy(this.camera)
+    this.aimCamera.updateMatrixWorld()
+    const shakeScale = this.reducedMotion() ? 0.12 : 1
+    const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake * shakeScale
+    if (shakeOffset !== 0) {
+      this.camera.position.x += shakeOffset
+      tmpLook.set(focusX, focusY, focusZ - leadZ)
+      this.camera.lookAt(tmpLook)
+      this.camera.updateMatrixWorld()
     }
     if (this.fog) {
       this.fog.density = this.baseFogDensity * Math.min(1, 35 / Math.max(35, dist))

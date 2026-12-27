@@ -390,8 +390,17 @@ export async function decodeFighter(data: ArrayBuffer) {
   try {
     if (resourceFailed) throw new Error('GLB: embedded texture could not be decoded.')
     scene.updateMatrixWorld(true)
+    // GLTFLoader may initialize cached bounds from untrusted accessor extrema.
+    // Derive bounds once from validated, decoded vertex positions so frustum
+    // culling and the cheap rigid camera path cannot inherit false metadata.
+    const boundedGeometry = new Set<T.BufferGeometry>()
     scene.traverse(obj => {
       if (!obj.matrixWorld.elements.every(Number.isFinite)) throw new Error('GLB: invalid world transform.')
+      if (obj instanceof T.Mesh && !boundedGeometry.has(obj.geometry)) {
+        boundedGeometry.add(obj.geometry)
+        obj.geometry.computeBoundingBox()
+        obj.geometry.computeBoundingSphere()
+      }
     })
     const { nodes: bones, hasSkinnedMesh } = rigNodesOf(scene)
     if (bones.length < 5) throw new Error('This model needs movable left and right arms, legs and a neck.')

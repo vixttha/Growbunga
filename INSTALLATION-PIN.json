@@ -1,0 +1,23 @@
+{
+  "schema": "bnai.tool-installation/v1",
+  "tool": "Brand Identity",
+  "upstream_repository": "vixttha/Brand-Identity-Template",
+  "upstream_commit": "5930c91a1b89cbb2bcdb072df4c74002675343b7",
+  "upstream_tree": "2bc6ed8963aa594896f3bcfe9314ee12e2ec0c62",
+  "imported_path": "brand-identity/",
+  "source_file_count": 18,
+  "target_repository": "vixttha/Growbunga",
+  "target_branch": "Brand-Identity",
+  "installation_type": "orphan branch",
+  "local_changes": [
+    "Set brand-identity/09-assets/manifest.json kind to project",
+    "Keep the asset manifest empty",
+    "Add Growbunga-specific README.md and AGENTS.md"
+  ],
+  "source_qualification": {
+    "verifier": "pass",
+    "regression_tests": 14,
+    "result": "pass"
+  },
+  "qualification_scope": "Portable kit inventory, PNG integrity and creative-decision gates; no brand identity or artwork is approved by installation."
+}

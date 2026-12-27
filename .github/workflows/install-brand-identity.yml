@@ -5,6 +5,7 @@ on:
       - brand-identity-install/2026-12-27
     paths:
       - .github/workflows/install-brand-identity.yml
+      - .github/workflows/trigger-brand-identity.txt
 permissions:
   contents: write
 concurrency:

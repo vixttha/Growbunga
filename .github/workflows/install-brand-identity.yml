@@ -38,7 +38,9 @@ jobs:
           import json, pathlib, sys
           path = pathlib.Path(sys.argv[1])
           data = json.loads(path.read_text(encoding="utf-8"))
-          if data.get("kind") != "template":\n    raise SystemExit("Unexpected upstream manifest kind")\nif data.get("assets") != []:
+          if data.get("kind") != "template":
+              raise SystemExit("Unexpected upstream manifest kind")
+          if data.get("assets") != []:
               raise SystemExit("Source asset manifest is not empty; refusing to import project assets")
           data["kind"] = "project"
           path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

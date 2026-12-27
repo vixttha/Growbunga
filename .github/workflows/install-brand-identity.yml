@@ -33,12 +33,12 @@ jobs:
           test "$(git -C "$work/source" rev-parse FETCH_HEAD)" = "$source_commit"
           test "$(git -C "$work/source" rev-parse FETCH_HEAD^{tree})" = "$source_tree"
           git -C "$work/source" archive FETCH_HEAD brand-identity | tar -xf - -C "$work/snapshot"
-          test "$(find "$work/snapshot/brand-identity" -type f | wc -l)" -eq 17
+          test "$(find "$work/snapshot/brand-identity" -type f | wc -l)" -eq 18
           python3 - "$work/snapshot/brand-identity/09-assets/manifest.json" <<'PY'
           import json, pathlib, sys
           path = pathlib.Path(sys.argv[1])
           data = json.loads(path.read_text(encoding="utf-8"))
-          if data.get("assets") != []:
+          if data.get("kind") != "template":\n    raise SystemExit("Unexpected upstream manifest kind")\nif data.get("assets") != []:
               raise SystemExit("Source asset manifest is not empty; refusing to import project assets")
           data["kind"] = "project"
           path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -83,7 +83,7 @@ jobs:
             "upstream_commit": "5930c91a1b89cbb2bcdb072df4c74002675343b7",
             "upstream_tree": "2bc6ed8963aa594896f3bcfe9314ee12e2ec0c62",
             "imported_path": "brand-identity/",
-            "source_file_count": 17,
+            "source_file_count": 18,
             "target_repository": "vixttha/Growbunga",
             "target_branch": "Brand-Identity",
             "installation_type": "orphan branch",

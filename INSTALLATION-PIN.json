@@ -28,5 +28,18 @@
     "commit": "402c6e218e1aed6b707ae323bdf449ea068034c5",
     "status": "not yet requalified by this Lydite branch"
   },
-  "qualification_scope": "Catalog and receipt tooling is installed; historical game evidence is preserved. Current v0.1.4 and v0.1.5 requalification remains separate."
+  "qualification_scope": "Catalog and receipt tooling is installed; historical game evidence is preserved. Current v0.1.4 and v0.1.5 requalification remains separate.",
+  "branch_ci": {
+    "run_id": 52171548954,
+    "result": "success",
+    "jobs": 2,
+    "coverage": [
+      "Catalog validation",
+      "Shared-evidence example test",
+      "Receipt verifier CLI",
+      "Ubuntu and Windows",
+      "Python 3.12 and Node 24"
+    ]
+  },
+  "project_readiness": "Test Vault catalog and receipt tooling are operational; the included game probes and receipts are still pinned to the historical v0.1.0 baseline and have not been requalified against v0.1.4."
 }

@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
+import { cadenceReplay } from './cadence-replay.mjs'
+import { renderedEndurance } from './render-endurance.mjs'
 import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
@@ -1112,6 +1114,10 @@ if (browser) {
         await c4.close()
       }
     })
+    // Separate, sequential contexts after the prior probes have closed.
+    await probe('P15-01-CADENCE-PARITY', () => cadenceReplay(browser,url))
+    await probe('P15-02-RENDERED-LIFECYCLE-ENDURANCE', async () =>
+      JSON.stringify(await renderedEndurance(browser,url)))
   } finally {
     await browser.close()
   }

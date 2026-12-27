@@ -2,7 +2,7 @@ import * as T from 'three'
 import { type Arena, Fighter, type Attack, type Impact, distance, clamp } from '../game/arena.ts'
 import { createMascot, type Costume, visualHeight } from '../characters/mascot.ts'
 import { createCity } from './city.ts'
-import { BoundedPool, cameraBounds, pixelRatio, type Quality } from './performance.ts'
+import { BoundedPool, cameraBounds, fittedCameraBounds, pixelRatio, type Quality } from './performance.ts'
 
 const MAX_EFFECTS = 320
 const MIN_ZOOM = 0.35
@@ -105,6 +105,7 @@ export class View {
   camera = new T.PerspectiveCamera(47, 1, 0.05, 180)
   private aimCamera = new T.PerspectiveCamera(47, 1, 0.05, 180)
   private aimOrigin = new T.Vector2()
+  private aimFocus = new T.Vector3()
   cursor = new T.Vector2(0, -0.4)
   ray = new T.Raycaster()
   plane = new T.Plane(new T.Vector3(0, 1, 0))
@@ -176,8 +177,9 @@ export class View {
   zoomBy(factor: number) {
     this.zoomTarget = clamp(this.zoomTarget * factor, MIN_ZOOM, MAX_ZOOM)
   }
-  resetCamera() {
+  resetCamera(snap = false) {
     this.zoomTarget = 1
+    if (snap) this.zoom = 1
     this.overview = false
   }
   toggleOverview() {
@@ -223,7 +225,20 @@ export class View {
     })
     mark.arrow.geometry.dispose()
   }
-  show(fighters: Fighter[], t: number, menu = false) {
+  private ensureActor(f: Fighter) {
+    let actor = this.actors.get(f)
+    if (!actor) {
+      const costume = this.custom?.(f.model) ?? createMascot(f.model, f.player)
+      const mark = marker(f)
+      this.scene.add(costume.root, mark.group)
+      let skinned = false
+      costume.root.traverse(o => { if (o instanceof T.SkinnedMesh) skinned = true })
+      actor = { costume, mark, skinned }
+      this.actors.set(f, actor)
+    }
+    return actor
+  }
+  show(fighters: Fighter[], t: number, menu = false, posedPlayer?: Fighter) {
     const liveSet = this.liveSet
     liveSet.clear()
     for (const f of fighters) liveSet.add(f)
@@ -234,18 +249,10 @@ export class View {
     }
     const hero = fighters[0]
     for (const f of fighters) {
-      let actor = this.actors.get(f)
-      if (!actor) {
-        const costume = this.custom?.(f.model) ?? createMascot(f.model, f.player)
-        const mark = marker(f)
-        this.scene.add(costume.root, mark.group)
-        let skinned = false
-        costume.root.traverse(o => { if (o instanceof T.SkinnedMesh) skinned = true })
-        actor = { costume, mark, skinned }
-        this.actors.set(f, actor)
-      }
-      const { costume, mark } = actor
-      costume.pose(f, t)
+      const { costume, mark } = this.ensureActor(f)
+      // The fixed-step camera has already posed the player. Do not repeat the
+      // same work or let rendering mutate the logical aim snapshot.
+      if (f !== posedPlayer) costume.pose(f, t)
       const isDead = !!f.death
       const vH = visualHeight(f)
       mark.group.position.set(f.x, 0.015, f.z)
@@ -372,7 +379,9 @@ export class View {
   private posedBounds(p: Fighter, precise = true): T.Box3 | null {
     const actor = this.actors.get(p)
     if (!actor) return null
-    const box = cameraBounds(actor.costume.root, this.boundsScratch, precise || actor.skinned)
+    const box = precise
+      ? cameraBounds(actor.costume.root, this.boundsScratch, true)
+      : fittedCameraBounds(actor.costume.root, this.boundsScratch, actor.skinned)
     return box.isEmpty() ? null : box
   }
   private measureHeight(p: Fighter, bounds = this.posedBounds(p)): number {
@@ -419,9 +428,9 @@ export class View {
   private fitCamera(p: Fighter) {
     const bounds = this.posedBounds(p, false)
     const vH = this.measureHeight(p, bounds)
-    const fovRad = T.MathUtils.degToRad(this.camera.fov)
+    const fovRad = T.MathUtils.degToRad(this.aimCamera.fov)
     const tanHalfV = Math.tan(fovRad / 2)
-    const tanHalfH = tanHalfV * Math.max(0.4, this.camera.aspect)
+    const tanHalfH = tanHalfV * Math.max(0.4, this.aimCamera.aspect)
     const pitch = this.overview ? 0.94 : 0.52
     const padV = this.overview ? 1.38 : 1.28
     const halfH = vH * 0.5 * padV
@@ -445,14 +454,14 @@ export class View {
     const setCamera = (distance: number) => {
       const high = focusY + Math.sin(pitch) * distance
       const back = Math.cos(pitch) * distance
-      this.camera.near = Math.max(0.05, Math.min(2.5, distance * 0.012))
-      this.camera.far = Math.max(200, distance + vH * 2.5 + size.length() + 100)
-      this.camera.updateProjectionMatrix()
-      this.camera.clearViewOffset()
-      this.camera.position.set(focusX, high, focusZ + back)
+      this.aimCamera.near = Math.max(0.05, Math.min(2.5, distance * 0.012))
+      this.aimCamera.far = Math.max(200, distance + vH * 2.5 + size.length() + 100)
+      this.aimCamera.updateProjectionMatrix()
+      this.aimCamera.clearViewOffset()
+      this.aimCamera.position.set(focusX, high, focusZ + back)
       tmpLook.set(focusX, focusY, focusZ - leadZ)
-      this.camera.lookAt(tmpLook)
-      this.camera.updateMatrixWorld()
+      this.aimCamera.lookAt(tmpLook)
+      this.aimCamera.updateMatrixWorld()
     }
     setCamera(dist)
     if (bounds && this.zoom >= 0.99) {
@@ -461,7 +470,7 @@ export class View {
         for (const x of [bounds.min.x, bounds.max.x]) {
           for (const y of [bounds.min.y, bounds.max.y]) {
             for (const z of [bounds.min.z, bounds.max.z]) {
-              tmpProj.set(x, y, z).project(this.camera)
+              tmpProj.set(x, y, z).project(this.aimCamera)
               if (!Number.isFinite(tmpProj.x) || !Number.isFinite(tmpProj.y)) {
                 scale = Math.max(scale, 1.5)
                 continue
@@ -475,33 +484,41 @@ export class View {
         setCamera(dist)
       }
     }
-    // Fit and snapshot the unshaken projection first. Presentation-only shake
-    // must not alter raycast input, adaptive framing, or combat hit outcomes.
+    // Both origin and projection come from the same fixed-step pose.
     this.aimOrigin.set(p.x, p.z)
-    this.aimCamera.copy(this.camera)
+    this.aimFocus.set(focusX, focusY, focusZ - leadZ)
     this.aimCamera.updateMatrixWorld()
-    const shakeScale = this.reducedMotion() ? 0.12 : 1
-    const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake * shakeScale
-    if (shakeOffset !== 0) {
-      this.camera.position.x += shakeOffset
-      tmpLook.set(focusX, focusY, focusZ - leadZ)
-      this.camera.lookAt(tmpLook)
-      this.camera.updateMatrixWorld()
-    }
     if (this.fog) {
       this.fog.density = this.baseFogDensity * Math.min(1, 35 / Math.max(35, dist))
     }
   }
-  play(g: Arena, dt: number) {
-    // Fast zoom-out, smoothly damped zoom-in (Phase D).
+  /** Advance only the player pose and unshaken camera on the simulation clock.
+   *  Render cadence, GPU load, effects and wall-clock shake cannot change aim.
+   *  Zero-time refresh handles layout changes without moving the zoom clock.
+   */
+  updateCombatCamera(g: Arena, dt: number) {
     const rate = this.zoomTarget > this.zoom ? 12 : 7
-    const blend = dt > 0 ? 1 - Math.exp(-dt * rate) : 1
-    this.zoom += (this.zoomTarget - this.zoom) * blend
-    if (Math.abs(this.zoomTarget - this.zoom) < 0.002) this.zoom = this.zoomTarget
-
-    this.shake = Math.max(0, this.shake - dt * 1.6)
-    this.show(g.visualFighters, g.time)
+    if (dt > 0) {
+      this.zoom += (this.zoomTarget - this.zoom) * (1 - Math.exp(-dt * rate))
+      if (Math.abs(this.zoomTarget - this.zoom) < 0.002) this.zoom = this.zoomTarget
+    }
+    this.ensureActor(g.player).costume.pose(g.player, g.time)
     this.fitCamera(g.player)
+  }
+  private presentCamera(p: Fighter) {
+    this.camera.copy(this.aimCamera)
+    const shakeScale = this.reducedMotion() ? 0.12 : 1
+    const shakeOffset = Math.sin(p.walk * 7 + performance.now() * 0.08) * this.shake * shakeScale
+    if (shakeOffset !== 0) {
+      this.camera.position.x += shakeOffset
+      this.camera.lookAt(this.aimFocus)
+    }
+    this.camera.updateMatrixWorld()
+  }
+  play(g: Arena, dt: number) {
+    this.shake = Math.max(0, this.shake - dt * 1.6)
+    this.show(g.visualFighters, g.time, false, g.player)
+    this.presentCamera(g.player)
     for (const { mark } of this.actors.values()) {
       if (mark.bar.visible) mark.bar.quaternion.copy(this.camera.quaternion)
     }

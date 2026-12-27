@@ -60,3 +60,5 @@ Future checks include testing more third-party skeleton layouts, confirming loca
 ## v0.1.5 candidate
 
 Adaptive graphics, independent presentation cadence, input ownership and mobile orientation parity; static batching, conservative rigid camera bounds, precise skinned bounds, bounded particle pool and exact word-wise identity comparison. See docs/performance.md for actual measured receipts and limitations. Owner review and fresh exact-head CI required before merge.
+
+- P15-01: fixed-tick logical camera and render-only presentation; permanent 30/60/display parity and imported/large asymmetric rig regressions. P15-02: repeated rendered match/resource plateau. Fresh exact PR CI required; see docs/performance.md.

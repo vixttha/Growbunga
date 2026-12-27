@@ -58,6 +58,7 @@ function syncTouchLayout() {
   for(let i=0;i<indicators.length;i++)indicators[i].label.textContent=(touchEnabled?['L FIST','R FIST','L FOOT','R FOOT','HEAD']:['L CLICK','R CLICK','Q','E','SPACE'])[i]
   el('hud').style.bottom = inset+'px'
   view.setViewportInset(inset)
+  if (game && (state === 'game' || state === 'end')) view.updateCombatCamera(game, 0)
 }
 function clearTouches() {
   for(const id of touch.ids())attackInputs.release('touch:'+id)
@@ -179,7 +180,7 @@ function start(mode: (typeof modes)[number]) {
   importToken++
   sound.start()
   view.clear()
-  view.resetCamera()
+  view.resetCamera(true)
   syncCameraUI()
   game = new Arena(mode, model, impact)
   slow = captionTime = 0
@@ -567,6 +568,7 @@ function step(dt: number) {
   if (state === 'end' && game) {
     // GB-10 & MR-01: advance player & enemy death visuals without altering result or clock.
     game.stepVisuals(dt)
+    view.updateCombatCamera(game, dt)
     return
   }
   if (state !== 'game' || !game) return
@@ -581,6 +583,7 @@ function step(dt: number) {
   captionTime = Math.max(0, captionTime - dt)
   // Simulation slows during hit-stop; the separate clockStep stays real-time for Height Race.
   g.step(delta, x, z, angle, dt)
+  view.updateCombatCamera(g, dt)
   if (g.result) finish(g)
 }
 function draw(dt: number) {

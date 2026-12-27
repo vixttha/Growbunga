@@ -1,0 +1,51 @@
+{
+  "schema": "bnai.tool-installation/v1",
+  "tool": "Provenistem",
+  "version": "v0.0.2.32",
+  "status": "installed Tools profile; Growbunga records require evidence refresh",
+  "upstream_repository": "vixttha/Provenistem",
+  "upstream_release": "v0.0.2.32",
+  "upstream_commit": "9e0308b01b1276869eeb3021b748da3677ff4ce5",
+  "upstream_tree": "c3d434b5c70b5a4736e50186b8852b2cfb1d17aa",
+  "upstream_package_path": "packages/provenistem/",
+  "manifest_sha1": "f595d7e47598cae637dd02167ea97c131889acf2",
+  "selected_profile": "tools",
+  "profile_file_count": 28,
+  "exact_source_file_matches": 26,
+  "derived_host_indexes": [
+    "ideas/INDEX.md",
+    "features/INDEX.md"
+  ],
+  "intentionally_excluded_full_profile_tests": [
+    "tests/test_adopter_profiles.py",
+    "tests/test_hardening.py",
+    "tests/test_library.py",
+    "tests/test_modularity_contract.py",
+    "tests/test_one_way_boundary.py",
+    "tests/test_unicode_index_integrity.py",
+    "tests/test_v002_six_team_repairs.py"
+  ],
+  "adopter_owned_records": {
+    "ideas": 3,
+    "features": 12,
+    "total": 15
+  },
+  "target_repository": "vixttha/Growbunga",
+  "target_branch": "Provenistem",
+  "license_files": [
+    "LICENSE",
+    "MIT-LICENSE.md",
+    "PROVENISTEM-LICENSE.md",
+    "PROVENISTEM-NOTICE.md"
+  ],
+  "qualification_scope": "Published Tools profile source and manifest match; host records are preserved. Current project evidence refresh is separate from package installation.",
+  "current_project_baseline": {
+    "version": "v0.1.4",
+    "commit": "402c6e218e1aed6b707ae323bdf449ea068034c5"
+  },
+  "historical_record_evidence": {
+    "version": "v0.1.0",
+    "commit": "fd752b603e7b0b341709de622b073e0a6188f474",
+    "status": "historical; stale for current main"
+  }
+}

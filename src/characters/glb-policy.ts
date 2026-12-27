@@ -317,5 +317,5 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
     for (const child of children[n]) todo.push({ n: child, depth: depth + 1 })
   }
   if (seen.size !== nodes.length || !instV) fail('unreachable nodes or empty scene.')
-  return { vertices: instV, triangles: instT, accessorBytes, texturePixels: Math.max(pixels, texturePixels, materialPixels) }
+  return { vertices: instV, triangles: instT, viewBytes, accessorBytes, nodes: nodes.length, texturePixels: Math.max(pixels, texturePixels, materialPixels) }
 }

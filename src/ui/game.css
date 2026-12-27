@@ -99,6 +99,8 @@ button:disabled {
   align-items: center;
   gap: 6px;
 }
+#assetActions { display: flex; gap: 6px; margin: -1vh 0 1vh; }
+#assetActions button { font-size: 12px; padding: 6px 10px; }
 .picker button {
   padding: 0 11px;
   height: 36px;

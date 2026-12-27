@@ -1,50 +1,79 @@
 # Growbunga
 
-A 3D food-fight brawler where every kill adds 21 cm of height. The finishing move stretches the arm, leg or neck that landed it. Longer limbs hit harder and reach farther, with a longer windup.
+**Every knockout makes you bigger!**
 
-## Play
+Fight as ridiculous food mascots in a single-player 3D arena. Land a knockout, grow the limb that delivered it, and become a giant snack legend. Every credited KO adds **21 cm** to your height.
 
-Open `dist/Growbunga.html` in a desktop browser with WebGL 2 on **Windows, Linux, or macOS** (no server or account required). Pick a fighter and a mode. Aim at enemies with the mouse or trackpad. Tap an attack or hold it to repeat.
+**[Start playing →](docs/player-guide.md#get-the-game)**
 
-| Input | Action |
+[Controls](#controls) · [Game modes](#game-modes) · [Make a fighter](#make-your-own-fighter) · [Development](#development)
+
+> Desktop game for Windows, Linux and macOS. Play offline from one HTML file: no account or gameplay server. The current source version is in [package.json](package.json); this is not a claim of a published release.
+
+## Play Growbunga
+
+Already have an official `Growbunga.html`? Open it in a desktop browser with WebGL 2, select a fighter, choose **Survival** and play.
+
+Need a copy? Check [official releases](https://github.com/vixttha/Growbunga/releases), or [build the game from source](docs/player-guide.md#build-your-own-local-copy). A source ZIP is not a playable game.
+
+![Actual Growbunga arena: Frank the Tank at 1.80 m, health and height HUD above, opponents ahead, attack keys below.](docs/assets/gameplay-v0.1.4.webp)
+
+*Actual v0.1.4 gameplay, captured from the matching standalone build; not a concept model.*
+
+**Move → aim → KO → grow → repeat.**
+
+Meet **Frank the Tank**, **Bun Diesel** and **Fizz Kid**, the built-in procedural fighters. High-detail production models and animation packs are separate work.
+
+## Game modes
+
+| Mode | Your mission |
 | --- | --- |
-| `WASD` | Move |
-| Left / right click (or `J` / `K`) | Left / right punch |
-| `Q` / `E` | Left / right kick |
-| `Space` | Headbutt |
-| Wheel / `+` / `−` | Zoom camera in or out |
-| `R` / `0` | Reset camera to auto-fit |
-| `V` | Toggle tactical overview |
-| `P` or `Esc` | Pause or resume |
-| `F` | Toggle fullscreen |
+| Survival | Outlast the crowd and beat your tallest run. |
+| Boss Fight | Clear three waves, then beat the giant. |
+| Height Race | Grow past 6 m as quickly as possible. |
 
-**Survival** records your tallest run locally. Enemies can knock each other out and grow. **Boss Fight** ends with a giant after three waves. **Height Race** stops the clock when your standing progression height exceeds 6 m. At four KOs with one foot, that kick becomes a stomp.
+Land four KOs with one foot to unlock its stomp. Grow your individual arms, legs and neck; your fighting style changes as you grow.
 
-**+ GLB** loads a local, self-contained GLB 2.0 character with movable joints (weighted skinned rigs or rigid hierarchical rigs). Uncompressed, upright models with separate arms, legs and neck work best. v0.1.3 accepts a bounded single-scene GLB profile with embedded BIN PNG/JPEG textures (no data or external URIs, compression, morph targets or animation clips). See [secure import limits](docs/secure-asset-import.md). Imports last for the current browser session. The announcer uses only local offline browser voices when available and stays silent otherwise. Reduced-motion settings (`prefers-reduced-motion`) soften knockout movement, particle bursts, camera shake and flashes.
+## Controls
 
-## Height vs. Limb Geometry
+| Press | Action |
+| --- | --- |
+| WASD | Move |
+| Mouse / trackpad | Aim |
+| Left / right click or J / K | Punch |
+| Q / E | Kick |
+| Space | Headbutt |
+| Wheel or + / − | Zoom |
+| R or 0 | Reset camera |
+| V | Tactical overview |
+| P or Esc | Pause / resume |
+| F | Fullscreen |
 
-Every KO adds **+21 cm** to your canonical progression height (`Height Race` and HUD meter). Physical limb geometry stays **strictly independent**: arm-only KOs grow only that arm without secretly stretching legs, torso, or neck. Camera framing always fits actual posed mesh bounds.
+**Getting huge?** Press V to see the arena, or zoom out. R restores automatic framing.
 
-## Build & Verify
+[Full player guide](docs/player-guide.md) includes setup, offline behavior, accessibility preferences, and troubleshooting.
 
-Use Node.js 22.6+ or 24 LTS and npm on Windows, Linux, or macOS:
+## Make your own fighter
 
-```bash
-npm ci
-npm test
-npm run build
-npm run verify
-npm run test:browser
-npm run test:security
-```
+1. Choose **+ GLB** from the fighter menu.
+2. Select a local compatible model you have permission to use.
+3. Map its five movable joints, preview it and select **Use fighter**.
 
-Open `dist/Growbunga.html` directly. The build embeds the code, styles and Three.js notice in the single HTML file.
+Version 0.1.4 supports up to four custom fighters per browser session, including replacement and removal. Your original file stays on your computer. Embedded animation clips are not yet supported.
 
-## Engineering pipeline
+[Custom fighter guide](docs/player-guide.md#custom-glb-fighters) · [Exact import rules](docs/secure-asset-import.md) · [Asset management](docs/asset-management.md)
 
-The sequential remediation, six-runner byte-reproducibility gate, regression requirements and release controls are documented in [docs/engineering-pipeline.md](docs/engineering-pipeline.md). The default branch is not changed by development work; merges and releases require owner approval.
+## Development
 
-## License & Distribution Notice
+Want to build, test, or improve Growbunga?
 
-Growbunga's original project files are offered under [PolyForm Strict 1.0.0](LICENSE) (personal and noncommercial use; no third-party redistribution or derivative works without separate permission from the owner). `package.json` remains `private: true` because this project is not published to npm. The project owner may distribute official `dist/Growbunga.html` builds directly for personal offline play. Three.js retains its [MIT license](https://github.com/mrdoob/three.js/blob/r183/LICENSE) (embedded inside `dist/Growbunga.html`), and third-party dependencies retain their own terms.
+- [Developer guide and verification](docs/developer-guide.md): architecture, commands, CI and exact evidence.
+- [BNAI project tools](docs/developer-guide.md#project-tools): Provenistem, A.R.C.H., Code Stack, Veraphify, Lydite, BART and README HQ, with actual installation status.
+- [Engineering roadmap](docs/developer-guide.md#roadmap-and-limitations): shipped behavior versus future work.
+- [Report a problem](https://github.com/vixttha/Growbunga/issues) or [get help](docs/player-guide.md#troubleshooting).
+
+The v0.1.4 engineering baseline passed [nine CI checks](https://github.com/vixttha/Growbunga/actions/runs/52019380729/attempts/2). Follow [current checks](https://github.com/vixttha/Growbunga/actions) for newer revisions. Automated verification does not certify every browser, GPU or model.
+
+## License
+
+[PolyForm Strict 1.0.0](LICENSE) applies to original project files; it is source-available with noncommercial-use restrictions, not unrestricted reuse. Third-party assets and dependencies retain their own terms. [Details](docs/developer-guide.md#license-and-distribution).

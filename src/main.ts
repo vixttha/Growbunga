@@ -1,7 +1,9 @@
-import { Arena, Fighter, Impact, modes, moves, roster, roof } from './game/arena.ts'
+import { Arena, Fighter, Impact, modes, moves, roof } from './game/arena.ts'
 import { View } from './scene/view.ts'
 import { Sound } from './audio/sound.ts'
-import { importFighter, assignJoints } from './characters/import.ts'
+import { assignJoints } from './characters/import.ts'
+
+import { AssetManager, type Draft } from './characters/assets.ts'
 
 declare global {
   interface Window {
@@ -12,7 +14,13 @@ declare global {
 const el = (id: string) => document.getElementById(id)!
 const view = new View()
 const sound = new Sound()
-const names: string[] = [...roster]
+const assets = new AssetManager()
+const PREVIEW_MODEL = -1
+let draft: Draft | undefined
+let draftMapping: number[] | undefined
+let draftName = ''
+let replaceModel: number | undefined
+view.custom = (id) => id === PREVIEW_MODEL && draft && draftMapping ? draft.create(draftMapping) : assets.create(id)
 let model = 0
 let game: Arena | undefined
 let state: 'menu' | 'game' | 'pause' | 'end' | 'setup' = 'menu'
@@ -25,9 +33,6 @@ let captionTime = 0
 let record = 0
 let sessionOnly = false
 let importToken = 0
-let activeImport: Awaited<ReturnType<typeof importFighter>> | undefined
-let savedImport: Awaited<ReturnType<typeof importFighter>> | undefined
-let savedCostume: View['custom']
 const keys = new Set<string>()
 const held = new Set<number>()
 const bindings: Record<string, number> = { KeyJ: 0, KeyK: 1, KeyQ: 2, KeyE: 3, Space: 4 }
@@ -75,7 +80,7 @@ function change(next: typeof state) {
     view.clear()
     view.resetCamera()
     syncCameraUI()
-    el('name').textContent = names[model]
+    syncRoster()
   }
 }
 function impact(e: Impact) {
@@ -102,6 +107,7 @@ function impact(e: Impact) {
   }
 }
 function start(mode: (typeof modes)[number]) {
+  importToken++
   sound.start()
   view.clear()
   view.resetCamera()
@@ -128,7 +134,7 @@ function hud(g: Arena) {
   el('health').textContent = p.hp + ' HP'
   el('health').style.background = 'linear-gradient(90deg,#ff336c ' + p.hp + '%,#4f365d ' + p.hp + '%)'
   el('meter').textContent = meters(p.size)
-  el('score').textContent = p.kills + ' KOs  ·  ' + names[p.model].toUpperCase()
+  el('score').textContent = p.kills + ' KOs  ·  ' + assets.name(p.model).toUpperCase()
   const goal =
     g.mode === 'Height Race'
       ? clock(g.time) + '  /  BEAT ' + meters(roof)
@@ -212,54 +218,84 @@ el('camOverview').onclick = (e) => {
   view.toggleOverview()
   syncCameraUI()
 }
-function choose(n: number) {
-  model = (model + n + names.length) % names.length
-  el('name').textContent = names[model]
+function syncRoster() {
+  el('name').textContent = assets.name(model)
+  el('assetActions').hidden = !assets.get(model)
 }
-el('prev').onclick = () => choose(-1)
-el('next').onclick = () => choose(1)
-el('import').onclick = () => el('file').click()
+async function choose(n: number) {
+  const ids = assets.models()
+  const target = ids[(ids.indexOf(model) + n + ids.length) % ids.length]
+  const token = ++importToken
+  try {
+    await assets.select(target, () => token === importToken && state === 'menu')
+    if (token !== importToken || state !== 'menu') return
+    view.clear()
+    model = target
+    el('msg').textContent = ''
+    syncRoster()
+  } catch (error) { if (token === importToken) showImportError(error) }
+}
+el('prev').onclick = () => void choose(-1)
+el('next').onclick = () => void choose(1)
+el('import').onclick = () => { replaceModel = undefined; el('file').click() }
+el('replace').onclick = () => { replaceModel = model; el('file').click() }
+el('remove').onclick = () => {
+  if (!assets.get(model)) return
+  importToken++
+  view.clear()
+  assets.remove(model)
+  model = assets.selectedModel
+  syncRoster()
+  el('msg').textContent = 'Imported fighter removed.'
+}
 const input = el('file') as HTMLInputElement
 const use = el('use') as HTMLButtonElement
-el('cancel').onclick = () => {
-  importToken++
-  if (activeImport && activeImport !== savedImport) activeImport.dispose()
-  activeImport = savedImport
-  view.custom = savedCostume
+input.addEventListener('cancel', () => { replaceModel = undefined })
+function closeDraft() {
+  view.clear()
+  draft?.release()
+  draft = undefined
+  draftMapping = undefined
+  draftName = ''
   preview = undefined
   demonstration = undefined
-  view.clear()
+}
+function showImportError(error: unknown) {
+  el('msg').textContent = error instanceof Error && error.message.length < 120
+    ? error.message : 'Could not load this model. Choose a self-contained GLB.'
+}
+el('cancel').onclick = () => {
+  importToken++
+  closeDraft()
   change('menu')
 }
 input.onchange = async () => {
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
+  const replacing = replaceModel
+  replaceModel = undefined
+  if (!file || state !== 'menu') return
   const token = ++importToken
   el('msg').textContent = 'Loading fighter…'
   try {
-    const imported = await importFighter(file)
-    // GB-15: ignore stale async import if cancelled, navigated, or superseded.
-    if (token !== importToken || state !== 'menu') {
-      imported.dispose()
-      return
-    }
-    savedCostume = view.custom
-    savedImport = activeImport
-    activeImport = imported
+    const imported = await assets.prepare(file, () => token === importToken && state === 'menu')
+    if (token !== importToken || state !== 'menu') { imported.release(); return }
+    draft = imported
+    draftName = file.name.replace(/\.glb$/i, '').slice(0, 128) || 'Imported fighter'
     el('msg').textContent = ''
     change('setup')
-    assignJoints(imported.names, (map) => {
+    assignJoints([...imported.names], (map) => {
       const issue = imported.validate(map)
       use.disabled = !!issue
       el('issue').textContent = issue ?? 'Try each move to preview its growth.'
       el('preview').replaceChildren()
       preview = undefined
       demonstration = undefined
+      draftMapping = undefined
       view.clear()
       if (issue) return
-      view.custom = () => imported.create(map)
-      demonstration = new Arena('Survival', 3)
+      draftMapping = [...map]
+      demonstration = new Arena('Survival', PREVIEW_MODEL)
       preview = demonstration.player
       preview.z = 0
       preview.facing = 0
@@ -279,20 +315,20 @@ input.onchange = async () => {
       })
     })
     use.onclick = () => {
-      if (savedImport && savedImport !== activeImport) savedImport.dispose()
-      savedImport = activeImport
-      savedCostume = view.custom
-      names[3] = file.name.replace(/\.glb$/i, '')
-      model = 3
-      change('menu')
+      if (!draftMapping || draft !== imported) return
+      try {
+        const selected = assets.commit(imported, draftMapping, draftName, replacing)
+        model = selected.model
+        closeDraft()
+        change('menu')
+      } catch (error) {
+        el('issue').textContent = error instanceof Error ? error.message : 'Character registration failed.'
+      }
     }
   } catch (error) {
     if (token !== importToken) return
-    if (state === 'setup') el('cancel').click()
-    el('msg').textContent =
-      error instanceof Error && error.message.length < 120
-        ? error.message
-        : 'Could not load this model. Choose a self-contained GLB.'
+    if (draft) el('cancel').click()
+    showImportError(error)
   }
 }
 window.addEventListener('blur', pause)
@@ -420,7 +456,7 @@ function draw(dt: number) {
 function info(f: Fighter) {
   return {
     id: f.id,
-    model: names[f.model],
+    model: f.model === PREVIEW_MODEL ? draftName : assets.name(f.model),
     x: f.x,
     z: f.z,
     groundNdc: view.projectPoint(f.x, 0, f.z),
@@ -438,7 +474,7 @@ function info(f: Fighter) {
 window.render_game_to_text = () =>
   JSON.stringify({
     state,
-    model: names[model],
+    model: assets.name(model),
     mode: game?.mode,
     clock: game?.time,
     wave: game?.wave,
@@ -454,6 +490,7 @@ window.render_game_to_text = () =>
     effects: view.effects.length,
     motion: { reduced: isReducedMotion(), slowMotion: slow, shake: view.shake },
     record,
+    assets: assets.snapshot(),
     preview: preview ? info(preview) : undefined,
   })
 let last = performance.now()

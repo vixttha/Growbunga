@@ -507,15 +507,23 @@ function touchBind(node: HTMLElement, role: 'move'|'aim'|number) {
     }
   })
   node.addEventListener('pointermove',e=>{if(touch.role(e.pointerId)!==undefined){e.preventDefault();adjust(e)}})
-  const end=(e:PointerEvent)=>{
-    if(touch.role(e.pointerId)!==role)return
-    touch.release(e.pointerId)
-    attackInputs.release('touch:'+e.pointerId)
-    if(role==='move')el('moveKnob').style.transform='translate(-50%, -50%)'
-    if(typeof role==='number'&&!touch.attacks.has(role))node.removeAttribute('aria-pressed')
-  }
-  for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)node.addEventListener(event,end)
+
 }
+// Pointer capture can be denied or lost, so terminate ownership globally even
+// when the browser delivers up/cancel to a different element. Idempotent for
+// lostpointercapture following up/cancel.
+function finishTouch(e:PointerEvent) {
+  const role=touch.role(e.pointerId)
+  if(role===undefined || e.pointerType==='mouse')return
+  touch.release(e.pointerId)
+  attackInputs.release('touch:'+e.pointerId)
+  if(role==='move')el('moveKnob').style.transform='translate(-50%, -50%)'
+  if(typeof role==='number'&&!touch.attacks.has(role)){
+    const button=el('touchAttacks').querySelector<HTMLButtonElement>('button[data-part="'+role+'"]')
+    button?.removeAttribute('aria-pressed')
+  }
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)window.addEventListener(event,finishTouch,true)
 touchBind(el('movePad'),'move')
 touchBind(canvas,'aim')
 el('touchAttacks').querySelectorAll<HTMLButtonElement>('button').forEach(b=>touchBind(b,Number(b.dataset.part)))

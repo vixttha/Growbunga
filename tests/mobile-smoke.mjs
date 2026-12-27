@@ -52,10 +52,22 @@ try {
     const cdp=await context.newCDPSession(page)
     const move=await page.locator('#movePad').boundingBox(), attack=await page.locator('[data-part="0"]').boundingBox()
     const points=[{x:move.x+move.width*.83,y:move.y+move.height*.5,id:1},{x:attack.x+attack.width*.5,y:attack.y+attack.height*.5,id:2}]
+    await page.evaluate(()=>{
+      window.__touchDelivery={down:[],cancel:[]}
+      const witness=(kind,event)=>{
+        if(event.pointerType==='touch')window.__touchDelivery[kind].push(event.pointerId)
+      }
+      window.addEventListener('pointerdown',e=>witness('down',e),true)
+      window.addEventListener('pointercancel',e=>witness('cancel',e),true)
+    })
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points})
+    await page.waitForFunction(()=>new Set(window.__touchDelivery.down).size===2)
     await page.evaluate(()=>window.advanceTime(100))
     s=await read();assert.ok(s.player.x>startPos,'joystick must move');assert.ok(s.player.attacks.includes(0),'simultaneous touch attack')
     await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]})
+    // CDP command completion is not a DOM delivery guarantee. Observe both
+    // actual cancel events before asserting that the game released ownership.
+    await page.waitForFunction(()=>window.__touchDelivery.down.every(id=>window.__touchDelivery.cancel.includes(id)))
    }else{
     await page.evaluate(()=>{
       const move=document.querySelector('#movePad'), attack=document.querySelector('[data-part="0"]'), r=move.getBoundingClientRect()
@@ -66,6 +78,20 @@ try {
     s=await read();assert.ok(s.player.x>startPos);assert.ok(s.player.attacks.includes(0))
     await page.evaluate(()=>{for(const [i,selector] of [[1,'#movePad'],[2,'[data-part="0"]']])document.querySelector(selector).dispatchEvent(new PointerEvent('pointercancel',{pointerId:i,pointerType:'touch',bubbles:true}))})
    }
+   assert.deepEqual((await read()).touch.vector,[0,0]);assert.deepEqual((await read()).touch.attacks,[])
+   // A cancelled pointer may be delivered to a different target when pointer capture
+   // was denied or lost. Ownership must still terminate globally.
+   await page.evaluate(()=>{
+    const pad=document.querySelector('#movePad'),r=pad.getBoundingClientRect()
+    pad.dispatchEvent(new PointerEvent('pointerdown',{pointerId:71,pointerType:'touch',clientX:r.left+r.width*.8,clientY:r.top+r.height*.5,bubbles:true}))
+    document.querySelector('[data-part="0"]').dispatchEvent(new PointerEvent('pointerdown',{pointerId:72,pointerType:'touch',bubbles:true}))
+   })
+   assert.ok((await read()).touch.vector[0]>0)
+   assert.deepEqual((await read()).touch.attacks,[0])
+   await page.evaluate(()=>{
+    window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:71,pointerType:'touch',bubbles:true}))
+    document.querySelector('canvas').dispatchEvent(new PointerEvent('pointerup',{pointerId:72,pointerType:'touch',bubbles:true}))
+   })
    assert.deepEqual((await read()).touch.vector,[0,0]);assert.deepEqual((await read()).touch.attacks,[])
    await page.evaluate(()=>window.advanceTime(600))
    // Test five attack slots individually with real touch, including cooldown on the held one.

@@ -1,6 +1,6 @@
 {
   "name": "growbunga",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "license": "PolyForm-Strict-1.0.0",
   "type": "module",
@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --experimental-transform-types --test tests/*.test.mjs",
     "test:browser": "node tests/browser-smoke.mjs",
+    "test:mobile": "node tests/mobile-smoke.mjs",
+    "benchmark": "node tests/performance-benchmark.mjs",
     "test:security": "node tests/security-static.mjs",
     "verify": "node --experimental-transform-types tests/verify.mjs"
   },

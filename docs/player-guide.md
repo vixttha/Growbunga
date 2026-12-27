@@ -6,7 +6,7 @@
 
 ### Already have the game?
 
-Open an owner-distributed `Growbunga.html` file in a desktop browser with WebGL 2 support. Select a fighter, choose **Survival**, and start playing. The arena and the height/health HUD should appear.
+Open an owner-distributed `Growbunga.html` file in a compatible browser with WebGL 2 support. Select a fighter, choose **Survival**, and start playing. The arena and the height/health HUD should appear.
 
 The built-in fighters are **Frank the Tank**, **Bun Diesel**, and **Fizz Kid**. These are procedural in-game models; separately developed high-detail character assets are not included merely because they share a name.
 
@@ -23,10 +23,10 @@ git clone https://github.com/vixttha/Growbunga.git
 cd Growbunga
 ~~~
 
-If you are intentionally trying the v0.1.4 review candidate before it is merged, run:
+If you are intentionally trying the v0.1.5 review candidate before it is merged, run:
 
 ~~~sh
-git switch pipeline/v0.1.4-asset-management
+git switch pipeline/v0.1.5-performance
 ~~~
 
 Then build from the project directory:
@@ -86,7 +86,7 @@ At four KOs with the same foot, its kick becomes a circular stomp. The camera fo
 
 Tap attacks or hold to repeat. P or Esc also cancels fighter setup. Use the on-screen camera and pause controls if you prefer; operating-system and browser shortcuts take priority.
 
-The game uses cartoon knockouts rather than realistic injury. Controls use fixed bindings; there is no documented remapping menu. Mouse or trackpad aiming is still required. The browser's reduced-motion preference softens knockout motion, particle bursts, camera shake and flashes. Optional narration uses locally available voices only; silence is the expected fallback. These measures are not a formal accessibility certification.
+The game uses cartoon knockouts rather than realistic injury. Controls use fixed bindings; there is no documented remapping menu. On touch devices, the movement joystick, arena drag aiming and five attack buttons share the same combat rules. Dedicated camera buttons zoom, reset and enable overview; pause/retry/menu remain available. Portrait and landscape both reflow. Choose Auto/Low/Medium/High and 30/60/display refresh in menu or pause. Preferences are session-only. Actual mobile hardware performance remains subject to device verification. The browser's reduced-motion preference softens knockout motion, particle bursts, camera shake and flashes. Optional narration uses locally available voices only; silence is the expected fallback. These measures are not a formal accessibility certification.
 
 ## Custom GLB fighters
 

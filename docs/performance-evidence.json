@@ -1,0 +1,255 @@
+{
+  "baselineHead": "402c6e218e1aed6b707ae323bdf449ea068034c5",
+  "baselineBuild": "d35d89dafa9d26dca046d74865ba98eeba6fb76a36878bdd7e34a04e5cc8ad2c",
+  "baseline": {
+    "backend": "SwiftShader software renderer; not physical GPU evidence",
+    "os": "linux",
+    "node": "v24.24.0",
+    "browser": "158.0.8127.0",
+    "viewport": [
+      960,
+      540
+    ],
+    "samples": [
+      {
+        "rep": 0,
+        "scenario": "menu",
+        "frames": 17,
+        "medianMs": 133.30000000000018,
+        "p95Ms": 416.7000000000003,
+        "p99Ms": 416.7000000000003
+      },
+      {
+        "rep": 0,
+        "scenario": "survival",
+        "frames": 12,
+        "medianMs": 316.6999999999998,
+        "p95Ms": 466.60000000000036,
+        "p99Ms": 466.60000000000036
+      },
+      {
+        "rep": 1,
+        "scenario": "menu",
+        "frames": 23,
+        "medianMs": 116.69999999999982,
+        "p95Ms": 316.60000000000036,
+        "p99Ms": 333.4000000000001
+      },
+      {
+        "rep": 1,
+        "scenario": "survival",
+        "frames": 18,
+        "medianMs": 166.59999999999854,
+        "p95Ms": 416.6999999999998,
+        "p99Ms": 416.6999999999998
+      },
+      {
+        "rep": 2,
+        "scenario": "menu",
+        "frames": 23,
+        "medianMs": 133.30000000000018,
+        "p95Ms": 250,
+        "p99Ms": 300
+      },
+      {
+        "rep": 2,
+        "scenario": "survival",
+        "frames": 10,
+        "medianMs": 266.6999999999998,
+        "p95Ms": 810.4999999999764,
+        "p99Ms": 810.4999999999764
+      }
+    ]
+  },
+  "candidate": {
+    "backend": "SwiftShader software renderer; not physical GPU evidence",
+    "os": "linux",
+    "node": "v24.24.0",
+    "browser": "158.0.8127.0",
+    "viewport": [
+      960,
+      540
+    ],
+    "samples": [
+      {
+        "rep": 0,
+        "scenario": "menu",
+        "frames": 14,
+        "medianMs": 200.00000000000023,
+        "p95Ms": 433.4000000000001,
+        "p99Ms": 433.4000000000001,
+        "stats": {
+          "calls": 294,
+          "triangles": 79950,
+          "geometries": 15,
+          "textures": 9,
+          "particles": 0,
+          "particleObjects": 0,
+          "actors": 3,
+          "width": 960,
+          "height": 540,
+          "quality": "high",
+          "pixelRatio": 1,
+          "mode": "high",
+          "rate": 60,
+          "target": 60,
+          "contextLost": false
+        }
+      },
+      {
+        "rep": 0,
+        "scenario": "survival",
+        "frames": 22,
+        "medianMs": 133.40000000000055,
+        "p95Ms": 299.89999999999964,
+        "p99Ms": 349.89999999999964,
+        "stats": {
+          "calls": 551,
+          "triangles": 152764,
+          "geometries": 25,
+          "textures": 11,
+          "particles": 0,
+          "particleObjects": 9,
+          "actors": 6,
+          "width": 960,
+          "height": 540,
+          "quality": "high",
+          "pixelRatio": 1,
+          "mode": "high",
+          "rate": 60,
+          "target": 60,
+          "contextLost": false
+        }
+      },
+      {
+        "rep": 1,
+        "scenario": "menu",
+        "frames": 20,
+        "medianMs": 166.5999999999999,
+        "p95Ms": 250,
+        "p99Ms": 250,
+        "stats": {
+          "calls": 294,
+          "triangles": 79950,
+          "geometries": 15,
+          "textures": 9,
+          "particles": 0,
+          "particleObjects": 0,
+          "actors": 3,
+          "width": 960,
+          "height": 540,
+          "quality": "high",
+          "pixelRatio": 1,
+          "mode": "high",
+          "rate": 60,
+          "target": 60,
+          "contextLost": false
+        }
+      },
+      {
+        "rep": 1,
+        "scenario": "survival",
+        "frames": 20,
+        "medianMs": 133.19999999999982,
+        "p95Ms": 466.6999999999998,
+        "p99Ms": 466.6999999999998,
+        "stats": {
+          "calls": 550,
+          "triangles": 152464,
+          "geometries": 25,
+          "textures": 11,
+          "particles": 0,
+          "particleObjects": 9,
+          "actors": 6,
+          "width": 960,
+          "height": 540,
+          "quality": "high",
+          "pixelRatio": 1,
+          "mode": "high",
+          "rate": 60,
+          "target": 60,
+          "contextLost": false
+        }
+      },
+      {
+        "rep": 2,
+        "scenario": "menu",
+        "frames": 28,
+        "medianMs": 100,
+        "p95Ms": 216.70000000000073,
+        "p99Ms": 266.8000000000002,
+        "stats": {
+          "calls": 294,
+          "triangles": 79950,
+          "geometries": 15,
+          "textures": 9,
+          "particles": 0,
+          "particleObjects": 0,
+          "actors": 3,
+          "width": 960,
+          "height": 540,
+          "quality": "high",
+          "pixelRatio": 1,
+          "mode": "high",
+          "rate": 60,
+          "target": 60,
+          "contextLost": false
+        }
+      },
+      {
+        "rep": 2,
+        "scenario": "survival",
+        "frames": 24,
+        "medianMs": 100,
+        "p95Ms": 300,
+        "p99Ms": 333.40000000000055,
+        "stats": {
+          "calls": 561,
+          "triangles": 155128,
+          "geometries": 26,
+          "textures": 11,
+          "particles": 0,
+          "particleObjects": 9,
+          "actors": 6,
+          "width": 960,
+          "height": 540,
+          "quality": "high",
+          "pixelRatio": 1,
+          "mode": "high",
+          "rate": 60,
+          "target": 60,
+          "contextLost": false
+        }
+      }
+    ]
+  },
+  "drawCalls": {
+    "menu": [
+      379,
+      294
+    ],
+    "survival": [
+      486,
+      379
+    ]
+  },
+  "exactByteCompare32MiB_ms": {
+    "old": [
+      50.750673,
+      50.861209,
+      56.013878,
+      48.155094,
+      42.592089,
+      39.971965
+    ],
+    "new": [
+      11.137257,
+      13.478934,
+      11.672251,
+      10.929055,
+      8.244522,
+      8.501799
+    ]
+  },
+  "caveat": "Local exploratory software rendering. No physical GPU/audio device or mobile hardware certification. Candidate runtime code unchanged after benchmark; final package metadata/docs/tests differ."
+}

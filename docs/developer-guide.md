@@ -117,3 +117,8 @@ The [Unified Master 2.0 technique review](readme-technique-review.md) documents 
 Growbunga's original project files are offered under [PolyForm Strict 1.0.0](../LICENSE), a source-available license with noncommercial-use restrictions and no copyright grant for redistribution or derivative works. Obtain separate owner permission for uses outside the license. The actual license text controls.
 
 The project owner may distribute official standalone builds directly for personal offline play. This package is marked `private: true` and is not intended for npm publication. Three.js retains its [MIT license](https://github.com/mrdoob/three.js/blob/r183/LICENSE), embedded in the standalone HTML. Third-party dependencies and imported assets retain their own applicable terms.
+
+
+## v0.1.5 performance and mobile verification
+
+See [performance implementation and evidence](performance.md). Use `npm run test:mobile` for Chromium touch/viewport tests; select WebKit via GROWBUNGA_BROWSER=webkit with an installed Playwright WebKit browser. `npm run benchmark` reports software-rendered frame times (not GPU certification); `node tests/draw-call-receipt.mjs <baseline.html> <candidate.html>` compares actual GL draw invocations under matching fixed views. Existing verification, deterministic CI matrix, and security gates remain mandatory. Physical hardware benchmarks and device-specific WebGL support are not proven by emulation. v0.1.6 combat and v0.1.7 animation are deliberately separate.

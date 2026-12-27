@@ -516,3 +516,72 @@ select {
     margin: 0;
   }
 }
+
+/* v0.1.5: session-only quality. Keep UI at CSS resolution. */
+#graphics {
+  position: absolute; right: max(12px,env(safe-area-inset-right)); top: max(64px,calc(env(safe-area-inset-top) + 52px));
+  background: #19132cf2; color: #fff7dd; padding: 8px; border: 2px solid #9781c8;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: min(290px,calc(100vw - 24px)); z-index: 4;
+}
+#graphics label {font-size: 12px; white-space: nowrap}
+#graphics select {width:auto; max-width: 96px; color:#170f29;background:#fff7dd}
+#graphicsStatus {font-size: 11px; width:100%}
+#graphicsError {position:fixed; inset:0; z-index:20; background:#201638; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px;text-align:center}
+#graphicsError p{max-width:32em}
+#touchControls {
+  position:absolute; bottom:0; left:0; right:0; height:calc(116px + env(safe-area-inset-bottom,0px));
+  padding:6px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left));
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:#181129f5; border-top:2px solid #9781c8; touch-action:none; z-index:3
+}
+#movePad {position:relative; width:96px;height:96px; flex:none;border-radius:50%; background:#3b2857;border:3px solid #ae96d4; touch-action:none;text-align:center}
+#movePad span {position:absolute;bottom:2px;left:0;right:0;font-size:10px;pointer-events:none}
+#moveKnob {position:absolute;left:50%;top:50%;height:42px;width:42px;transform:translate(-50%,-50%);border-radius:50%;background:#60f9db;border:3px solid #170f29;pointer-events:none}
+#touchHint {font-size:12px;max-width:98px;text-align:center;color:#fff7dd}
+#touchAttacks {display:grid; grid-template-columns:repeat(3,minmax(44px,72px));gap:4px; flex:none;touch-action:none}
+#touchAttacks button {min-height:44px; min-width:44px; font-size:12px;padding:4px;touch-action:none}
+#touchAttacks button[aria-pressed="true"]{background:#63ffe2;transform:none}
+.touch-play canvas {touch-action:none}
+.touch-play #tools {top:max(4px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right));gap:4px}
+.touch-play #tools button,.touch-play #cameraTools button {min-height:44px;min-width:44px;font-size:11px;padding:5px}
+.touch-play .stats {top:max(4px,env(safe-area-inset-top));left:max(4px,env(safe-area-inset-left));width:clamp(115px,25vw,170px);min-width:0;padding:4px}
+.touch-play #meter{font-size:22px}
+.touch-play #score {font-size:10px}
+.touch-play #goal{top:max(4px,env(safe-area-inset-top));font-size:12px;padding:4px;max-width:35vw}
+.touch-play #moves{bottom:5px;gap:2px;width:min(96vw,360px)}
+.touch-play #moves > div{width:20%;padding:4px 0}
+.touch-play #moves small{font-size:9px}.touch-play #moves b{font-size:12px}
+.touch-play #cameraTools{top:max(54px,calc(env(safe-area-inset-top) + 50px));right:max(4px,env(safe-area-inset-right));bottom:auto;transform:none}
+.touch-play #caption{font-size:24px;top:38%}
+@media (pointer:coarse) {
+  .picker button,#modeList button,#assetActions button,#tools button,#graphics select,section button {min-height:44px}
+  #menu {overflow:auto; justify-content:safe center; padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  #setup {width:min(95vw,420px);max-height:90dvh}
+  #cover section {max-height:90dvh;overflow:auto}
+  #graphics {top:auto;bottom:max(6px,env(safe-area-inset-bottom));right:6px;max-width:calc(100vw - 12px)}
+  #menu {padding-bottom:104px}
+  .controls{font-size:12px}
+}
+@media (max-aspect-ratio:9/10) {
+  #touchControls {height:calc(142px + env(safe-area-inset-bottom,0px))}
+  #touchHint {font-size:10px;max-width:64px}
+  #movePad{width:88px;height:88px}
+  #touchAttacks{grid-template-columns:repeat(3,minmax(44px,56px))}
+  .touch-play #goal {top:70px;max-width:95vw;left:50%}
+  .touch-play #cameraTools{top:100px}
+  .touch-play #moves{bottom:4px}
+  #menu .logo {position:static; font-size:min(10vw,54px)}
+}
+@media (max-width:350px) {
+  #touchHint{display:none}
+  #movePad{width:80px;height:80px}
+}
+
+.touch-hints{display:none}
+.touch-capable .desktop-hints{display:none}
+.touch-capable .touch-hints{display:flex;line-height:1.5;max-width:90vw}
+@media (pointer:coarse) and (max-height:540px) and (min-aspect-ratio:9/10){
+  #menu{padding-bottom:12px;justify-content:flex-start;padding-top:12px}
+  .touch-capable .touch-hints{width:38vw;margin-top:10px}
+  #graphics{right:8px;max-width:44vw}
+}

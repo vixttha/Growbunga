@@ -8,11 +8,11 @@ Fight as ridiculous food mascots in a single-player 3D arena. Land a knockout, g
 
 [Controls](#controls) · [Game modes](#game-modes) · [Make a fighter](#make-your-own-fighter) · [Development](#development)
 
-> Desktop game for Windows, Linux and macOS. Play offline from one HTML file: no account or gameplay server. The current source version is in [package.json](package.json); this is not a claim of a published release.
+> Browser game for Windows, Linux and macOS, with touch layouts targeting phones and tablets. Play offline from one HTML file: no account or gameplay server. The current source version is in [package.json](package.json); this is not a claim of a published release.
 
 ## Play Growbunga
 
-Already have an official `Growbunga.html`? Open it in a desktop browser with WebGL 2, select a fighter, choose **Survival** and play.
+Already have an official `Growbunga.html`? Open it in a compatible browser with WebGL 2, select a fighter, choose **Survival** and play.
 
 Need a copy? Check [official releases](https://github.com/vixttha/Growbunga/releases), or [build the game from source](docs/player-guide.md#build-your-own-local-copy). A source ZIP is not a playable game.
 
@@ -49,6 +49,8 @@ Land four KOs with one foot to unlock its stomp. Grow your individual arms, legs
 | P or Esc | Pause / resume |
 | F | Fullscreen |
 
+On touch devices, move using the joystick, drag the arena to aim, and tap or hold the five attack buttons. Both orientations are supported by the candidate layout. Quality is automatic by default; choose Low, Medium, High or a frame cap in the menu/pause settings.
+
 **Getting huge?** Press V to see the arena, or zoom out. R restores automatic framing.
 
 [Full player guide](docs/player-guide.md) includes setup, offline behavior, accessibility preferences, and troubleshooting.
@@ -72,7 +74,7 @@ Want to build, test, or improve Growbunga?
 - [Engineering roadmap](docs/developer-guide.md#roadmap-and-limitations): shipped behavior versus future work.
 - [Report a problem](https://github.com/vixttha/Growbunga/issues) or [get help](docs/player-guide.md#troubleshooting).
 
-The v0.1.4 engineering baseline passed [nine CI checks](https://github.com/vixttha/Growbunga/actions/runs/52019380729/attempts/2). Follow [current checks](https://github.com/vixttha/Growbunga/actions) for newer revisions. Automated verification does not certify every browser, GPU or model.
+The v0.1.4 engineering baseline passed [nine main CI checks](https://github.com/vixttha/Growbunga/actions/runs/52078492777). Follow [current checks](https://github.com/vixttha/Growbunga/actions) for newer revisions. The v0.1.5 candidate adds [performance and touch controls](docs/performance.md); automated checks do not certify every physical browser, GPU or model.
 
 ## License
 

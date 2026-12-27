@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Arena, Fighter, Attack, Impact, distance, clamp } from '../game/arena.ts'
 import { createMascot, Costume, visualHeight } from '../characters/mascot.ts'
 import { createCity } from './city.ts'
+import { BoundedPool, cameraBounds, pixelRatio, type Quality } from './performance.ts'
 
 const MAX_EFFECTS = 320
 const MIN_ZOOM = 0.35
@@ -105,8 +106,33 @@ export class View {
   cursor = new T.Vector2(0, -0.4)
   ray = new T.Raycaster()
   plane = new T.Plane(new T.Vector3(0, 1, 0))
-  actors = new Map<Fighter, { costume: Costume; mark: ReturnType<typeof marker> }>()
+  actors = new Map<Fighter, { costume: Costume; mark: ReturnType<typeof marker>; skinned: boolean }>()
   effects: Effect[] = []
+  private effectPool = new BoundedPool<Effect>(MAX_EFFECTS, () => ({
+    mesh: new T.Mesh(shard, particleMat(defaultColors[0])), v: new T.Vector3(), age: 0, life: 0, fizz: false,
+  }))
+  private quality: Quality = 'high'
+  private appliedDpr = 0
+  private liveSet = new Set<Fighter>()
+  private viewportWidth = 1
+  private viewportHeight = 1
+  private viewportInset = 0
+  setQuality(quality: Quality) {
+    if (this.quality === quality) return
+    this.quality = quality
+    this.resize()
+  }
+  setViewportInset(inset: number) { this.viewportInset = Math.max(0, inset); this.resize() }
+  performanceState() {
+    const { render, memory } = this.renderer.info
+    return { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures,
+      particles: this.effectPool.active, particleObjects: this.effectPool.allocated, actors: this.actors.size,
+      width: this.renderer.domElement.width, height: this.renderer.domElement.height, quality: this.quality, pixelRatio: this.appliedDpr }
+  }
+  private releaseEffect(effect: Effect) {
+    this.scene.remove(effect.mesh)
+    this.effectPool.release(effect)
+  }
   custom?: (model: number) => Costume | undefined
   menuFighters: Fighter[] = []
   lastModel = -1
@@ -123,7 +149,6 @@ export class View {
   private boundsCenterScratch = new T.Vector3()
 
   constructor() {
-    this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio))
     document.body.prepend(this.renderer.domElement)
     createCity(this.scene)
     if (this.scene.fog instanceof T.FogExp2) {
@@ -135,7 +160,11 @@ export class View {
   }
   resize() {
     const w = Math.max(1, innerWidth)
-    const h = Math.max(1, innerHeight)
+    const h = Math.max(1, innerHeight - this.viewportInset)
+    this.viewportWidth = w
+    this.viewportHeight = h
+    const dpr = pixelRatio(window.devicePixelRatio, this.quality, w, h)
+    if(this.appliedDpr !== dpr) { this.renderer.setPixelRatio(dpr); this.appliedDpr = dpr }
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
@@ -189,7 +218,9 @@ export class View {
     mark.arrow.geometry.dispose()
   }
   show(fighters: Fighter[], t: number, menu = false) {
-    const liveSet = new Set(fighters)
+    const liveSet = this.liveSet
+    liveSet.clear()
+    for (const f of fighters) liveSet.add(f)
     for (const [f, actor] of this.actors) {
       if (liveSet.has(f)) continue
       this.disposeActor(actor)
@@ -202,7 +233,9 @@ export class View {
         const costume = this.custom?.(f.model) ?? createMascot(f.model, f.player)
         const mark = marker(f)
         this.scene.add(costume.root, mark.group)
-        actor = { costume, mark }
+        let skinned = false
+        costume.root.traverse(o => { if (o instanceof T.SkinnedMesh) skinned = true })
+        actor = { costume, mark, skinned }
         this.actors.set(f, actor)
       }
       const { costume, mark } = actor
@@ -221,11 +254,12 @@ export class View {
       const hpRatio = Math.max(0, f.hp / Math.max(1, f.maxHP))
       mark.hp.scale.x = hpRatio
       mark.hp.position.x = (hpRatio - 1) / 2
-      // GB-13: render indicators for up to two active windup attacks matching exact reach/arc.
-      const pending = isDead ? [] : f.attacks.filter((a) => !a.landed)
+      // GB-13: render every active windup attack matching exact reach/arc.
+      let pendingIndex = 0
       for (let i = 0; i < mark.arcs.length; i++) {
         const arc = mark.arcs[i]
-        const a = pending[i]
+        while (pendingIndex < f.attacks.length && f.attacks[pendingIndex].landed) pendingIndex++
+        const a = isDead ? undefined : f.attacks[pendingIndex++]
         arc.visible = !!a
         if (a) {
           arc.geometry = reach(a)
@@ -267,12 +301,12 @@ export class View {
     const x = aspect < 0.92 ? 0 : preview ? 0.45 : Math.min(0.41, 0.18 + Math.max(0, aspect - 1.3) * 0.4)
     const y = aspect < 0.92 ? 0.35 : 0
     this.camera.setViewOffset(
-      innerWidth,
-      innerHeight,
-      (-innerWidth * x) / 2,
-      (innerHeight * y) / 2,
-      innerWidth,
-      innerHeight,
+      this.viewportWidth,
+      this.viewportHeight,
+      (-this.viewportWidth * x) / 2,
+      (this.viewportHeight * y) / 2,
+      this.viewportWidth,
+      this.viewportHeight,
     )
     this.show(group, time, true)
     this.renderer.render(this.scene, this.camera)
@@ -287,7 +321,7 @@ export class View {
       ? (characterColors[e.target.model] ?? defaultColors)
       : defaultColors
     const normalCount = e.killed ? (e.target.boss ? 48 : 26) : 9
-    const n = reduced ? (e.killed ? (e.target.boss ? 8 : 5) : 2) : normalCount
+    const n = reduced ? (e.killed ? (e.target.boss ? 8 : 5) : 2) : Math.max(2, Math.round(normalCount * (this.quality === 'low' ? .45 : this.quality === 'medium' ? .75 : 1)))
     const motionScale = reduced ? 0.35 : 1
     const isFizz = e.killed && e.target.model === 2
     const originY = Math.min(2.4, Math.max(0.6, e.target.size * 0.45))
@@ -295,9 +329,13 @@ export class View {
       // GB-19: cap active particles so endurance runs stay bounded.
       if (this.effects.length >= MAX_EFFECTS) {
         const old = this.effects.shift()
-        if (old) this.scene.remove(old.mesh)
+        if (old) this.releaseEffect(old)
       }
-      const mesh = new T.Mesh(isFizz ? bubble : shard, particleMat(palette[i % palette.length]))
+      const effect = this.effectPool.take()
+      if (!effect) break
+      const mesh = effect.mesh
+      mesh.geometry = isFizz ? bubble : shard
+      mesh.material = particleMat(palette[i % palette.length])
       mesh.position.set(e.target.x, originY, e.target.z)
       const s = e.killed ? (e.target.boss ? 0.22 : 0.13) : 0.11
       mesh.scale.set(s, s * 1.1, s * (isFizz ? 1 : 1.7))
@@ -305,16 +343,18 @@ export class View {
       const speed = ((e.killed ? 2.6 : 1.8) + Math.random() * (e.target.boss ? 7 : 5)) * motionScale
       const upSpeed =
         (isFizz ? 3.5 + Math.random() * 6 : Math.random() * (e.killed ? 6.5 : 4.5)) * motionScale
-      const v = new T.Vector3(Math.sin(angle) * speed, upSpeed, Math.cos(angle) * speed)
+      effect.v.set(Math.sin(angle) * speed, upSpeed, Math.cos(angle) * speed)
       mesh.rotation.set(0.4, angle, 1)
       const life = (e.killed ? (e.target.boss ? 0.72 : 0.56) : 0.42) * (reduced ? 0.65 : 1)
-      this.effects.push({ mesh, v, age: 0, life, fizz: isFizz })
+      effect.age = 0; effect.life = life; effect.fizz = isFizz
+      this.effects.push(effect)
       this.scene.add(mesh)
     }
   }
   clear() {
-    for (const e of this.effects) this.scene.remove(e.mesh)
-    this.effects = []
+    for (const e of this.effects) this.releaseEffect(e)
+    this.effects.length = 0
+    this.liveSet.clear()
     this.shake = 0
     this.lastModel = -1
     for (const actor of this.actors.values()) this.disposeActor(actor)
@@ -323,10 +363,10 @@ export class View {
   private reducedMotion() {
     return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   }
-  private posedBounds(p: Fighter): T.Box3 | null {
+  private posedBounds(p: Fighter, precise = true): T.Box3 | null {
     const actor = this.actors.get(p)
     if (!actor) return null
-    const box = this.boundsScratch.setFromObject(actor.costume.root, true)
+    const box = cameraBounds(actor.costume.root, this.boundsScratch, precise || actor.skinned)
     return box.isEmpty() ? null : box
   }
   private measureHeight(p: Fighter, bounds = this.posedBounds(p)): number {
@@ -371,7 +411,7 @@ export class View {
       .map((a) => ({ reach: a.scale.x, rotZ: a.rotation.z }))
   }
   private fitCamera(p: Fighter) {
-    const bounds = this.posedBounds(p)
+    const bounds = this.posedBounds(p, false)
     const vH = this.measureHeight(p, bounds)
     const fovRad = T.MathUtils.degToRad(this.camera.fov)
     const tanHalfV = Math.tan(fovRad / 2)
@@ -448,14 +488,16 @@ export class View {
     for (const { mark } of this.actors.values()) {
       if (mark.bar.visible) mark.bar.quaternion.copy(this.camera.quaternion)
     }
+    let kept = 0
     for (const e of this.effects) {
       e.age += dt
       e.v.y += e.fizz ? dt * 1.5 : -dt * 13
       e.mesh.position.addScaledVector(e.v, dt)
       e.mesh.scale.multiplyScalar(Math.max(0.01, 1 - dt * (e.fizz ? 1.4 : 2.3)))
-      if (e.age > e.life) this.scene.remove(e.mesh)
+      if (e.age > e.life) this.releaseEffect(e)
+      else this.effects[kept++] = e
     }
-    this.effects = this.effects.filter((e) => e.age <= e.life)
+    this.effects.length = kept
     this.renderer.render(this.scene, this.camera)
   }
 }

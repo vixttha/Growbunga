@@ -21,10 +21,15 @@ export const ASSET_LIMITS: Readonly<Limits> = Object.freeze({
   characters: 4, sources: 8, sourceBytes: 128 * 1024 * 1024, resourceBytes: 256 * 1024 * 1024,
 })
 const cancelled = () => new Error('Character request superseded.')
-function equalBytes(a: ArrayBuffer, b: ArrayBuffer) {
+export function equalBytes(a: ArrayBuffer, b: ArrayBuffer) {
   if (a.byteLength !== b.byteLength) return false
-  const x = new Uint8Array(a), y = new Uint8Array(b)
-  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false
+  // Exact comparison: compare aligned words, then all remaining bytes.
+  // No lossy fingerprint, security or cache-identity policy change.
+  const words = Math.floor(a.byteLength / 4)
+  const x = new Uint32Array(a,0,words), y = new Uint32Array(b,0,words)
+  for (let i=0;i<words;i++) if (x[i]!==y[i]) return false
+  const tailA = new Uint8Array(a,words*4), tailB = new Uint8Array(b,words*4)
+  for (let i=0;i<tailA.length;i++) if(tailA[i]!==tailB[i])return false
   return true
 }
 

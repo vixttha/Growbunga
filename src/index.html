@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Growbunga</title>
     <style>
       /* STYLES */
@@ -25,12 +25,13 @@
         <button><b>Boss Fight</b><small>Crush the giant</small></button>
         <button><b>Height Race</b><small>Beat the 6 m roof</small></button>
       </div>
-      <div class="controls">
+      <div class="controls desktop-hints">
         <span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Aim</span>
         <span><kbd>L / R click</kbd> or <kbd>J / K</kbd> Punch</span><span><kbd>Q / E</kbd> Kick</span
         ><span><kbd>Space</kbd> Headbutt</span><span><kbd>Wheel / + / −</kbd> Zoom</span>
         <span><kbd>R</kbd> Reset · <kbd>V</kbd> Overview</span>
       </div>
+      <div class="controls touch-hints">Joystick to move · Drag the arena to aim · Tap or hold attacks · Camera + / − to zoom</div>
       <p id="msg" role="status"></p>
     </main>
     <aside id="hud" hidden>
@@ -51,6 +52,23 @@
       <div id="caption"></div>
       <div id="damage"></div>
     </aside>
+    <div id="touchControls" hidden aria-label="Touch game controls">
+      <div id="movePad" role="group" aria-label="Movement joystick"><div id="moveKnob"></div><span>MOVE</span></div>
+      <div id="touchHint">Drag the arena to aim</div>
+      <div id="touchAttacks" aria-label="Five attacks">
+        <button type="button" data-part="0" aria-label="Left punch">L Fist</button>
+        <button type="button" data-part="1" aria-label="Right punch">R Fist</button>
+        <button type="button" data-part="4" aria-label="Headbutt">Head</button>
+        <button type="button" data-part="2" aria-label="Left kick">L Foot</button>
+        <button type="button" data-part="3" aria-label="Right kick">R Foot</button>
+      </div>
+    </div>
+    <div id="graphics" aria-label="Graphics settings">
+      <label>Quality <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+      <label>FPS <select id="fps"><option value="60">60</option><option value="30">30</option><option value="display">Display</option></select></label>
+      <output id="graphicsStatus" aria-live="polite">Auto: High · 60 FPS</output>
+    </div>
+    <div id="graphicsError" hidden role="alert"><p id="graphicsErrorText"></p><button type="button" id="graphicsReload">Restart game</button></div>
     <div id="tools">
       <button id="sound" type="button" aria-label="Toggle sound">Sound on</button
       ><button id="pause" type="button" aria-label="Pause game" hidden>Pause</button>

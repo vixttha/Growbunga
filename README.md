@@ -22,7 +22,7 @@ Veraphify can preserve version-bound evidence archives, verify exact source/arch
 
 - Upstream: https://github.com/vixttha/Veraphify
 - Exact source commit: 2ec33af2ed07168793f8ccd3f341596ae9260d54
-- Exact source tree: 2ec33af2ed07168793f8ccd3f341596ae9260d54
+- Exact source tree: 2fda10ada8061aeb016dbb2e8d4c524383e8072e
 - Imported files: 41
 - Excluded upstream workflows: .github/workflows/engineering-laws.yml and .github/workflows/test-vault.yml
 - Source status: v0.0.9.6 development candidate; not a published stable release.

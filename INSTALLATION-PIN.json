@@ -1,0 +1,32 @@
+{
+  "schema": "bnai.tool-installation/v1",
+  "tool": "Lydite Test Vault",
+  "upstream_repository": "vixttha/Lydite-Test-Vault-Template",
+  "upstream_release": "v0.0.4",
+  "upstream_commit": "87d25d80d3154d295052412b64b29a0f0f152c27",
+  "upstream_tree": "4f697f230b98a3e3c5688dd107b2f53dd5e9a795",
+  "imported_paths": [
+    "starter/test-vault/",
+    "starter/.github/workflows/test-vault.yml"
+  ],
+  "imported_test_vault_files": 15,
+  "source_workflow_blob": "14d021d4ad7ada04d9caf37a05cc53dab466aa8e",
+  "local_changes": [
+    "Replace starter case catalog with Growbunga-specific 23-case, 12-topic catalog",
+    "Add Growbunga browser/game checks and issue #1 baseline evidence",
+    "Preserve source starter's remaining 14 files and workflow unchanged"
+  ],
+  "target_repository": "vixttha/Growbunga",
+  "target_branch": "Lydite-Test-Vault",
+  "historical_game_baseline": {
+    "version": "v0.1.0",
+    "commit": "fd752b603e7b0b341709de622b073e0a6188f474",
+    "result": "14 passes, 3 partial, 15 failures, 0 execution errors"
+  },
+  "current_game_baseline": {
+    "version": "v0.1.4",
+    "commit": "402c6e218e1aed6b707ae323bdf449ea068034c5",
+    "status": "not yet requalified by this Lydite branch"
+  },
+  "qualification_scope": "Catalog and receipt tooling is installed; historical game evidence is preserved. Current v0.1.4 and v0.1.5 requalification remains separate."
+}

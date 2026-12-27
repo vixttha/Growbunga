@@ -39,5 +39,21 @@
     "veraphify/LICENSE",
     "veraphify/lib/LYDITE-LICENSE"
   ],
-  "qualification_scope": "Exact source snapshot and upstream public verification; no published release or Growbunga production evidence archive is implied."
+  "qualification_scope": "Exact source snapshot and upstream public verification; no published release or Growbunga production evidence archive is implied.",
+  "branch_ci": {
+    "run_id": 52171238108,
+    "result": "success",
+    "jobs": 2,
+    "coverage": [
+      "CLI version pin",
+      "CLI help",
+      "Archive integrity tests",
+      "Development snapshot tests",
+      "Relationship discovery tests",
+      "Navigation tests",
+      "Ubuntu and Windows",
+      "Node 24"
+    ]
+  },
+  "project_readiness": "Internal development candidate is installed and branch CI passes. No published stable release is claimed; first Growbunga project archive and independently trusted source/archive pins remain to be created."
 }

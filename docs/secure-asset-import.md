@@ -6,6 +6,8 @@ Scope: PM-06 preflight resource budgets, malformed input rejection and failed-im
 
 A deliberately restricted local GLB 2.0 profile, not a universal glTF conformance validator. Export one scene with a rigid or weighted rig and dense uncompressed triangle geometry. Use embedded BIN PNG/JPEG textures, no URI fields (including data URIs), no sparse accessors, compressed geometry/textures, morph targets, animation clips, cameras, non-triangle topology or unsupported extensions. Only KHR_materials_unlit and KHR_texture_transform are allowed; export other materials as ordinary metallic-roughness PBR. Animation support belongs to v0.1.7; these restrictions may require an export conversion (not an alteration of Frank's source).
 
+Node transforms must be valid nonzero-scale TRS (unit quaternion) or a nonsingular affine matrix decomposable into TRS, never both; mirrored and nonuniform scales remain supported. All mesh materials cannot be provably invisible (for example, every material uses zero base alpha in BLEND or positive-cutoff MASK mode). OPAQUE ignores base alpha as in glTF. This admission check does not certify visibility of individual limbs, texture alpha, useful surface area or artistic quality.
+
 | Resource | Cap |
 | --- | --- |
 | GLB / JSON bytes | 32 MiB / 2 MiB |

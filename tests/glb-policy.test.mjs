@@ -229,3 +229,64 @@ test('R-01: imported rigid camera bounds and sphere use decoded positions, not a
     model.dispose(); template.dispose()
   }
 })
+
+test('R-03: malformed and singular node transforms are rejected before decoding', async () => {
+  const edits = [
+    g => {g.nodes.find(n => n.name === 'LeftArm').scale = [0, 1, 1]},
+    g => {g.nodes.find(n => n.name === 'LeftArm').rotation = [0, 0, 0, 0]},
+    g => {g.nodes.find(n => n.name === 'LeftArm').rotation = [0, 0, 0, 2]},
+    g => {g.nodes.find(n => n.name === 'LeftArm').matrix = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    g => {delete g.nodes.find(n => n.name === 'LeftArm').translation; g.nodes.find(n => n.name === 'LeftArm').matrix = [1,0,0,0.1,0,1,0,0,0,0,1,0,0,0,0,1]},
+    g => {delete g.nodes.find(n => n.name === 'LeftArm').translation; g.nodes.find(n => n.name === 'LeftArm').matrix = [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1]},
+    g => {delete g.nodes.find(n => n.name === 'LeftArm').translation; g.nodes.find(n => n.name === 'LeftArm').matrix = [1,0,0,0,0.5,1,0,0,0,0,1,0,0,0,0,1]},
+  ]
+  for (const variant of ['validRigid', 'validWeighted']) {
+    for (const edit of edits) {
+      const f = mutateGlb(edit, variant)
+      assert.throws(() => validateGlb(ab(f)), /node transform|node rotation|node matrix|node scale/)
+      await assert.rejects(importFighter(asFile(f)), /node transform|node rotation|node matrix|node scale/)
+    }
+  }
+})
+
+test('R-03: legitimate mirrored, rotated and nonuniform matrices/TRS remain admissible', async () => {
+  for (const variant of ['validRigid', 'validWeighted']) {
+    for (const edit of [
+      g => {g.nodes[0].scale = [-1, 1.2, 0.8]; g.nodes[0].rotation = [0, Math.SQRT1_2, 0, Math.SQRT1_2]},
+      g => {g.nodes[0].matrix = [0,0,1,0,0,1.2,0,0,0.8,0,0,0,0,0,0,1]},
+      g => {g.nodes[0].scale = [0.01,0.01,0.01]},
+    ]) {
+      const f = mutateGlb(edit, variant)
+      assert.doesNotThrow(() => validateGlb(ab(f)))
+      const template = await importFighter(asFile(f))
+      try { assert.equal(template.validate(guessJoints(template.names)), null) }
+      finally { template.dispose() }
+      assert.equal(template.assetPool.disposed, true)
+    }
+  }
+})
+
+test('R-03: a fully transparent fighter is rejected; opaque and mixed materials remain valid', async () => {
+  for (const variant of ['validRigid', 'validWeighted']) {
+    for (const alphaMode of ['BLEND', 'MASK']) {
+      const f = mutateGlb(g => {
+        g.materials[0].alphaMode = alphaMode
+        g.materials[0].pbrMetallicRoughness.baseColorFactor[3] = 0
+      }, variant)
+      await assert.rejects(importFighter(asFile(f)), /visible material/)
+    }
+    const opaque = mutateGlb(g => {
+      g.materials[0].pbrMetallicRoughness.baseColorFactor[3] = 0
+    }, variant)
+    const t = await importFighter(asFile(opaque))
+    t.dispose()
+    assert.equal(t.assetPool.disposed, true)
+  }
+  const mixed = mutateGlb(g => {
+    g.materials.push({alphaMode: 'BLEND', pbrMetallicRoughness: {baseColorFactor:[1,1,1,0]}})
+    g.meshes[0].primitives[0].material = 1
+  }, 'validRigid')
+  const t = await importFighter(asFile(mixed))
+  t.dispose()
+  assert.equal(t.assetPool.disposed, true)
+})

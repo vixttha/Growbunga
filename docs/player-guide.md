@@ -10,7 +10,7 @@ Open an owner-distributed `Growbunga.html` file in a compatible browser with Web
 
 The built-in fighters are **Frank the Tank**, **Bun Diesel**, and **Fizz Kid**. These are procedural in-game models; separately developed high-detail character assets are not included merely because they share a name.
 
-Look for official builds on [GitHub Releases](https://github.com/vixttha/Growbunga/releases). If none are available, use the source-build path below. GitHub's automatic source archives and temporary CI artifacts are not official playable releases.
+No official standalone download or live website is published at the time this README revision was prepared. Use the source-build path below; check [GitHub Releases](https://github.com/vixttha/Growbunga/releases) for future owner-published builds. GitHub's automatic source archives and temporary CI artifacts are not official playable releases.
 
 ### Build your own local copy
 
@@ -51,6 +51,14 @@ Double-click the built file, or run the matching command from the project root:
 | Windows (PowerShell) | `Start-Process .\dist\Growbunga.html` |
 | macOS | `open dist/Growbunga.html` |
 | Linux (desktop) | `xdg-open dist/Growbunga.html` |
+
+## Meet the fighters
+
+These three portraits come from the actual v0.1.5 roster menu. They are crops of selected procedural characters, not new high-detail assets.
+
+- [Frank the Tank](assets/fighter-v0.1.5-frank.webp) — red-gloved hot dog.
+- [Bun Diesel](assets/fighter-v0.1.5-bun-diesel.webp) — purple-gloved burger.
+- [Fizz Kid](assets/fighter-v0.1.5-fizz-kid.webp) — orange-gloved drink cup.
 
 ## How to play
 
@@ -149,7 +157,19 @@ A browser can deny or clear local storage, so a saved best run is not a backup. 
 
 ## Your first minute
 
-![Actual Survival arena with the height and health display, opponent mascots, and attack controls.](assets/gameplay-v0.1.4.webp)
+![Actual v0.1.5 Survival arena: Frank at 1.80 m and zero KOs, opponent mascots, height and health display, and attack controls.](assets/gameplay-v0.1.5-desktop.webp)
+
+**After one credited knockout:**
+
+![Actual v0.1.5 Survival arena: height increased to 2.01 m, one KO, and NECK +1 notification.](assets/gameplay-v0.1.5-growth.webp)
+
+The screenshots use the same desktop viewport and starting match. The second shows a real headbutt KO, not a staged model change. Camera framing adjusts as the fighter grows.
+
+**Playing on a phone:**
+
+![Actual game in a 390 × 844 emulated portrait layout with movement joystick, five attack buttons and camera controls.](assets/gameplay-v0.1.5-touch.webp)
+
+The phone screenshot is from a Chromium-emulated viewport, not measured physical-phone performance. [Capture provenance](developer-guide.md#documentation-review).
 
 The height and health display is in the top left. The move controls are at the bottom; zoom, reset, overview and pause are in the top right. This capture uses the procedural built-in fighters, not the separate high-detail assets.
 

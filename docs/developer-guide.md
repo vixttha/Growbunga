@@ -84,13 +84,14 @@ These independent engineering workspaces help humans and agents find project kno
 
 | Workspace | Purpose and observed status |
 | --- | --- |
-| [Provenistem](https://github.com/vixttha/Growbunga/tree/Provenistem) | Ideas and features, using the v0.0.2.32 package |
+| [Provenistem](https://github.com/vixttha/Growbunga/tree/Provenistem) | v0.0.2.32 package; [exact workspace check](https://github.com/vixttha/Growbunga/actions/runs/52171676435) passed |
 | [A.R.C.H.](https://github.com/vixttha/Growbunga/tree/A.R.C.H) | Manual branch inventory; native installation pending |
 | [Code Stack](https://github.com/vixttha/Growbunga/tree/Code-Stack) | Manual technology inventory; native installation pending |
-| [Veraphify](https://github.com/vixttha/Growbunga/tree/Veraphify) | Manual revision/evidence index; native installation pending |
-| [Lydite](https://github.com/vixttha/Growbunga/tree/Lydite-Test-Vault) | Test catalog and baseline receipts; inspect revision pins before reuse |
-| [BART](https://github.com/vixttha/Growbunga/tree/BART) | Blender asset inspection and refinement toolkit; asset work is separate |
-| [README HQ](https://github.com/vixttha/README-HQ) | Documentation methodology and technique library; no dedicated Growbunga installation observed |
+| [Veraphify](https://github.com/vixttha/Growbunga/tree/Veraphify) | v0.0.9.6 development preview installed; [exact workspace check](https://github.com/vixttha/Growbunga/actions/runs/52171701991) passed; current game archive synchronization unverified |
+| [Lydite](https://github.com/vixttha/Growbunga/tree/Lydite-Test-Vault) | Test catalog, [exact workspace check](https://github.com/vixttha/Growbunga/actions/runs/52171689307) passed; older game run receipts are historical |
+| [BART](https://github.com/vixttha/Growbunga/tree/BART) | Blender asset toolkit and installation pin observed; no current exact-head run found; asset work is separate |
+| [README HQ](https://github.com/vixttha/Growbunga/tree/readme-hq) | Dedicated authoring workspace using the [upstream technique library](https://github.com/vixttha/README-HQ/tree/792c4647fe7746206acf68627e82adaff1af7013); no published package installation asserted |
+| [Brand Identity](https://github.com/vixttha/Growbunga/tree/Brand-Identity) | Dedicated strategy workspace; asset manifest empty at reviewed revision, no approved logo used |
 
 The game's [engineering pipeline](../docs/engineering-pipeline.md) is the entry point for development instructions. Read the [merge-readiness gates](../docs/merge-readiness.md), [release qualification](../docs/release-qualification.md) and [development history](../progress.md) before changing a candidate.
 
@@ -107,11 +108,10 @@ Desktop keyboard and mouse/trackpad and emulated phone/tablet touch layouts are 
 
 ## Documentation review
 
-The screenshot in the homepage and player guide is an actual offline Survival capture of the v0.1.4 standalone built from the exact 41-file predecessor `9964e4ed1e2e3d26f8d134f6e69de64a00c1809d` (matching the v0.1.4 historical game hash `d35d89dafa9d26dca046d74865ba98eeba6fb76a36878bdd7e34a04e5cc8ad2c`). Captured on Linux using Chromium 158 with software rendering, at 1280 × 720; no page errors or HTTP requests were observed during the short start journey. The WebP encoding SHA-256 is `d04c46ba1da88d46c1a5a767b5382a9c83615d60fc4c0a40566dca9c4eb2dad0`. It is an illustrative game view, not a hardware performance benchmark.
+README v0.3.0 — Unified Master 3.0 is an independently staged documentation revision, not a game version or release. The gameplay captures are actual offline Survival screenshots on Linux from game baseline [8419ec5](https://github.com/vixttha/Growbunga/commit/8419ec54a76ff92586e72b33445d711479b9876a), whose standalone SHA-256 is `0ed4719f6e190ec6b7fd684fea5794f54ee0d6da1b63b0147562d2ff985394b6`. They use Chromium software rendering, the real built-in procedural Frank, normal input and the existing deterministic test clock. Desktop starts at 1.80 m; one actual credited headbutt increases progression to 2.01 m, neck level 1. The portrait screenshot is 390 × 844 Chromium emulation; desktop screenshots are 1280 × 720. The original unmodified v0.1.4 WebP remains in the tree as historical material. The three character portraits are rectangular crops of the actual roster menu, selected with the game's own next-fighter control. The gallery and growth comparison assemble the original screen captures with text labels only. No logo or high-detail concept was substituted for real playable assets.
 
-Documentation version: Unified Master 2.0, refreshed for v0.1.5. Screenshot remains explicitly historical; this is not a published game release. For the earlier README see [its exact source](https://github.com/vixttha/Growbunga/blob/9964e4ed1e2e3d26f8d134f6e69de64a00c1809d/README.md).
+For exact capture digests, review status and 281-technique continuity, see [README v0.3.0 review](readme-v0.3.0-review.md). The [Unified Master 2.0 technique ledger](readme-technique-review.md) preserves the earlier selection and evidence.
 
-The [Unified Master 2.0 technique review](readme-technique-review.md) documents the candidate's selected library techniques, applicability, and verification boundaries. It does not grant authority to change main or publish a release.
 
 [Back to the homepage](../README.md).
 

@@ -5,7 +5,7 @@
   "status": "development candidate; not a published stable release",
   "upstream_repository": "vixttha/Veraphify",
   "upstream_commit": "2ec33af2ed07168793f8ccd3f341596ae9260d54",
-  "upstream_tree": "2ec33af2ed07168793f8ccd3f341596ae9260d54",
+  "upstream_tree": "2fda10ada8061aeb016dbb2e8d4c524383e8072e",
   "imported_path": "veraphify/",
   "source_file_count": 41,
   "excluded": [

@@ -77,6 +77,34 @@ jobs:
           7. Preserve the kit license and source provenance. Do not import Veraphify-specific identity records or assets.
           8. Work only on the Brand-Identity branch. Never modify or merge into main without separate owner authorization.
           EOF
+          mkdir -p "$work/snapshot/.github/workflows"
+          cat > "$work/snapshot/.github/workflows/brand-identity.yml" <<'EOF'
+          name: Growbunga Brand Identity
+          on:
+            push:
+              branches: [Brand-Identity]
+            pull_request:
+              branches: [Brand-Identity]
+          permissions:
+            contents: read
+          jobs:
+            brand-kit:
+              name: Verify brand kit
+              if: github.event.repository.private == false
+              runs-on: ubuntu-latest
+              timeout-minutes: 5
+              steps:
+                - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+                  with:
+                    persist-credentials: false
+                - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+                  with:
+                    python-version: '3.10'
+                - name: Verify project kit
+                  run: python -B brand-identity/verify.py
+                - name: Run regression tests
+                  run: python -B -m unittest discover -s brand-identity -p 'test_*.py' -v
+          EOF
           cat > "$work/snapshot/INSTALLATION-PIN.json" <<'EOF'
           {
             "schema": "bnai.tool-installation/v1",
@@ -94,13 +122,10 @@ jobs:
               "Keep the asset manifest empty",
               "Add Growbunga-specific README.md and AGENTS.md"
             ],
-            "source_ci": {
-              "repository": "vixttha/Veraphify",
-              "branch": "Brand-Identity",
-              "tested_commit": "63c10e8797a1803f3198387d74c59ddc10056ae1",
-              "workflow_run": 44688477155,
-              "result": "success",
-              "tests": 19
+            "source_qualification": {
+              "verifier": "pass",
+              "regression_tests": 14,
+              "result": "pass"
             },
             "qualification_scope": "Portable kit inventory, PNG integrity and creative-decision gates; no brand identity or artwork is approved by installation."
           }
@@ -115,10 +140,10 @@ jobs:
           git diff --cached --check
           git commit -m "Install Brand Identity kit for Growbunga from pinned upstream source"
           test -z "$(git status --porcelain)"
-          test -z "$(git rev-list --parents -n 1 HEAD | cut -d' ' -f2-)"
+          test "$(git rev-list --parents -n 1 HEAD | awk '{print NF}')" -eq 1
           echo "Orphan commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           echo "Imported files: $(find brand-identity -type f | wc -l)" >> "$GITHUB_STEP_SUMMARY"
-          echo "Local verifier and 19 regression tests passed." >> "$GITHUB_STEP_SUMMARY"
+          echo "Local verifier and 14 regression tests passed." >> "$GITHUB_STEP_SUMMARY"
       - name: Publish only the new orphan Brand-Identity branch
         shell: bash
         env:

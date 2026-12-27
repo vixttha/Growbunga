@@ -1,13 +1,82 @@
 {
-  "initial_category": "",
-  "art_style": "",
-  "category_fit": {},
-  "concepts": [],
-  "selected_concept": null,
-  "selection_reason": "",
+  "initial_category": "combination mark",
+  "art_style": "Hand-built geometric cartoon vector: bold custom silhouettes, deliberate asymmetry, a few cut-paper curves, flat fills and strong one-colour construction. No generic esports shield, stock food mascot, glow, noisy gradients or template-looking effects.",
+  "category_fit": {
+    "combination mark": {
+      "fits": true,
+      "reason": "A distinct symbol can work alone as a game icon while the wordmark anchors the title screen and README."
+    },
+    "abstract mark": {
+      "fits": true,
+      "reason": "The signature growth mechanic can become a recognizable shape without choosing one fighter from the roster."
+    },
+    "pictorial mark": {
+      "fits": true,
+      "reason": "A simplified food-fighter or impact silhouette can communicate the game's humor and action."
+    },
+    "wordmark": {
+      "fits": true,
+      "reason": "Growbunga is an unusual, memorable name that could carry a custom typographic identity."
+    },
+    "emblem": {
+      "fits": false,
+      "reason": "A badge-heavy composition risks becoming too dense at small icon and HUD sizes."
+    },
+    "mascot": {
+      "fits": false,
+      "reason": "Making one fighter the brand mascot could make the wider food-mascot roster feel secondary."
+    },
+    "lettermark": {
+      "fits": false,
+      "reason": "The project does not yet have enough recognition for initials to be more useful than the full name."
+    }
+  },
+  "concepts": [
+    {
+      "id": "GROW-01",
+      "category": "abstract mark",
+      "art_style": "Custom geometric construction with an irregular vertical rhythm and one deliberately stretched upper segment.",
+      "example": "A compact three-part growth symbol: a grounded arena baseline, two offset snack-like blocks and one upper form pulled upward through a distinctive notch. It must read as one strong silhouette at 24 px and remain recognizable in one colour. Trade-off: if the proportions are too regular it could resemble a bar chart or generic upward-growth icon.",
+      "rationale": "Encodes the game's signature knockout-to-growth loop without locking the brand to Frank, Bun Diesel, Fizz Kid or one food type.",
+      "scores": {
+        "brand_fit": 5,
+        "artistic_character": 4,
+        "distinctiveness": 4,
+        "versatility": 5
+      }
+    },
+    {
+      "id": "SNACK-02",
+      "category": "pictorial mark",
+      "art_style": "Bold simplified cartoon silhouette with custom-cut contours, minimal internal detail and a strong impact pose.",
+      "example": "A generic food-fighter silhouette whose striking limb stretches upward as it breaks through a small impact ring. Avoid a specific food mascot, facial expression or glove cliché. Trade-off: it communicates the game's characters immediately, but its small-size silhouette and pose may be harder to simplify.",
+      "rationale": "Connects food-mascot humor, combat and exaggerated growth in a character-led symbol.",
+      "scores": {
+        "brand_fit": 5,
+        "artistic_character": 5,
+        "distinctiveness": 4,
+        "versatility": 3
+      }
+    },
+    {
+      "id": "ARENA-03",
+      "category": "combination mark",
+      "art_style": "Flat cut-paper geometry with a custom open ring, asymmetrical bite-shaped gap and a restrained two-tone construction.",
+      "example": "An arena ring with one bite-like opening and a vertical growth stroke crossing the gap, paired with a sturdy custom wordmark. Trade-off: it can look strong on a title screen, but the ring and wordmark may need separate simplified versions for a tiny icon.",
+      "rationale": "Combines the arena setting and food theme while leaving room for the roster to expand.",
+      "scores": {
+        "brand_fit": 4,
+        "artistic_character": 4,
+        "distinctiveness": 3,
+        "versatility": 3
+      }
+    }
+  ],
+  "selected_concept": "GROW-01",
+  "selection_reason": "GROW-01 leads with 90/100, narrowly ahead of SNACK-02 at 89/100. Its stronger small-size and one-colour versatility makes it the safest starting point for the game icon and title screen, while it avoids choosing one mascot as the permanent face of the whole game. This is an agent recommendation for owner review, not an approved identity.",
   "names": {
-    "product": "",
-    "wordmark": ""
+    "product": "Growbunga",
+    "wordmark": "Growbunga"
   },
   "confirmation": null
 }

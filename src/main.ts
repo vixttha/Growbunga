@@ -40,12 +40,16 @@ const setText = (id:string,value:string) => changedValue(hudValues,id,value,v=>c
 const setStyle = (id:string,key:'background'|'opacity'|'left'|'top',value:string) => changedValue(hudValues,id+':'+key,value,v=>cachedEl(id).style[key]=v)
 let contextLost = false
 let lastRenderedAt = 0
+let layoutWidth = 0
+let layoutHeight = 0
 function syncGraphics() {
   view.setQuality(quality.level)
   const status = ' ' + quality.level.toUpperCase() + ' · ' + (quality.fps === 'display' ? 'Display refresh' : quality.fps+' FPS target')
   setText('graphicsStatus', status)
 }
 function syncTouchLayout() {
+  layoutWidth = innerWidth
+  layoutHeight = innerHeight
   const controls = el('touchControls')
   controls.hidden = state !== 'game' || !touchEnabled
   const inset = controls.hidden ? 0 : controls.getBoundingClientRect().height
@@ -62,6 +66,15 @@ function clearTouches() {
   el('touchAttacks').querySelectorAll('button').forEach(b=>b.removeAttribute('aria-pressed'))
 }
 function resetPerformanceSamples() { quality.resetSamples(); cadence.reset(); lastRenderedAt = 0 }
+// Resize notification can arrive after a viewport dimension change. Cancel stale
+// touch ownership before consuming any input on the new viewport, even if no
+// resize event has been delivered. Idempotent on a delayed duplicate event.
+function reconcileViewport() {
+  if (layoutWidth === innerWidth && layoutHeight === innerHeight) return
+  clearTouches()
+  syncTouchLayout()
+  resetPerformanceSamples()
+}
 
 const sound = new Sound()
 const assets = new AssetManager()
@@ -388,7 +401,7 @@ input.onchange = async () => {
   }
 }
 window.addEventListener('blur', pause)
-window.addEventListener('resize', () => { clearTouches(); syncTouchLayout(); resetPerformanceSamples() })
+window.addEventListener('resize', reconcileViewport)
 touchMedia.addEventListener('change', () => { touchEnabled = touchMedia.matches; clearTouches(); syncTouchLayout() })
 ;(el('quality') as HTMLSelectElement).onchange = () => {
   quality.setQuality((el('quality') as HTMLSelectElement).value as QualityMode);resetPerformanceSamples();syncGraphics()
@@ -482,6 +495,7 @@ function touchBind(node: HTMLElement, role: 'move'|'aim'|number) {
   }
   node.addEventListener('pointerdown',e=>{
     if(state!=='game'||contextLost||e.pointerType==='mouse'||!game)return
+    reconcileViewport()
     if(!touchEnabled){touchEnabled=true;syncTouchLayout()}
     e.preventDefault()
     if(!touch.start(e.pointerId,role))return
@@ -618,6 +632,7 @@ let remaining = 0
 let manualClock = false
 function frame(now: number) {
   if (manualClock) return
+  reconcileViewport()
   const realSeconds = Math.max(0, (now - last) / 1000)
   // GB-17: do not advance race clock with unsimulated excess frame time.
   const dt = Math.min(0.1, realSeconds)
@@ -640,6 +655,7 @@ function frame(now: number) {
 }
 window.advanceTime = (ms: number) => {
   manualClock = true
+  reconcileViewport()
   remaining = 0
   for (let i = 0; i < Math.round((ms * 60) / 1000); i++) step(1 / 60)
   draw(ms / 1000)

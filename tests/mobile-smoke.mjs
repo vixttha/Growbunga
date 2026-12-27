@@ -83,10 +83,31 @@ try {
     await page.evaluate(()=>{
       const pad=document.querySelector('#movePad'),r=pad.getBoundingClientRect()
       pad.dispatchEvent(new PointerEvent('pointerdown',{pointerId:88,pointerType:'touch',clientX:r.left+r.width*.8,clientY:r.top+r.height*.5,bubbles:true}))
+      document.querySelector('[data-part="0"]').dispatchEvent(new PointerEvent('pointerdown',{pointerId:89,pointerType:'touch',bubbles:true}))
     })
     assert.ok((await read()).touch.vector[0]>0)
+    assert.deepEqual((await read()).touch.attacks,[0])
+    // Delay browser resize notification on purpose: the next fixed step
+    // must observe changed dimensions and clear stale touches independently.
+    await page.evaluate(()=>{
+      window.__delayResize=e=>e.stopImmediatePropagation()
+      window.addEventListener('resize',window.__delayResize,true)
+    })
+    const beforeSize=await page.evaluate(()=>({width:innerWidth,height:innerHeight}))
     await page.setViewportSize({width:viewport.height,height:viewport.width})
+    await page.waitForFunction(({width,height})=>innerWidth!==width||innerHeight!==height,beforeSize)
     await page.evaluate(()=>window.advanceTime(0));assert.deepEqual((await read()).touch.vector,[0,0])
+    assert.deepEqual((await read()).touch.attacks,[])
+    await page.evaluate(()=>{
+      window.removeEventListener('resize',window.__delayResize,true);delete window.__delayResize
+      // A delayed duplicate resize event must not clear a fresh valid touch.
+      const pad=document.querySelector('#movePad'),r=pad.getBoundingClientRect()
+      pad.dispatchEvent(new PointerEvent('pointerdown',{pointerId:90,pointerType:'touch',clientX:r.left+r.width*.8,clientY:r.top+r.height*.5,bubbles:true}))
+      window.dispatchEvent(new Event('resize'))
+    })
+    assert.ok((await read()).touch.vector[0]>0)
+    await page.evaluate(()=>document.querySelector('#movePad').dispatchEvent(new PointerEvent('pointercancel',{pointerId:90,pointerType:'touch',bubbles:true})))
+    assert.deepEqual((await read()).touch.vector,[0,0])
     // A lost context must pause and block resume until restored. On WebGL2
     // implementations without the optional loss extension, report only event path.
     await page.evaluate(()=>document.querySelector('canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true})))

@@ -8,7 +8,6 @@
   "upstream_commit": "9e0308b01b1276869eeb3021b748da3677ff4ce5",
   "upstream_tree": "c3d434b5c70b5a4736e50186b8852b2cfb1d17aa",
   "upstream_package_path": "packages/provenistem/",
-  "manifest_sha1": "f595d7e47598cae637dd02167ea97c131889acf2",
   "selected_profile": "tools",
   "profile_file_count": 28,
   "exact_source_file_matches": 26,
@@ -47,5 +46,28 @@
     "version": "v0.1.0",
     "commit": "fd752b603e7b0b341709de622b073e0a6188f474",
     "status": "historical; stale for current main"
+  },
+  "manifest_git_blob_sha": "f595d7e47598cae637dd02167ea97c131889acf2",
+  "branch_ci": {
+    "run_id": 52171330438,
+    "result": "success",
+    "jobs": 4,
+    "coverage": [
+      "Populated catalog validation",
+      "Read-only adopter planner CLI",
+      "Ubuntu and Windows",
+      "Python 3.10 and 3.12"
+    ]
+  },
+  "project_data_status": {
+    "record_counts": {
+      "ideas": 3,
+      "features": 12
+    },
+    "indexes": "Derived from Growbunga records; intentionally differ from the distribution starter indexes",
+    "latest_evidence_source": "fd752b603e7b0b341709de622b073e0a6188f474",
+    "latest_evidence_version": "v0.1.0",
+    "current_main": "402c6e218e1aed6b707ae323bdf449ea068034c5",
+    "status": "historical records preserved; refresh and reconcile against v0.1.4 before treating as current project status"
   }
 }

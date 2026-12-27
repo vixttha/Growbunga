@@ -22,3 +22,8 @@ The [previous inventory](https://github.com/vixttha/Growbunga/commit/9c1afa932b8
 - The game revision is the common evidence source. Provenistem links its ten feature records to the [Lydite run](https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md). Code-Stack and Veraphify reference those exact records. These links connect independent histories.
 - The [BART installation pin](https://github.com/vixttha/Growbunga/blob/d14b94ace6d8d8aa26c51a81c8a6b216d9bd650f/INSTALLATION-PIN.json) names upstream `e0e887a5e991a7a6ed7597e4a36dd47a49cd8ccb`. The [installation run](https://github.com/vixttha/Growbunga/actions/runs/51903517324) passed. The helper branch is retained for history. Neither branch is a game asset release.
 - [Issue #1](https://github.com/vixttha/Growbunga/issues/1) remains open. The [21-finding review](https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md) records baseline defects, open checks and planned knockout, camera and model work. A separate candidate revision is needed for remediation. Preserve the current game and historical records.
+
+
+## Growbunga adoption status
+
+See [READINESS.md](READINESS.md) for the exact installation status, licensing/publication blockers and conditions required before adoption.

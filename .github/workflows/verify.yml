@@ -65,7 +65,7 @@ jobs:
       - name: Install Playwright WebKit (macOS Node 24)
         if: matrix.os == 'macos-latest' && matrix.node == '24'
         run: npx playwright install webkit
-      - name: Offline mobile WebKit smoke tests (macOS Node 24)
+      - name: Network-isolated mobile WebKit smoke tests (macOS Node 24)
         if: matrix.os == 'macos-latest' && matrix.node == '24'
         timeout-minutes: 6
         env:

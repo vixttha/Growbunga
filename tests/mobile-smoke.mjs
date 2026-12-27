@@ -14,11 +14,17 @@ const viewportCases=[{width:390,height:844},{width:844,height:390},{width:768,he
 let count=0
 try {
  for (const viewport of viewportCases){
-  const context=await browser.newContext({viewport,deviceScaleFactor:2,isMobile:true,hasTouch:true,offline:true})
+  const context=await browser.newContext({viewport,deviceScaleFactor:2,isMobile:true,hasTouch:true,offline:!useWebKit})
   try{
    const page=await context.newPage()
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
+   // WebKit offline emulation can reject even local file navigation before the app runs.
+   // Keep the standalone file test and actively block all HTTP(S) requests instead.
+   await context.route(/^https?:\/\//,async route=>{
+     errors.push('Unexpected network '+route.request().url())
+     await route.abort('internetdisconnected')
+   })
    page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('Unexpected network '+r.url())})
    await page.goto(pathToFileURL(resolve('dist/Growbunga.html')).href)
    await page.waitForFunction(()=>typeof window.render_game_to_text==='function')

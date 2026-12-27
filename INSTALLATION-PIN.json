@@ -12,12 +12,23 @@
   "local_changes": [
     "Set brand-identity/09-assets/manifest.json kind to project",
     "Keep the asset manifest empty",
-    "Add Growbunga-specific README.md and AGENTS.md"
+    "Add Growbunga-specific README.md and AGENTS.md",
+    "Add .github/workflows/brand-identity.yml for future Ubuntu/Windows and Python 3.10/3.12 checks"
   ],
   "source_qualification": {
     "verifier": "pass",
     "regression_tests": 14,
-    "result": "pass"
+    "result": "pass",
+    "evidence": "Growbunga installation workflow run 52170320752"
   },
-  "qualification_scope": "Portable kit inventory, PNG integrity and creative-decision gates; no brand identity or artwork is approved by installation."
+  "qualification_scope": "Portable kit inventory, PNG integrity and creative-decision gates; no brand identity or artwork is approved by installation.",
+  "installation_workflow": {
+    "repository": "vixttha/Growbunga",
+    "run_id": 52170320752,
+    "run_url": "https://github.com/vixttha/Growbunga/actions/runs/52170320752",
+    "result": "success",
+    "python": "3.12 on ubuntu-24.04",
+    "verifier": "pass",
+    "regression_tests": 14
+  }
 }

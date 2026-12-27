@@ -1,0 +1,40 @@
+name: Growbunga Provenistem
+on:
+  push:
+    branches: [Provenistem]
+  pull_request:
+    branches: [Provenistem]
+permissions:
+  contents: read
+concurrency:
+  group: provenistem-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  library:
+    name: Provenistem · ${{ matrix.os }} · Python ${{ matrix.python }}
+    if: github.event.repository.private == false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: '3.10'
+          - os: ubuntu-latest
+            python: '3.12'
+          - os: windows-latest
+            python: '3.10'
+          - os: windows-latest
+            python: '3.12'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Validate the populated Growbunga catalog
+        run: python -B tools/library.py check
+      - name: Verify the read-only adopter planner CLI
+        run: python -B tools/adopter.py --help

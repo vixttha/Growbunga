@@ -1,0 +1,43 @@
+{
+  "schema": "bnai.tool-installation/v1",
+  "tool": "Veraphify",
+  "version": "v0.0.9.6",
+  "status": "development candidate; not a published stable release",
+  "upstream_repository": "vixttha/Veraphify",
+  "upstream_commit": "2ec33af2ed07168793f8ccd3f341596ae9260d54",
+  "upstream_tree": "2ec33af2ed07168793f8ccd3f341596ae9260d54",
+  "imported_path": "veraphify/",
+  "source_file_count": 41,
+  "excluded": [
+    ".github/workflows/engineering-laws.yml",
+    ".github/workflows/test-vault.yml"
+  ],
+  "target_repository": "vixttha/Growbunga",
+  "target_branch": "Veraphify",
+  "installation_type": "nested product snapshot on existing dedicated branch; existing history preserved",
+  "source_ci": [
+    {
+      "run_id": 49719097624,
+      "result": "success",
+      "jobs": [
+        "Graph build, consumers, and Bash workflow",
+        "Independent version archive replay on Ubuntu",
+        "PowerShell receipt verifier on Windows"
+      ]
+    },
+    {
+      "run_id": 49718318430,
+      "result": "success",
+      "jobs": [
+        "Graph build, consumers, and Bash workflow",
+        "Independent version archive replay on Ubuntu",
+        "PowerShell receipt verifier on Windows"
+      ]
+    }
+  ],
+  "license_files": [
+    "veraphify/LICENSE",
+    "veraphify/lib/LYDITE-LICENSE"
+  ],
+  "qualification_scope": "Exact source snapshot and upstream public verification; no published release or Growbunga production evidence archive is implied."
+}

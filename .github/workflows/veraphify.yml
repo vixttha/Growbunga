@@ -1,0 +1,36 @@
+name: Growbunga Veraphify
+on:
+  push:
+    branches: [Veraphify]
+  pull_request:
+    branches: [Veraphify]
+permissions:
+  contents: read
+concurrency:
+  group: veraphify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cli-and-tests:
+    name: Veraphify · ${{ matrix.os }}
+    if: github.event.repository.private == false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify candidate version
+        shell: bash
+        run: test "$(node veraphify/veraphifiy.mjs --version)" = "v0.0.9.6"
+      - name: Verify CLI help
+        run: node veraphify/veraphifiy.mjs --help
+      - name: Run archive, snapshot, discovery and navigation regressions
+        run: node --test veraphify/tests/archive-integrity.test.mjs veraphify/tests/snapshots.test.mjs veraphify/tests/discoveries.test.mjs veraphify/tests/navigation.test.mjs

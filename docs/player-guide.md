@@ -23,7 +23,7 @@ git clone https://github.com/vixttha/Growbunga.git
 cd Growbunga
 ~~~
 
-If you are intentionally trying the v0.1.5 review candidate before it is merged, run:
+If the v0.1.5 source is still under review on its development branch and you specifically want that candidate, run:
 
 ~~~sh
 git switch pipeline/v0.1.5-performance
@@ -88,6 +88,18 @@ Tap attacks or hold to repeat. P or Esc also cancels fighter setup. Use the on-s
 
 The game uses cartoon knockouts rather than realistic injury. Controls use fixed bindings; there is no documented remapping menu. On touch devices, the movement joystick, arena drag aiming and five attack buttons share the same combat rules. Dedicated camera buttons zoom, reset and enable overview; pause/retry/menu remain available. Portrait and landscape both reflow. Choose Auto/Low/Medium/High and 30/60/display refresh in menu or pause. Preferences are session-only. Actual mobile hardware performance remains subject to device verification. The browser's reduced-motion preference softens knockout motion, particle bursts, camera shake and flashes. Optional narration uses locally available voices only; silence is the expected fallback. These measures are not a formal accessibility certification.
 
+### Touch and graphics quick start
+
+| On a phone or tablet | What to do |
+| --- | --- |
+| Move and aim | Hold the joystick and drag the arena with another finger. |
+| Attack | Tap or hold one of the five attack buttons. |
+| Large fighter | Use + / − to zoom, Auto to reset, or View for overhead framing. |
+| Rotate | Portrait and landscape reflow; begin a new touch after rotating. |
+| Choppy rendering | Start with Auto; try Low quality and 30 FPS from menu or pause. |
+
+WebGL 2 and graphics acceleration are required. Auto adjusts presentation quality, not the game rules. The 60/30/display options are targets, not a promise of hardware throughput. The mobile layouts passed emulated browser tests, not a physical-device certification.
+
 ## Custom GLB fighters
 
 Bring a local model that you own or have permission to use.
@@ -112,7 +124,7 @@ File selection opens the browser's local file chooser. The setup screen displays
 
 The [secure asset import contract](secure-asset-import.md) defines the complete limits, allowed extensions, validation and test cases. GLB conformance alone does not guarantee that a model fits Growbunga's stricter profile. The current game drives poses itself; embedded animation support is separate future work.
 
-### What v0.1.4 adds
+### Current fighter roster and resource limits
 
 - A roster of three built-in fighters and up to **four registered custom fighters**.
 - Exact-byte deduplication, explicit replacement and removal, stable session IDs and independent fighter instances.
@@ -149,12 +161,13 @@ The height and health display is in the top left. The move controls are at the b
 
 ## Troubleshooting
 
-## Troubleshooting
-
 | Problem | First step |
 | --- | --- |
 | HTML missing | Run the build from the project root. |
-| Blank game | Open the generated file; check desktop WebGL 2 and graphics acceleration. |
+| Blank game | Open the generated file in a WebGL 2 capable browser; check graphics acceleration. |
+| Choppy or overheating device | Pause and try Low quality with a 30 FPS target. |
+| Graphics reset | If the browser reports graphics context loss, wait for recovery or choose Restart game. |
+| Touch feels stuck after rotation | Release fingers and begin a new touch; report persistent problems. |
 | Node or npm errors | Verify the supported Node version; use `npm ci` with the checked-in lockfile. |
 | Browser tests cannot find Chromium | Follow the [developer browser setup](developer-guide.md#full-verification). |
 | GLB rejected | Read the error and compare the model with the [import contract](../docs/secure-asset-import.md). |

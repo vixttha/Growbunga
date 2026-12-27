@@ -1,0 +1,38 @@
+name: Growbunga Lydite Test Vault
+on:
+  push:
+    branches: [Lydite-Test-Vault]
+  pull_request:
+    branches: [Lydite-Test-Vault]
+permissions:
+  contents: read
+concurrency:
+  group: lydite-vault-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  vault:
+    name: Test Vault · ${{ matrix.os }}
+    if: github.event.repository.private == false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Validate Growbunga's populated case catalog
+        run: python -B test-vault/validate_catalog.py
+      - name: Verify the shared-evidence example
+        run: node --test test-vault/examples/shared-evidence/app.test.mjs
+      - name: Verify receipt verifier CLI
+        run: python -B test-vault/verify_receipts.py --help

@@ -78,34 +78,6 @@ jobs:
           7. Preserve the kit license and source provenance. Do not import Veraphify-specific identity records or assets.
           8. Work only on the Brand-Identity branch. Never modify or merge into main without separate owner authorization.
           EOF
-          mkdir -p "$work/snapshot/.github/workflows"
-          cat > "$work/snapshot/.github/workflows/brand-identity.yml" <<'EOF'
-          name: Growbunga Brand Identity
-          on:
-            push:
-              branches: [Brand-Identity]
-            pull_request:
-              branches: [Brand-Identity]
-          permissions:
-            contents: read
-          jobs:
-            brand-kit:
-              name: Verify brand kit
-              if: github.event.repository.private == false
-              runs-on: ubuntu-latest
-              timeout-minutes: 5
-              steps:
-                - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-                  with:
-                    persist-credentials: false
-                - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
-                  with:
-                    python-version: '3.10'
-                - name: Verify project kit
-                  run: python -B brand-identity/verify.py
-                - name: Run regression tests
-                  run: python -B -m unittest discover -s brand-identity -p 'test_*.py' -v
-          EOF
           cat > "$work/snapshot/INSTALLATION-PIN.json" <<'EOF'
           {
             "schema": "bnai.tool-installation/v1",

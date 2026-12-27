@@ -32,7 +32,17 @@ jobs:
           package-manager-cache: false
       - name: Validate Growbunga's populated case catalog
         run: python -B test-vault/validate_catalog.py
+      - name: Prepare isolated shared-evidence example outputs
+        shell: bash
+        env:
+          VAULT_EXAMPLE_EVIDENCE: ${{ runner.temp }}/vault-example/evidence.json
+          VAULT_EXAMPLE_RECEIPTS: ${{ runner.temp }}/vault-example/receipts
+        run: mkdir -p "$VAULT_EXAMPLE_RECEIPTS" "$(dirname "$VAULT_EXAMPLE_EVIDENCE")"
       - name: Verify the shared-evidence example
+        env:
+          VAULT_EXAMPLE_EVIDENCE: ${{ runner.temp }}/vault-example/evidence.json
+          VAULT_EXAMPLE_RECEIPTS: ${{ runner.temp }}/vault-example/receipts
+          VAULT_EXAMPLE_PYTHON: python
         run: node --test test-vault/examples/shared-evidence/app.test.mjs
       - name: Verify receipt verifier CLI
         run: python -B test-vault/verify_receipts.py --help

@@ -766,6 +766,62 @@ if (browser) {
       return 'Oversized PNG rejected before decode; valid embedded PNG imports offline immediately afterward.'
     })
 
+    await probe('R-04-BROWSER-IMPORT-DEADLINE', async () => {
+      // Accelerate only the production import deadline, not simulation time.
+      // The File read remains genuinely unsettled until explicitly released.
+      await page.evaluate(() => {
+        const read = File.prototype.arrayBuffer
+        const timeout = window.setTimeout
+        window.__restoreImportDeadlineProbe = () => {
+          File.prototype.arrayBuffer = read
+          window.setTimeout = timeout
+          window.__resumeDeadlineFile?.()
+          delete window.__resumeDeadlineFile
+          delete window.__fireImportDeadline
+          delete window.__restoreImportDeadlineProbe
+        }
+        File.prototype.arrayBuffer = async function () {
+          if (this.name === 'StalledDeadline.glb') await new Promise(r => { window.__resumeDeadlineFile = r })
+          return read.call(this)
+        }
+        window.setTimeout = function (fn, ms, ...args) {
+          if (ms === 60_000) window.__fireImportDeadline = () => fn(...args)
+          return timeout.call(window, fn, ms, ...args)
+        }
+      })
+      try {
+        await page.setInputFiles('#file', { ...makeGlbFixture('validWeighted'), name: 'StalledDeadline.glb' })
+        await page.waitForFunction(() => !!window.__resumeDeadlineFile)
+        assert.ok(await page.evaluate(() => typeof window.__fireImportDeadline === 'function'), 'no production deadline scheduled')
+        const before = await state()
+        assert.equal(before.assets.reads, 1)
+        await page.evaluate(() => window.__fireImportDeadline())
+        await page.waitForFunction(() => /timed out.*reload clears custom fighters/i.test(document.querySelector('#msg').textContent))
+        const stalled = await state()
+        assert.equal(stalled.state, 'menu')
+        assert.equal(stalled.assets.reads, 1)
+        assert.equal(stalled.assets.stalledRequests, 1)
+        assert.equal(stalled.assets.reservedSourceBytes, before.assets.reservedSourceBytes)
+        // An unrelated current file can still finish while the old read is held.
+        await page.setInputFiles('#file', { ...makeGlbFixture('validRigid'), name: 'Recovery.glb' })
+        await page.waitForSelector('#setup')
+        assert.equal(await page.locator('#use').isEnabled(), true)
+        await page.click('#cancel')
+        await page.evaluate(() => window.__resumeDeadlineFile())
+        await page.waitForFunction(() => {
+          const a = JSON.parse(window.render_game_to_text()).assets
+          return a.reads === 0 && a.stalledRequests === 0 && a.reservedSourceBytes === 0
+        })
+        assert.equal((await state()).state, 'menu')
+        assert.deepEqual(requests, [])
+        assert.deepEqual(errors, [])
+      } finally {
+        await page.evaluate(() => window.__restoreImportDeadlineProbe?.())
+        await back()
+      }
+      return 'Visible timeout, held reservation, valid subsequent import, late read cannot reopen preview.'
+    })
+
     await probe('IMPORT-001', async () => {
       try {
         await page.setInputFiles('#file', makeGlbFixture('missingLabel'))

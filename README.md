@@ -8,7 +8,7 @@ Fight as ridiculous food mascots in a single-player 3D arena. Land a knockout, g
 
 [Controls](#controls) · [Game modes](#game-modes) · [Graphics and performance](#graphics-and-performance) · [Make a fighter](#make-your-own-fighter) · [Development](#development)
 
-> **v0.1.5 source:** performance and cross-device playability. Windows, Linux and macOS browser checks; phone and tablet layouts tested in Chromium and WebKit emulation. Offline single HTML, no account or gameplay server. This is a source version, not a claim of an official published build.
+> **v0.1.5 source:** smoother presentation, adaptive graphics and phone/tablet controls. Windows, Linux and macOS checks passed on the [verified gameplay revision](#verification). Offline single HTML, no account or gameplay server. This is a source version, not a published release.
 
 ## Play Growbunga
 
@@ -72,9 +72,9 @@ Open the menu or pause screen to change graphics settings.
 | Low / Medium / High | Manually choose render quality. |
 | 30 / 60 / Display | Set a presentation target, or follow available display refresh. |
 
-On slower devices, try Low and 30 FPS. Graphics settings do not change combat, growth or collision rules. Reduced-motion preferences soften effects. Settings are session-only.
+On slower devices, try Low and 30 FPS. Combat runs on a fixed 60 Hz simulation clock regardless of the presentation target. Aiming, damage and growth do not change merely because the renderer skips a frame. Reduced-motion preferences soften effects. Settings are session-only.
 
-The measured city-render draw calls fell from **379 to 294** in the menu and **486 to 379** at Survival start (about 22% fewer). Those are software-rendered comparisons, not a guaranteed device FPS improvement. [Performance evidence and limitations](docs/performance.md).
+The measured city-render draw calls fell from **379 to 294** in the menu and **486 to 379** at Survival start (about 22% fewer). Twelve rendered match lifecycles also returned to the same warmed resource counts. These are software-rendered measurements, not guaranteed device FPS or GPU-memory results. [Performance evidence and limitations](docs/performance.md).
 
 [Full player guide](docs/player-guide.md) covers installation-free play, controls, accessibility, and troubleshooting.
 
@@ -95,7 +95,21 @@ Register up to four custom fighters per browser session, with replacement and re
 - [Engineering roadmap](docs/developer-guide.md#roadmap-and-limitations): shipped behavior versus future work.
 - [Report a problem](https://github.com/vixttha/Growbunga/issues) or [get help](docs/player-guide.md#troubleshooting).
 
-The [v0.1.5 performance source receipt](https://github.com/vixttha/Growbunga/actions/runs/52087731184/attempts/2) covers commit [d22dc567](https://github.com/vixttha/Growbunga/commit/d22dc567159af6f0bcb46d72e4d5208bf78bd193): **9/9 CI jobs passed**, 91 unit tests and 45 mechanical/import probes per OS/Node configuration, 28 emulated mobile layout checks, and six byte-identical builds. The [current checks](https://github.com/vixttha/Growbunga/actions) establish qualification for subsequent revisions, including documentation changes. Physical-device FPS, GPU memory and broad device compatibility remain unverified.
+## Verification
+
+| Verified gameplay revision [ca78126](https://github.com/vixttha/Growbunga/commit/ca78126d550336a96652617c15423f295bb170d1) | Result |
+| --- | --- |
+| Windows, Linux and macOS (Node 22 and 24) | 9/9 CI jobs passed |
+| Unit and regression tests | 159/159 per configuration |
+| Mechanical, import and browser probes | 49/49 per configuration |
+| Emulated phone/tablet layouts | 24 Chromium + 4 WebKit passed |
+| Combat timing | Same combat trace at 30/60/display presentation rates |
+| Endurance | 12 rendered matches; stable warmed resource counts |
+| Build and security | Six byte-identical builds; zero static/CodeQL findings |
+
+[Exact verification receipt](https://github.com/vixttha/Growbunga/actions/runs/52173423847/attempts/2) · [Current checks](https://github.com/vixttha/Growbunga/actions) · [Known limitations](docs/performance.md)
+
+The receipt certifies the named gameplay revision, not subsequent documentation edits. Physical-device FPS, GPU memory and wider device compatibility remain unverified. No release is implied.
 
 ## License
 

@@ -56,18 +56,18 @@ npm audit --audit-level=high
 | `npm run test:security` | Static security checks |
 | `npm audit --audit-level=high` | Dependency audit; high-or-higher findings block the check |
 
-A smoke pass is not full qualification. The v0.1.5 suite retains the 78 original unit tests and adds 13 performance and touch regressions; the 45 baseline probes are retained. Cancelled or missing jobs do not count as passes. CI runs one main-target PR matrix per revision and a post-merge matrix; targeted retries can recover a canceled, unallocated runner without repeating successful cells.
+A smoke pass is not full qualification. The verified v0.1.5 gameplay revision retains the 78 original unit tests and 45 baseline probes; the expanded suite contains 159 unit tests and 49 probes, including permanent cadence parity and rendered resource-lifecycle regressions. Cancelled or missing jobs do not count as passes. CI runs one main-target PR matrix per revision and a post-merge matrix; targeted retries can recover a canceled, unallocated runner without repeating successful cells.
 
 ## Reproducible builds and exact evidence
 
 The [CI workflow](../.github/workflows/verify.yml) runs on main-target pull request revisions and on pushes to main. Its six matrix cells cover Ubuntu 24.04, Windows and macOS, each with Node.js 22 and 24. It requires two identical builds per cell, security checks including the fail-closed CodeQL gate, and a final SHA-256 match across all six cells. CI artifacts are retained for seven days. The workflow uses read-only repository-content permission. There are no optional failure matrix cells; the matrix uses `fail-fast: false`. The hash gate depends on all verification and security jobs. Per-cell hash artifacts have OS/Node-specific names; the build-twice step uses Bash, on each OS. Cancelled or timed-out jobs have no test witness.
 
-The v0.1.4 main baseline [402c6e218](https://github.com/vixttha/Growbunga/commit/402c6e218e1aed6b707ae323bdf449ea068034c5) passed [all nine main CI jobs](https://github.com/vixttha/Growbunga/actions/runs/52078492777). The v0.1.5 performance source [d22dc567](https://github.com/vixttha/Growbunga/commit/d22dc567159af6f0bcb46d72e4d5208bf78bd193) passed [all nine PR CI jobs, attempt 2](https://github.com/vixttha/Growbunga/actions/runs/52087731184/attempts/2): 91 unit tests, 45 mechanical/import probes and four Chromium mobile layouts per cell; four additional WebKit layouts on macOS Node 24. Each desktop smoke logged zero page/console errors. Static security and strict CodeQL had zero findings. A targeted retry recovered the unallocated macOS Node 22 job, preserving successful jobs.
+The v0.1.4 main baseline [402c6e218](https://github.com/vixttha/Growbunga/commit/402c6e218e1aed6b707ae323bdf449ea068034c5) passed [all nine main CI jobs](https://github.com/vixttha/Growbunga/actions/runs/52078492777). The verified v0.1.5 gameplay revision [ca78126](https://github.com/vixttha/Growbunga/commit/ca78126d550336a96652617c15423f295bb170d1) passed [all nine PR CI jobs, attempt 2](https://github.com/vixttha/Growbunga/actions/runs/52173423847/attempts/2): 159 unit tests, 49 mechanical/import/browser probes and four Chromium mobile layouts per cell; four additional WebKit layouts on macOS Node 24. Each desktop smoke logged zero page/console errors. Static security and strict CodeQL had zero findings; the existing low-severity development dependency advisory remains documented. A classifier-approved retry recovered the macOS Node 24 job canceled before allocation, preserving the earlier seven successful jobs. The final artifact comparison checked all six receipt identities and actual build bytes. P15-01 confirms equivalent combat traces under different presentation cadences; P15-02 renders twelve matches and verifies stable warmed resource counts.
 
 v0.1.5 tested standalone SHA-256:
 
 ~~~text
-467d907e35113aee674a52e2707db1afe50ea6bcb34c15976981c3b46ce57e9a
+0ed4719f6e190ec6b7fd684fea5794f54ee0d6da1b63b0147562d2ff985394b6
 ~~~
 
 To calculate the digest of your own built HTML:

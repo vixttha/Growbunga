@@ -6,7 +6,7 @@
 
 - Growbunga branch: A.R.C.H
 - Branch contents: manual inventory README only; no A.R.C.H runtime, schemas, storage helper or executable adapter is installed.
-- Current Growbunga baseline: v0.1.4, commit 402c6e218e1aed6b707ae323bdf449ea068034c5.
+- Baseline at the original readiness review: v0.1.4, commit 402c6e218e1aed6b707ae323bdf449ea068034c5.
 - Upstream candidate reviewed: vixttha/A.R.C.H-Active-Retired-Continuous-History, v0.0.1.8 candidate, source commit f4f288ecbce7af4741ee250a18e3374c7f5b548e.
 - No published upstream release was found.
 
@@ -30,3 +30,5 @@ The upstream design also distinguishes an isolated bare-Git pilot from live GitH
 ## Safety boundary
 
 No changes were made to Growbunga main or this branch's existing history. Do not treat the branch name, README inventory or source candidate as an installed A.R.C.H instance. Do not bypass the rights gate by copying the candidate manually.
+
+Current candidate observation: see [README.md](README.md#candidate-observation--2026-12-28). The documented original installation blockers remain open; current project evidence is not native installation verification.

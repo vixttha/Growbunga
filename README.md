@@ -27,3 +27,7 @@ The [previous inventory](https://github.com/vixttha/Growbunga/commit/9c1afa932b8
 ## Growbunga adoption status
 
 See [READINESS.md](READINESS.md) for the exact installation status, licensing/publication blockers and conditions required before adoption.
+
+## Candidate observation — 2026-12-28
+
+Manual, read-only observation, not native A.R.C.H lifecycle certification. The current main remains [664d5b73](https://github.com/vixttha/Growbunga/commit/664d5b73ca4eb6e4ea6326282785aa9f38b928b7) (v0.1.5 plus R10); the isolated v0.1.6 candidate [36a2dbdd](https://github.com/vixttha/Growbunga/commit/36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1) passed all nine public qualification jobs in [run 52391916481](https://github.com/vixttha/Growbunga/actions/runs/52391916481). PR #15 remains draft and unmerged; no release or lifecycle transition is recorded. All 29 branch refs were observed; histories remain intact. Current adopter evidence: [Provenistem](https://github.com/vixttha/Growbunga/commit/b69a9a2e4e8823582869de1acc0999c2239adb5d) (6 ideas/16 features, native 4/4), [Lydite](https://github.com/vixttha/Growbunga/commit/de8122a460a29003630452fc79348d0ac04076a2) (33 cases, native 2/2), [Veraphify](https://github.com/vixttha/Growbunga/commit/183c3712ff7ac11c00b6aecea5252f60dee96312) (native snapshot, 16 feature lookups, development only). BART, README HQ, Brand Identity and Writing Universe remain separate workspaces. This revision does not promote, retire or integrate any other branch; native installation blockers remain unchanged.

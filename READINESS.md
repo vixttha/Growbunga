@@ -32,3 +32,5 @@ Because Growbunga is a public repository, copying the unreleased candidate befor
 No changes were made to Growbunga main or this branch's existing history. Do not describe this README inventory as an installed Code Stack tool. Do not bypass the publication or licensing gate with a manual copy.
 
 Current candidate observation: see [README.md](README.md#candidate-technology-observation--2026-12-28). The documented original installation blockers remain open; current project evidence is not native installation verification.
+
+Latest exact merged-main observation and receipts: [README.md](README.md#merged-main-observation--2026-12-28). Installation prerequisites remain unchanged.

@@ -387,3 +387,66 @@ test('R-08: a valid RGBA vertex color does not bypass MASK rejection or break cu
     }
   }
 })
+
+// Every triplet has a repeated index: regardless of skeletal pose, its
+// vertices cannot enclose rasterizable area. Keep legal mixed topology.
+function repeatedIndexFixture(variant, keepOne = false) {
+  return mutateGlb((g, bin) => {
+    for (const [m, mesh] of g.meshes.entries()) for (const p of mesh.primitives) {
+      const a = g.accessors[p.indices], v = g.bufferViews[a.bufferView]
+      for (let i = 0; i < a.count; i += 3) {
+        if (keepOne && m === 0 && i === 0) continue
+        const off = v.byteOffset + (a.byteOffset ?? 0) + i * 2
+        bin.writeUInt16LE(bin.readUInt16LE(off), off + 2)
+      }
+    }
+  }, variant)
+}
+test('R-09: rejects a rigid fighter containing only repeated-index triangles', async () => {
+  const f = repeatedIndexFixture('validRigid')
+  await assert.rejects(importFighter(asFile(f)), /distinct vertex indices/)
+})
+test('R-09: rejects a weighted fighter containing only repeated-index triangles', async () => {
+  const f = repeatedIndexFixture('validWeighted')
+  await assert.rejects(importFighter(asFile(f)), /distinct vertex indices/)
+})
+test('R-09: accepts mixed topology with at least one candidate triangle', async () => {
+  for (const variant of ['validRigid', 'validWeighted']) {
+    const model = await importFighter(asFile(repeatedIndexFixture(variant, true)))
+    assert.equal(model.validate(guessJoints(model.names)), null)
+    model.dispose()
+  }
+})
+test('R-09: uninstantiated valid topology cannot rescue an all-degenerate fighter', async () => {
+  const f = repeatedIndexFixture('validRigid')
+  const base = makeGlbFixture('validRigid')
+  const fLength = f.buffer.readUInt32LE(12)
+  const g = JSON.parse(f.buffer.subarray(20, 20 + fLength).toString())
+  const bin = Buffer.from(f.buffer.subarray(28 + fLength))
+  const baseLength = base.buffer.readUInt32LE(12)
+  const original = base.buffer.subarray(28 + baseLength)
+  // Append a valid unused mesh's original indices, leaving all instantiated ones degenerate.
+  const a = g.accessors[g.meshes[0].primitives[0].indices]
+  const v = g.bufferViews[a.bufferView]
+  const off = bin.length
+  g.bufferViews.push({buffer: 0, byteOffset: off, byteLength: v.byteLength})
+  g.accessors.push({...a, bufferView: g.bufferViews.length - 1})
+  const unused = {...g.meshes[0].primitives[0], indices:g.accessors.length - 1}
+  g.meshes.push({primitives:[unused]})
+  const actual = mutateGlb((dest) => {
+    Object.assign(dest, g)
+    return Buffer.concat([bin, original.subarray(v.byteOffset,v.byteOffset+v.byteLength)])
+  }, 'validRigid')
+  await assert.rejects(importFighter(asFile(actual)), /distinct vertex indices/)
+})
+test('R-09: nonindexed triangle lists remain accepted', async () => {
+  const f = mutateGlb(g => {
+    for (const mesh of g.meshes) for (const p of mesh.primitives) {
+      delete p.indices
+      g.accessors[p.attributes.POSITION].count = 6
+    }
+  }, 'validRigid')
+  const model = await importFighter(asFile(f))
+  assert.equal(model.validate(guessJoints(model.names)), null)
+  model.dispose()
+})

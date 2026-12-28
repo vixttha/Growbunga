@@ -1,116 +1,79 @@
 # Growbunga
 
-**Every knockout makes you bigger!**
+**Fight. Grow. Become a giant.**
 
-Fight as ridiculous food mascots in a single-player 3D arena. Land a knockout, grow the body part that delivered it, and become a giant snack legend. Every credited KO adds **21 cm** to your height.
+Play as ridiculous food mascots in a single-player 3D arena. Every credited knockout adds **21 cm** to your height and grows the body part that finished the fight.
 
-**[Start playing →](docs/player-guide.md#get-the-game)**
+**[Build and play →](docs/player-guide.md#build-your-own-local-copy)** · [Already have the game?](docs/player-guide.md#get-the-game) · [Fighters](#meet-the-fighters) · [Controls](#controls) · [Create](#make-your-own-fighter) · [Develop](#development)
 
-[Controls](#controls) · [Game modes](#game-modes) · [Graphics and performance](#graphics-and-performance) · [Make a fighter](#make-your-own-fighter) · [Development](#development)
+*Browser game · WebGL 2 · Desktop and touch · Offline after build*
 
-> **v0.1.5 source:** smoother presentation, adaptive graphics and phone/tablet controls. Windows, Linux and macOS checks passed on the [verified gameplay revision](#verification). Offline single HTML, no account or gameplay server. This is a source version, not a published release.
+![Actual v0.1.5 Survival arena: Frank the Tank at 1.80 m, three opponents, height and health indicators and attack controls.](docs/assets/gameplay-v0.1.5-desktop.webp)
 
 ## Play Growbunga
 
-1. Open an official `Growbunga.html` in a compatible browser with **WebGL 2**.
-2. Pick **Frank the Tank**, **Bun Diesel** or **Fizz Kid**.
-3. Choose **Survival** and start fighting.
+Open the owner-distributed or locally built `Growbunga.html`, select a fighter and choose Survival. No gameplay account or server is required.
 
-Need a copy? Check [official releases](https://github.com/vixttha/Growbunga/releases), or [build the game from source](docs/player-guide.md#build-your-own-local-copy). A source ZIP is not a playable game.
+There is no official standalone download or live game published yet. [Build your copy](docs/player-guide.md#build-your-own-local-copy) requires Git, Node and npm; a source ZIP isn't playable. Check [releases](https://github.com/vixttha/Growbunga/releases) for future official downloads.
 
-![Actual Growbunga arena: Frank the Tank at 1.80 m, health and height HUD above, opponents ahead, attack keys below.](docs/assets/gameplay-v0.1.4.webp)
+## Meet the fighters
 
-*Actual v0.1.4 desktop gameplay, captured from the matching standalone build; not a concept model.*
+![Actual in-game menu portraits: Frank the Tank, the red-gloved hot dog; Bun Diesel, the purple-gloved burger; Fizz Kid, the orange-gloved drink cup.](docs/assets/fighter-lineup-v0.1.5.webp)
 
-**Move → aim → KO → grow → repeat.**
+**Frank the Tank** · **Bun Diesel** · **Fizz Kid**
 
-The built-in fighters are procedural models. High-detail characters and the universal animation system are separate work.
+These are the current procedural fighters, not the separately developed high-detail models.
+
+## Grow your own way
+
+![Actual same-match gameplay comparison: 1.80 m and zero KOs before; 2.01 m, one KO and NECK +1 after a headbutt.](docs/assets/growth-comparison-v0.1.5.webp)
+
+Move → aim → KO → grow. Land four KOs with one foot to unlock its stomp. Longer limbs change your fighting style. [First match guide](docs/player-guide.md#your-first-minute).
 
 ## Game modes
 
 | Mode | Your mission |
 | --- | --- |
-| Survival | Outlast the crowd and beat your tallest run. |
-| Boss Fight | Clear three waves, then beat the giant. |
-| Height Race | Grow past 6 m as quickly as possible. |
-
-Land four KOs with one foot to unlock its stomp. Grow individual arms, legs and neck; your fighting style changes as you grow.
+| **Survival** | Outlast the crowd and beat your tallest run. |
+| **Boss Fight** | Clear three waves, then defeat the giant. |
+| **Height Race** | Grow past six meters as fast as you can. |
 
 ## Controls
 
-### Keyboard and mouse
-
-| Press | Action |
+| Desktop | Action |
 | --- | --- |
-| WASD | Move |
-| Mouse / trackpad | Aim |
-| Left / right click or J / K | Punch |
-| Q / E | Kick |
-| Space | Headbutt |
-| Wheel or + / − | Zoom |
-| R or 0 | Reset camera |
-| V | Tactical overview |
-| P or Esc | Pause / resume |
-| F | Fullscreen |
+| WASD / mouse | Move / aim |
+| Left/right click or J/K | Left/right punch |
+| Q/E / Space | Kicks / headbutt |
+| Wheel, +/- / R or 0 | Zoom / reset |
+| V / P or Esc / F | Overview / pause / fullscreen |
 
-### Phones and tablets
-
-- Move with the **joystick** and drag the arena to aim.
-- Tap or hold the **five attack buttons** to punch, kick or headbutt.
-- Use the camera **+ / −**, **Auto**, **View** and **Pause** controls.
-- Play in portrait or landscape. Rotating clears held touches so movement and attacks do not get stuck.
-
-**Getting huge?** Use View (or V on keyboard) to see the arena, or zoom out. Auto or R restores automatic framing.
+**Phone or tablet:** move with the joystick, drag the arena to aim, and tap or hold the five attack buttons. Portrait and landscape layouts reflow. [See the touch layout and full controls](docs/player-guide.md#your-first-minute).
 
 ## Graphics and performance
 
-Open the menu or pause screen to change graphics settings.
-
-| Setting | What it does |
-| --- | --- |
-| Auto (default) | Adapts render quality to sustained frame timing; targets 60 FPS with a 30 FPS fallback. |
-| Low / Medium / High | Manually choose render quality. |
-| 30 / 60 / Display | Set a presentation target, or follow available display refresh. |
-
-On slower devices, try Low and 30 FPS. Combat runs on a fixed 60 Hz simulation clock regardless of the presentation target. Aiming, damage and growth do not change merely because the renderer skips a frame. Reduced-motion preferences soften effects. Settings are session-only.
-
-The measured city-render draw calls fell from **379 to 294** in the menu and **486 to 379** at Survival start (about 22% fewer). Twelve rendered match lifecycles also returned to the same warmed resource counts. These are software-rendered measurements, not guaranteed device FPS or GPU-memory results. [Performance evidence and limitations](docs/performance.md).
-
-[Full player guide](docs/player-guide.md) covers installation-free play, controls, accessibility, and troubleshooting.
+Too tall? Zoom out or use View; Auto restores framing. Getting choppy? Try Auto, or Low with the 30 FPS target. Graphics pacing does not change the fixed 60 Hz combat simulation. Reduced-motion preferences soften effects. [Player help](docs/player-guide.md#troubleshooting).
 
 ## Make your own fighter
 
-1. Choose **+ GLB** from the fighter menu.
-2. Select a local compatible model you have permission to use.
-3. Map its five movable joints, preview it and select **Use fighter**.
+1. Choose **+ GLB** and select a compatible local GLB 2.0 file you have permission to use.
+2. Map the five required movable joints.
+3. Preview and choose **Use fighter**.
 
-Register up to four custom fighters per browser session, with replacement and removal. Your original file stays on your computer. Embedded animation clips are not yet supported.
-
-[Custom fighter guide](docs/player-guide.md#custom-glb-fighters) · [Exact import rules](docs/secure-asset-import.md) · [Asset management](docs/asset-management.md)
+Up to four custom fighters per session. Your file stays local; embedded animation clips are not supported yet. [Creator guide](docs/player-guide.md#custom-glb-fighters) · [Import contract](docs/secure-asset-import.md).
 
 ## Development
 
-- [Developer guide and verification](docs/developer-guide.md): architecture, commands, CI and exact evidence.
-- [BNAI project tools](docs/developer-guide.md#project-tools): Provenistem, A.R.C.H., Code Stack, Veraphify, Lydite, BART and README HQ, with actual installation status.
-- [Engineering roadmap](docs/developer-guide.md#roadmap-and-limitations): shipped behavior versus future work.
-- [Report a problem](https://github.com/vixttha/Growbunga/issues) or [get help](docs/player-guide.md#troubleshooting).
+[Developer guide](docs/developer-guide.md) · [Roadmap and limitations](docs/developer-guide.md#roadmap-and-limitations) · [Report a problem](https://github.com/vixttha/Growbunga/issues)
+
+[Project tools](docs/developer-guide.md#project-tools): Provenistem, A.R.C.H., Veraphify, Code Stack, Lydite, BART, README HQ and Brand Identity. Not needed to play.
 
 ## Verification
 
-| Verified gameplay revision [ca78126](https://github.com/vixttha/Growbunga/commit/ca78126d550336a96652617c15423f295bb170d1) | Result |
-| --- | --- |
-| Windows, Linux and macOS (Node 22 and 24) | 9/9 CI jobs passed |
-| Unit and regression tests | 159/159 per configuration |
-| Mechanical, import and browser probes | 49/49 per configuration |
-| Emulated phone/tablet layouts | 24 Chromium + 4 WebKit passed |
-| Combat timing | Same combat trace at 30/60/display presentation rates |
-| Endurance | 12 rendered matches; stable warmed resource counts |
-| Build and security | Six byte-identical builds; zero static/CodeQL findings |
+**README v0.3.0 · Game v0.1.5 source.** [Verified game baseline 8419ec5](https://github.com/vixttha/Growbunga/commit/8419ec54a76ff92586e72b33445d711479b9876a): [9/9 checks passed](https://github.com/vixttha/Growbunga/actions/runs/52179711741/attempts/1), 159 unit tests and 49 probes per configuration, six identical builds, 30/60/display combat parity and 12 rendered match lifecycles. Mobile layouts are emulated, not physical-device FPS certification.
 
-[Exact verification receipt](https://github.com/vixttha/Growbunga/actions/runs/52173423847/attempts/2) · [Current checks](https://github.com/vixttha/Growbunga/actions) · [Known limitations](docs/performance.md)
-
-The receipt certifies the named gameplay revision, not subsequent documentation edits. Physical-device FPS, GPU memory and wider device compatibility remain unverified. No release is implied.
+[README review and capture evidence](docs/readme-v0.3.0-review.md) · [Performance evidence](docs/performance.md).
 
 ## License
 
-[PolyForm Strict 1.0.0](LICENSE) applies to original project files; it is source-available with noncommercial-use restrictions, not unrestricted reuse. Third-party assets and dependencies retain their own terms. [Details](docs/developer-guide.md#license-and-distribution).
+[PolyForm Strict 1.0.0](LICENSE) covers the original source with noncommercial-use restrictions. Third-party assets and dependencies retain their own terms.

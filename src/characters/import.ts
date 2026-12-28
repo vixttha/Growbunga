@@ -416,16 +416,38 @@ export async function decodeFighter(data: ArrayBuffer) {
       // Compare GPU-like float values; equality must remain admissible.
       return Math.fround(Math.fround(m.opacity) * Math.fround(upper)) >= Math.fround(m.alphaTest)
     }
+    // Use the same draw range for both topology and material evidence. A
+    // transparent valid primitive cannot rescue an opaque degenerate one.
+    const hasCandidateTriangle = (geometry: T.BufferGeometry, start: number, count: number) => {
+      const index = geometry.getIndex()
+      const total = index?.count ?? geometry.getAttribute('position').count
+      const first = Math.max(start, geometry.drawRange.start)
+      const end = Math.min(total, start + count, geometry.drawRange.start + geometry.drawRange.count)
+      if (!index) return end - first >= 3
+      for (let i = first; i + 2 < end; i += 3) {
+        const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2)
+        if (a !== b && a !== c && b !== c) return true
+      }
+      return false
+    }
     let hasPotentiallyVisibleMaterial = false
     scene.traverse(obj => {
       if (!obj.matrixWorld.elements.every(Number.isFinite)) throw new Error('GLB: invalid world transform.')
       if (obj instanceof T.Mesh) {
-        const materials = Array.isArray(obj.material) ? obj.material : [obj.material]
-        // OPAQUE glTF materials intentionally ignore base alpha. Reject only
-        // a scene whose decoded mesh materials are all provably invisible.
+        const geometry: T.BufferGeometry = obj.geometry
+        const materials: T.Material | T.Material[] = obj.material
+        // Each material array draw uses its own geometry group; a single
+        // material draws the entire geometry, intersected with drawRange.
         // This is not a guarantee of visible texels or artistic quality.
-        if (!hasPotentiallyVisibleMaterial && materials.some(m => potentiallyVisible(m, obj.geometry)))
-          hasPotentiallyVisibleMaterial = true
+        if (!hasPotentiallyVisibleMaterial) {
+          hasPotentiallyVisibleMaterial = Array.isArray(materials)
+            ? geometry.groups.some(group => {
+                const material = materials[group.materialIndex ?? 0]
+                return material !== undefined && potentiallyVisible(material, geometry) &&
+                  hasCandidateTriangle(geometry, group.start, group.count)
+              })
+            : potentiallyVisible(materials, geometry) && hasCandidateTriangle(geometry, 0, Infinity)
+        }
       }
       if (obj instanceof T.Mesh && !boundedGeometry.has(obj.geometry)) {
         boundedGeometry.add(obj.geometry)
@@ -433,7 +455,7 @@ export async function decodeFighter(data: ArrayBuffer) {
         obj.geometry.computeBoundingSphere()
       }
     })
-    if (!hasPotentiallyVisibleMaterial) throw new Error('GLB: fighter needs at least one potentially visible material.')
+    if (!hasPotentiallyVisibleMaterial) throw new Error('GLB: fighter needs at least one potentially visible material on a candidate triangle.')
     const { nodes: bones, hasSkinnedMesh } = rigNodesOf(scene)
     if (bones.length < 5) throw new Error('This model needs movable left and right arms, legs and a neck.')
     const boneWeights = hasSkinnedMesh ? computeSkinWeights(scene) : undefined

@@ -329,3 +329,61 @@ test('R-07: nonsingular affine inverse bind matrices preserve valid imports', as
     finally { template.dispose() }
   }
 })
+
+test('R-08: a MASK cutoff above every possible material alpha cannot admit an invisible fighter', async () => {
+  for (const variant of ['validRigid', 'validWeighted']) {
+    for (const [alpha, cutoff] of [[0.25, 0.75], [1, 1.1], [0.25, undefined]]) {
+      const f = mutateGlb(g => {
+        g.materials[0].alphaMode = 'MASK'
+        if (cutoff !== undefined) g.materials[0].alphaCutoff = cutoff
+        g.materials[0].pbrMetallicRoughness.baseColorFactor[3] = alpha
+      }, variant)
+      await assert.rejects(importFighter(asFile(f)), /visible material/)
+    }
+  }
+})
+
+test('R-08: cutoff equality, above-cutoff alpha, BLEND and mixed materials remain admissible', async () => {
+  for (const variant of ['validRigid', 'validWeighted']) {
+    for (const [mode, alpha, cutoff] of [['MASK', 0.75, 0.75], ['MASK', 1, 0.75], ['MASK', 0.5, undefined], ['MASK', 0, 0], ['BLEND', 0.25, undefined], ['OPAQUE', 0, undefined]]) {
+      const f = mutateGlb(g => {
+        g.materials[0].alphaMode = mode
+        if (cutoff !== undefined) g.materials[0].alphaCutoff = cutoff
+        g.materials[0].pbrMetallicRoughness.baseColorFactor[3] = alpha
+      }, variant)
+      const template = await importFighter(asFile(f))
+      try { assert.equal(template.validate(guessJoints(template.names)), null) }
+      finally { template.dispose() }
+    }
+  }
+  const mixed = mutateGlb(g => {
+    g.materials.push({alphaMode:'MASK', alphaCutoff:0.75, pbrMetallicRoughness:{baseColorFactor:[1,1,1,0.25]}})
+    g.meshes[0].primitives[0].material = 1
+  }, 'validRigid')
+  const template = await importFighter(asFile(mixed))
+  template.dispose()
+  assert.equal(template.assetPool.disposed, true)
+})
+
+test('R-08: a valid RGBA vertex color does not bypass MASK rejection or break cutoff equality', async () => {
+  for (const [alpha, visible] of [[0.25, false], [0.75, true]]) {
+    const f = mutateGlb((g, bin) => {
+      g.materials[0].alphaMode = 'MASK'
+      g.materials[0].alphaCutoff = 0.75
+      g.materials[0].pbrMetallicRoughness.baseColorFactor[3] = alpha
+      const primitive = g.meshes[0].primitives[0]
+      const count = g.accessors[primitive.attributes.POSITION].count
+      const bytes = Buffer.alloc(count * 4, 255)
+      const view = g.bufferViews.push({buffer: 0, byteOffset: bin.length, byteLength: bytes.length}) - 1
+      const accessor = g.accessors.push({bufferView: view, componentType: 5121, normalized: true, count, type: 'VEC4'}) - 1
+      primitive.attributes.COLOR_0 = accessor
+      return Buffer.concat([bin, bytes])
+    })
+    if (!visible) await assert.rejects(importFighter(asFile(f)), /visible material/)
+    else {
+      const template = await importFighter(asFile(f))
+      template.dispose()
+      assert.equal(template.assetPool.disposed, true)
+    }
+  }
+})

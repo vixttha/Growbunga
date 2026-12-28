@@ -394,6 +394,28 @@ export async function decodeFighter(data: ArrayBuffer) {
     // Derive bounds once from validated, decoded vertex positions so frustum
     // culling and the cheap rigid camera path cannot inherit false metadata.
     const boundedGeometry = new Set<T.BufferGeometry>()
+    const vertexAlphaUpper = new Map<T.BufferGeometry, number>()
+    const potentiallyVisible = (m: T.Material, geometry: T.BufferGeometry) => {
+      if (!m.visible || !m.colorWrite) return false
+      if (!(m.transparent || m.alphaTest > 0)) return true // OPAQUE ignores base alpha.
+      if (m.opacity <= 0) return false
+      if (m.alphaTest <= 0 || Math.fround(m.opacity) >= Math.fround(m.alphaTest)) return true
+      // MASK discards fragments below the cutoff. PNG/JPEG texel alpha cannot
+      // exceed one, so opacity is an upper bound for a valid glTF color.
+      // Preserve a conservative bound for decoded per-vertex alpha too,
+      // including unusual values accepted by the existing vertex policy.
+      let upper = 1
+      const color = m.vertexColors ? geometry.getAttribute('color') : undefined
+      if (color?.itemSize === 4) {
+        upper = vertexAlphaUpper.get(geometry) ?? 1
+        if (!vertexAlphaUpper.has(geometry)) {
+          for (let i = 0; i < color.count; i++) upper = Math.max(upper, color.getW(i))
+          vertexAlphaUpper.set(geometry, upper)
+        }
+      }
+      // Compare GPU-like float values; equality must remain admissible.
+      return Math.fround(Math.fround(m.opacity) * Math.fround(upper)) >= Math.fround(m.alphaTest)
+    }
     let hasPotentiallyVisibleMaterial = false
     scene.traverse(obj => {
       if (!obj.matrixWorld.elements.every(Number.isFinite)) throw new Error('GLB: invalid world transform.')
@@ -402,8 +424,7 @@ export async function decodeFighter(data: ArrayBuffer) {
         // OPAQUE glTF materials intentionally ignore base alpha. Reject only
         // a scene whose decoded mesh materials are all provably invisible.
         // This is not a guarantee of visible texels or artistic quality.
-        if (materials.some(m => m.visible && m.colorWrite &&
-            (!(m.transparent || m.alphaTest > 0) || m.opacity > 0)))
+        if (!hasPotentiallyVisibleMaterial && materials.some(m => potentiallyVisible(m, obj.geometry)))
           hasPotentiallyVisibleMaterial = true
       }
       if (obj instanceof T.Mesh && !boundedGeometry.has(obj.geometry)) {

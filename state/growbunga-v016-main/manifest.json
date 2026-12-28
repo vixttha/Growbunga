@@ -1,0 +1,477 @@
+{
+  "repository": "vixttha/Growbunga",
+  "source_commit": "97b60d65bb4bff702a1ca4e72090b7165114c509",
+  "title": "Growbunga v0.1.6 merged main evidence (not a published release)",
+  "source_files": [
+    "build.mjs",
+    "docs/characters/clackodile.md",
+    "docs/combat-v0.1.6-evidence.md",
+    "docs/combo-book.md",
+    "docs/player-guide.md",
+    "scripts/export-clackodile.mjs",
+    "src/characters/import.ts",
+    "src/game/arena.ts",
+    "src/game/combos.ts",
+    "src/game/record.ts",
+    "src/main.ts",
+    "src/scene/performance.ts",
+    "src/ui/combo-book.ts",
+    "tests/glb-policy.test.mjs",
+    "tests/mobile-smoke.mjs",
+    "tests/v016-character.test.mjs",
+    "tests/v016-combat-core.test.mjs",
+    "tests/v016-combos.test.mjs",
+    "tests/v016-record.test.mjs",
+    "tests/verify.mjs"
+  ],
+  "features": [
+    {
+      "id": "feat-000001",
+      "label": "Independent growth",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "## How to play"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/verify.mjs",
+          "anchor": "await probe('GROWTH-001', () => {"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/game/arena.ts",
+          "anchor": "private land(f: Fighter, attack: Attack,candidates=this.hitCandidates(f,attack)) {"
+        }
+      ]
+    },
+    {
+      "id": "feat-000002",
+      "label": "Five attacks and mouse aim",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "## Controls"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/v016-combat-core.test.mjs",
+          "anchor": "test('P16-02 player commands only arm at fixed-step boundary; one chord and no same-tick progress',()=>{"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/game/arena.ts",
+          "anchor": "queueAttack(part:number,angle:number){"
+        }
+      ]
+    },
+    {
+      "id": "feat-000003",
+      "label": "Camera and stance",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "### Touch and graphics quick start"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/verify.mjs",
+          "anchor": "await probe('GB-06-PRODUCTION-CAMERA', async () => {"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/scene/performance.ts",
+          "anchor": "export function fittedCameraBounds(root: T.Object3D, target: T.Box3, skinned: boolean) {"
+        }
+      ]
+    },
+    {
+      "id": "feat-000004",
+      "label": "Shared fighter roster",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "## Meet the fighters"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/v016-character.test.mjs",
+          "anchor": "test('all fighters use identical mechanics in all three modes', () => {"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/game/arena.ts",
+          "anchor": "export const roster = ['Frank the Tank', 'Bun Diesel', 'Fizz Kid', 'Clackodile'] as const"
+        }
+      ]
+    },
+    {
+      "id": "feat-000005",
+      "label": "Custom GLB fighters",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "## Custom GLB fighters"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/glb-policy.test.mjs",
+          "anchor": "test('A-01: accepts original weighted/rigid rigs and embedded PNG preflight', () => {"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/characters/import.ts",
+          "anchor": "export async function decodeFighter(data: ArrayBuffer) {"
+        }
+      ]
+    },
+    {
+      "id": "feat-000006",
+      "label": "Survival",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "### Game modes"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/v016-record.test.mjs",
+          "anchor": "test('P16-06 records survive denied storage and accept only increasing legitimate live survival scores',()=>{"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/game/record.ts",
+          "anchor": "export class RecordStore{"
+        }
+      ]
+    },
+    {
+      "id": "feat-000007",
+      "label": "Boss Fight",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "### Game modes"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/verify.mjs",
+          "anchor": "await probe('BOSS-001', () => {"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/game/arena.ts",
+          "anchor": "spawn() {"
+        }
+      ]
+    },
+    {
+      "id": "feat-000008",
+      "label": "Height Race",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "### Game modes"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/verify.mjs",
+          "anchor": "await probe('RACE-001', () => {"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/game/arena.ts",
+          "anchor": "private advanceFixed(x:number,z:number,aim:number,held:readonly number[]){"
+        }
+      ]
+    },
+    {
+      "id": "feat-000009",
+      "label": "Cartoon spectacle",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "## How to play"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/verify.mjs",
+          "anchor": "await probe('P15-02-RENDERED-LIFECYCLE-ENDURANCE', async () =>"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/main.ts",
+          "anchor": "function impact(e: Impact) {"
+        }
+      ]
+    },
+    {
+      "id": "feat-000010",
+      "label": "Offline browser build",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "## Offline play and saved data"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/verify.mjs",
+          "anchor": "await probe('OFFLINE-001', async () => {"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "build.mjs",
+          "anchor": "const policy=`default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src blob:; connect-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'`"
+        }
+      ]
+    },
+    {
+      "id": "feat-000011",
+      "label": "Cross-platform desktop qualification (bounded)",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "### Touch and graphics quick start"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/mobile-smoke.mjs",
+          "anchor": "const browser = await (useWebKit ? webkit : chromium).launch({"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/scene/performance.ts",
+          "anchor": "export class QualityPolicy {"
+        }
+      ]
+    },
+    {
+      "id": "feat-000012",
+      "label": "Younger-player comfort/privacy safeguards (bounded)",
+      "documented_in": [
+        {
+          "path": "docs/player-guide.md",
+          "anchor": "## Offline play and saved data"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/verify.mjs",
+          "anchor": "await probe('P15-01-CADENCE-PARITY', () => cadenceReplay(browser,url))"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/main.ts",
+          "anchor": "function syncTouchLayout() {"
+        }
+      ]
+    },
+    {
+      "id": "feat-000013",
+      "label": "Deterministic named combos and anti-spam",
+      "documented_in": [
+        {
+          "path": "docs/combo-book.md",
+          "anchor": "# Combo Book \u2014 v0.1.6 candidate"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/v016-combos.test.mjs",
+          "anchor": "test('P16-03 actual fatigue arithmetic agrees with independent finite lattice',()=>{"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/game/combos.ts",
+          "anchor": "export function damageFor(part:number,level:number,history:readonly number[]){"
+        }
+      ]
+    },
+    {
+      "id": "feat-000014",
+      "label": "Three bounded combo abilities",
+      "documented_in": [
+        {
+          "path": "docs/combo-book.md",
+          "anchor": "## Abilities"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/v016-combos.test.mjs",
+          "anchor": "test('P16-05 real Momentum, Crowd Breaker and Big Finale effects use preimpact state and one primary',()=>{"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/game/combos.ts",
+          "anchor": "export function abilityUnlocked(effect:Ability,kills:number,mask:number){const r=ABILITY_REQUIREMENTS[effect];return !!r&&kills>=r.kills&&[0,1,2,3,4].filter(i=>mask&(1<<i)).length>=r.limbs}"
+        }
+      ]
+    },
+    {
+      "id": "feat-000015",
+      "label": "Combo Book and separate practice",
+      "documented_in": [
+        {
+          "path": "docs/combo-book.md",
+          "anchor": "# Combo Book \u2014 v0.1.6 candidate"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/v016-combos.test.mjs",
+          "anchor": "test('P16-04 every canonical recipe genuinely lands on same primary or own-KO relay',()=>{"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "src/ui/combo-book.ts",
+          "anchor": "export function renderComboBook(parent:HTMLElement,practice:(combo:Combo,drill:'duel'|'relay',trial:boolean)=>void){"
+        }
+      ]
+    },
+    {
+      "id": "feat-000016",
+      "label": "Original Clackodile fighter",
+      "documented_in": [
+        {
+          "path": "docs/characters/clackodile.md",
+          "anchor": "# Clackodile \u2014 original fighter"
+        }
+      ],
+      "changed_in": [
+        {
+          "path": "docs/combat-v0.1.6-evidence.md",
+          "anchor": "## Baseline and ordered gates"
+        }
+      ],
+      "tested_by": [
+        {
+          "path": "tests/v016-character.test.mjs",
+          "anchor": "test('Clackodile actual original GLB passes the unmodified production importer', async () => {"
+        }
+      ],
+      "implemented_in": [
+        {
+          "path": "scripts/export-clackodile.mjs",
+          "anchor": "export async function exportClackodile() {"
+        }
+      ]
+    }
+  ]
+}

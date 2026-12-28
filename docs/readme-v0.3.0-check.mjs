@@ -1,6 +1,6 @@
 // README v0.3.0 verification only. Does not change game code, run network or publish.
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync, statSync } from 'node:fs'
+import { readFileSync, openSync, fstatSync, closeSync, statSync } from 'node:fs'
 import { dirname, resolve, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
@@ -19,7 +19,21 @@ const hashes = {
   "growth-comparison-v0.1.5.webp": "33daa7d15beabfb194ae03636d5eac1233fe8661fec6758f666addbe56ce794a"
 }
 const sha256 = b => createHash('sha256').update(b).digest('hex')
-const noFences = md => md.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[^\n]*$/gm,'').replace(/<!--[\s\S]*?-->/g,'')
+function noFences(md) {
+ const text=md.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[^\n]*$/gm,'\n')
+ // Ignore comments for link/heading analysis, not for HTML sanitization.
+ // Keep a separator so removed content cannot join unrelated delimiters.
+ const parts=[]; let start=0
+ while(start<text.length){
+  const open=text.indexOf('<!--',start)
+  if(open===-1){parts.push(text.slice(start));break}
+  parts.push(text.slice(start,open),'\n')
+  const close=text.indexOf('-->',open+4)
+  if(close===-1) break
+  start=close+3
+ }
+ return parts.join('')
+}
 const slug = s => s.toLowerCase().replace(/[`*_~]/g,'').replace(/[^\p{L}\p{N}\s-]/gu,'').trim().replace(/\s/g,'-')
 function anchors(md) {
  const out=new Set(),counts=new Map()
@@ -41,13 +55,26 @@ function localTarget(source,target) {
  const full=raw?resolve(root,dirname(source),decodeURIComponent(raw)):resolve(root,source)
  const path=relative(root,full)
  assert.ok(path&&!path.startsWith('..'+sep)&&path!=='..'&&!path.startsWith(sep),'link outside repository: '+target)
- assert.ok(existsSync(full),source+': missing '+target)
- if(hash) assert.ok(statSync(full).isFile()&&anchors(readFileSync(full,'utf8')).has(decodeURIComponent(hash)),source+': missing anchor '+target)
+ if(!hash){
+  assert.ok(statSync(full,{throwIfNoEntry:false}),source+': missing '+target)
+ }else{
+  // Open once and check/read that same descriptor; never stat then reopen a path.
+  let fd
+  try { fd=openSync(full,'r') } catch(error) {
+   if(error.code==='ENOENT'||error.code==='ENOTDIR') assert.fail(source+': missing '+target)
+   throw error
+  }
+  try {
+   assert.ok(fstatSync(fd).isFile()&&anchors(readFileSync(fd,'utf8')).has(decodeURIComponent(hash)),source+': missing anchor '+target)
+  }finally{closeSync(fd)}
+ }
  return path
 }
-// Negative controls: rejected missing file, missing heading, and duplicated ID.
+// Negative controls: missing file, heading, duplicate ID, delimiter reconstruction, and directory anchor.
 assert.throws(()=>localTarget('README.md','docs/__missing-readme-v030__.md'),/missing/)
 assert.throws(()=>localTarget('README.md','docs/player-guide.md#__missing_v030_heading__'),/missing anchor/)
+assert.ok(!noFences('A<!<!--x-->--B').includes('<!--'),'comment masking must not reconstruct a delimiter')
+assert.throws(()=>localTarget('README.md','docs#invalid'),/missing anchor/)
 const oldIds=ids(read('docs/readme-technique-review.md')),newIds=ids(read('docs/readme-v0.3.0-techniques.md'))
 assert.throws(()=>checkIds(oldIds,[...newIds.slice(0,-1),newIds[0]]))
 checkIds(oldIds,newIds)
@@ -76,4 +103,4 @@ if(process.argv.includes('--build')){
  assert.equal(sha256(readFileSync(resolve(root,'dist/Growbunga.html'))),expected)
  build='exact verified gameplay baseline'
 }
-console.log(JSON.stringify({documents:docsCount,localLinks:linkCount,externalLinksNotNetworkChecked:externalCount,techniqueIds:newIds.length,captureHashes:Object.keys(hashes).length,negativeControls:3,build},null,2))
+console.log(JSON.stringify({documents:docsCount,localLinks:linkCount,externalLinksNotNetworkChecked:externalCount,techniqueIds:newIds.length,captureHashes:Object.keys(hashes).length,negativeControls:5,build},null,2))

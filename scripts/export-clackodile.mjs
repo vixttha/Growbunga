@@ -38,6 +38,19 @@ export async function exportClackodile() {
     for(const i of parts)if(children[i]!==anchor)pivot.attach(children[i])
     anchor.removeFromParent()
   }
+  // Use canonical float32 linear colors in the exported material only. V8
+  // may differ in the final bit of the sRGB conversion between Node patches;
+  // glTF material values are floats. Never mutate the shared game materials.
+  const exportMaterials=new Map()
+  root.traverse(o=>{
+    if(!o.isMesh)return
+    if(!exportMaterials.has(o.material)){
+      const copy=o.material.clone()
+      copy.color.setRGB(Math.fround(copy.color.r),Math.fround(copy.color.g),Math.fround(copy.color.b))
+      exportMaterials.set(o.material,copy)
+    }
+    o.material=exportMaterials.get(o.material)
+  })
   root.updateMatrixWorld(true)
   // GLTFExporter uses FileReader for Blob serialization; this Node-only adapter
   // does not alter the game runtime or the browser importer.

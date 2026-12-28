@@ -56,3 +56,13 @@ test('Clackodile actual original GLB passes the unmodified production importer',
     }
   }finally{costume.dispose();loaded.dispose()}
 })
+
+test('Clackodile export has repeatable bytes and canonical float32 material colors', async () => {
+  const { exportClackodile } = await import('../scripts/export-clackodile.mjs')
+  const a=Buffer.from(await exportClackodile()),b=Buffer.from(await exportClackodile())
+  assert.deepEqual(a,b)
+  const jsonLength=a.readUInt32LE(12)
+  const document=JSON.parse(a.subarray(20,20+jsonLength).toString('utf8'))
+  for(const material of document.materials)for(const channel of material.pbrMetallicRoughness.baseColorFactor)
+    assert.equal(channel,Math.fround(channel))
+})

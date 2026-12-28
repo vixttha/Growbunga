@@ -22,8 +22,8 @@ let page = html
   .replace('/* STYLES */', () => css)
   .replace('<!-- THREE_NOTICE -->', () => `<!--\n${notice}\n-->`)
   .replace('/* GAME */', () => js)
-const script=page.match(/<script>([\s\S]*?)<\/script>/)?.[1]
-if(!script || (page.match(/<script>/g)||[]).length!==1)throw new Error('Expected one inline script')
+const script=page.match(/<script>([\s\S]*?)<\/script>/i)?.[1]
+if(!script || (page.match(/<script>/gi)||[]).length!==1)throw new Error('Expected one inline script')
 const hash=createHash('sha256').update(script).digest('base64')
 const policy=`default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src blob:; connect-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'`
 page=page.replace('/* CSP */',()=>policy)

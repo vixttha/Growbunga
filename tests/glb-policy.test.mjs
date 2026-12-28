@@ -450,3 +450,36 @@ test('R-09: nonindexed triangle lists remain accepted', async () => {
   assert.equal(model.validate(guessJoints(model.names)), null)
   model.dispose()
 })
+
+// R-10: topology and material witnesses must belong to the same draw.
+function splitVisibilityFixture(variant, keepVisibleTriangle = false) {
+  return mutateGlb((g, bin) => {
+    g.materials.push({...g.materials[0], alphaMode:'BLEND',
+      pbrMetallicRoughness:{...g.materials[0].pbrMetallicRoughness,baseColorFactor:[1,1,1,0]}})
+    const extra = []
+    let offset = bin.length
+    for (const mesh of g.meshes) {
+      const p = mesh.primitives[0], a = g.accessors[p.indices], v = g.bufferViews[a.bufferView]
+      const original = Buffer.from(bin.subarray(v.byteOffset, v.byteOffset+v.byteLength))
+      const value = g.accessors.push({...a,bufferView:g.bufferViews.push({buffer:0,byteOffset:offset,byteLength:original.length})-1})-1
+      mesh.primitives.push({...p,indices:value,material:1})
+      extra.push(original); offset += original.length
+      for (let i=0;i<a.count;i+=3) {
+        if (keepVisibleTriangle && i===0) continue
+        const off=v.byteOffset+i*2
+        bin.writeUInt16LE(bin.readUInt16LE(off),off+2)
+      }
+    }
+    return Buffer.concat([bin,...extra])
+  },variant)
+}
+for (const variant of ['validRigid','validWeighted']) {
+  test('R-10: rejects split material/topology witness '+variant, async () => {
+    await assert.rejects(importFighter(asFile(splitVisibilityFixture(variant))), /visible material/)
+  })
+  test('R-10: accepts mixed invisible/visible usable geometry '+variant, async () => {
+    const model=await importFighter(asFile(splitVisibilityFixture(variant,true)))
+    try { assert.equal(model.validate(guessJoints(model.names)),null) }
+    finally { model.dispose() }
+  })
+}

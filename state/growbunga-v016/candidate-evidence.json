@@ -1,0 +1,63 @@
+{
+  "candidate_only": true,
+  "source": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+  "qualification_checkout": "837a6eda0118ca32461e782872aa3ad7d693204f",
+  "tree": "d7a56d651adc026253da386b36fd622bdefc4eaf",
+  "run": {
+    "id": 52391916481,
+    "head_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "html_url": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+  },
+  "jobs": [
+    {
+      "id": 162058364427,
+      "name": "Verify macOS (Node 24 + 22)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162058364718,
+      "name": "Verify (windows-latest / Node 24)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162058364788,
+      "name": "Dependency & static security audit",
+      "conclusion": "success"
+    },
+    {
+      "id": 162058364800,
+      "name": "Verify (ubuntu-24.04 / Node 24)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162058364829,
+      "name": "Verify (windows-latest / Node 22)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162058364850,
+      "name": "Verify (ubuntu-24.04 / Node 22)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162058364881,
+      "name": "SAST (CodeQL javascript-typescript)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162061781961,
+      "name": "macOS receipt integrity",
+      "conclusion": "success"
+    },
+    {
+      "id": 162061895656,
+      "name": "Cross-platform standalone build reproducibility",
+      "conclusion": "success"
+    }
+  ],
+  "scope": "Native source mapping only; no release, merge or physical-device claims."
+}

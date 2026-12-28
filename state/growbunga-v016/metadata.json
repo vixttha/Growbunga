@@ -1,0 +1,18 @@
+{
+  "producer": {
+    "repository": "vixttha/Blender-Agent-Refinement-Toolkit",
+    "commit": "6af3c2025be3f51e02dca4e4502088c526aae6d1",
+    "path": "versions/v0.0.8",
+    "version": "0.9.109"
+  },
+  "capture": {
+    "kind": "github_actions",
+    "repository": "vixttha/Growbunga",
+    "run_id": "52393984352",
+    "attempt": "1",
+    "artifact_id": null,
+    "workflow_sha": "e493e5200fb1fe0f0e96e728b7e5d814dacb595d",
+    "run_source": "e493e5200fb1fe0f0e96e728b7e5d814dacb595d"
+  },
+  "association": null
+}

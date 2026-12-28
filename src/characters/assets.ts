@@ -21,10 +21,17 @@ export const ASSET_LIMITS: Readonly<Limits> = Object.freeze({
   characters: 4, sources: 8, sourceBytes: 128 * 1024 * 1024, resourceBytes: 256 * 1024 * 1024,
 })
 const cancelled = () => new Error('Character request superseded.')
-function equalBytes(a: ArrayBuffer, b: ArrayBuffer) {
+const REQUEST_DEADLINE_MS = 60_000
+const stalled = () => new Error('An import is still finishing. Retry shortly or reload; reload clears custom fighters.')
+export function equalBytes(a: ArrayBuffer, b: ArrayBuffer) {
   if (a.byteLength !== b.byteLength) return false
-  const x = new Uint8Array(a), y = new Uint8Array(b)
-  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false
+  // Exact comparison: compare aligned words, then all remaining bytes.
+  // No lossy fingerprint, security or cache-identity policy change.
+  const words = Math.floor(a.byteLength / 4)
+  const x = new Uint32Array(a,0,words), y = new Uint32Array(b,0,words)
+  for (let i=0;i<words;i++) if (x[i]!==y[i]) return false
+  const tailA = new Uint8Array(a,words*4), tailB = new Uint8Array(b,words*4)
+  for (let i=0;i<tailA.length;i++) if(tailA[i]!==tailB[i])return false
   return true
 }
 
@@ -40,6 +47,7 @@ export class AssetManager {
   private reads = 0
   private readReserved = 0
   private decoding = false
+  private stalledRequests = 0
   private queued?: () => void
   private instanceBytes = 0
   private hits = 0
@@ -107,8 +115,36 @@ export class AssetManager {
     if (this.resourceBytes() + bytes > this.limits.resourceBytes)
       throw new Error('Character resource budget exceeded. Remove an unused fighter.')
   }
+  // A caller deadline is not a native cancellation. The underlying operation
+  // retains its read/decoder/source reservations until actual settlement.
+  // Its effective current predicate prevents late publication.
+  private async deadline<V>(
+    current: () => boolean,
+    operation: (active: () => boolean, expired: () => boolean) => Promise<V>,
+  ): Promise<V> {
+    let expired = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const pending = operation(() => !expired && current(), () => expired)
+    const timeout = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        expired = true
+        this.stalledRequests++
+        reject(new Error('Import timed out. Retry shortly or reload; reload clears custom fighters.'))
+      }, REQUEST_DEADLINE_MS)
+    })
+    try { return await Promise.race([pending, timeout]) }
+    finally {
+      if (timer !== undefined) clearTimeout(timer)
+      if (expired) {
+        // Observe both outcomes, including a late native rejection, without
+        // making any capacity available before the underlying finally runs.
+        void pending.then(() => { this.stalledRequests-- }, () => { this.stalledRequests-- })
+      }
+    }
+  }
   private async serial<V>(fn: () => Promise<V>): Promise<V> {
     if (this.decoding) {
+      if (this.stalledRequests) throw stalled()
       if (this.queued) throw new Error('Character import queue is full.')
       await new Promise<void>(resolve => { this.queued = resolve })
     } else this.decoding = true
@@ -132,11 +168,17 @@ export class AssetManager {
     } finally { s.loading = false }
   }
   async prepare(file: File, current: () => boolean = () => true): Promise<Draft> {
+    return this.deadline(current, (active, expired) => this.prepareRequest(file, active, expired))
+  }
+  private async prepareRequest(file: File, current: () => boolean, expired: () => boolean): Promise<Draft> {
     if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > GLB_LIMITS.fileBytes)
       throw new Error('Choose a GLB smaller than 32 MB.')
     // Two bounded reads let a newer request pass a stalled obsolete File read;
     // only one decoder and one queued decoder are ever permitted.
-    if (this.reads >= 2 || this.drafts.size >= 2) throw new Error('Character import queue is full.')
+    if (this.reads >= 2 || this.drafts.size >= 2) {
+      if (this.stalledRequests) throw stalled()
+      throw new Error('Character import queue is full.')
+    }
     this.reserveSource(file.size)
     this.reads++
     this.readReserved += file.size
@@ -193,7 +235,10 @@ export class AssetManager {
           this.collect(s)
           // Failed decoder must not retain invalid source. A stale successful load
           // stays bounded in the cache and can serve the next identical request.
-          if (!s.template && !this.registered(s) && !this.protected(s)) this.sources.delete(s.id)
+          if ((!s.template || expired()) && !this.registered(s) && !this.protected(s)) {
+            this.evict(s)
+            this.sources.delete(s.id)
+          }
           throw error
         }
       })
@@ -228,6 +273,9 @@ export class AssetManager {
     return character
   }
   async select(model: number, current: () => boolean = () => true) {
+    return this.deadline(current, active => this.selectRequest(model, active))
+  }
+  private async selectRequest(model: number, current: () => boolean) {
     if (model >= 0 && model < roster.length) {
       if (!current()) throw cancelled()
       this.selected = model
@@ -294,7 +342,7 @@ export class AssetManager {
       instances: [...this.sources.values()].reduce((n, s) => n + s.instances, 0),
       drafts: this.drafts.size, sourceBytes: this.sourceBytes(), reservedSourceBytes: this.readReserved,
       resourceBytes: this.resourceBytes(), instanceBytes: this.instanceBytes, reads: this.reads,
-      decoding: this.decoding, queued: Boolean(this.queued), hits: this.hits, misses: this.misses,
+      decoding: this.decoding, queued: Boolean(this.queued), stalledRequests: this.stalledRequests, hits: this.hits, misses: this.misses,
       failures: this.failures, evictions: this.evictions, disposedTemplates: this.disposedTemplates,
     }
   }

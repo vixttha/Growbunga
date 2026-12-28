@@ -38,8 +38,10 @@ For the complete local test route, install Playwright Chromium first (on Linux u
 
 ~~~sh
 npx playwright install chromium
+npm run build
 npm run verify
 npm run test:browser
+npm run test:mobile
 npm run test:security
 npm audit --audit-level=high
 ~~~
@@ -50,21 +52,22 @@ npm audit --audit-level=high
 | `npm run build` | Type-checking and standalone HTML generation |
 | `npm run verify` | Mechanical, importer and browser probes |
 | `npm run test:browser` | Offline Chromium smoke journey |
+| `npm run test:mobile` | Four emulated Chromium phone/tablet layouts, touch input and rotation |
 | `npm run test:security` | Static security checks |
 | `npm audit --audit-level=high` | Dependency audit; high-or-higher findings block the check |
 
-A smoke pass is not full qualification. Local reviewer evidence on the exact 41-file predecessor: 78/78 Node tests, 45/45 probes in Chromium 158 on Linux (software rendering), offline browser smoke and static security (zero findings) passed; two builds matched the historical digest. Browser setup is not itself a gameplay test. These local results are narrower than the required six-cell CI evidence. Cancelled or missing jobs are not passing results. CI uses one main-target PR matrix per revision and one post-merge matrix; a successor waits for the predecessor's qualification. A targeted retry can recover an unallocated runner without restarting the entire matrix.
+A smoke pass is not full qualification. The verified v0.1.5 gameplay revision retains the 78 original unit tests and 45 baseline probes; the expanded suite contains 159 unit tests and 49 probes, including permanent cadence parity and rendered resource-lifecycle regressions. Cancelled or missing jobs do not count as passes. CI runs one main-target PR matrix per revision and a post-merge matrix; targeted retries can recover a canceled, unallocated runner without repeating successful cells.
 
 ## Reproducible builds and exact evidence
 
 The [CI workflow](../.github/workflows/verify.yml) runs on main-target pull request revisions and on pushes to main. Its six matrix cells cover Ubuntu 24.04, Windows and macOS, each with Node.js 22 and 24. It requires two identical builds per cell, security checks including the fail-closed CodeQL gate, and a final SHA-256 match across all six cells. CI artifacts are retained for seven days. The workflow uses read-only repository-content permission. There are no optional failure matrix cells; the matrix uses `fail-fast: false`. The hash gate depends on all verification and security jobs. Per-cell hash artifacts have OS/Node-specific names; the build-twice step uses Bash, on each OS. Cancelled or timed-out jobs have no test witness.
 
-The v0.1.4 engineering baseline at [d8c34cfa](https://github.com/vixttha/Growbunga/commit/d8c34cfa69b6433115276a19e717e10db12a2b54) passed [all 9 jobs, attempt 2](https://github.com/vixttha/Growbunga/actions/runs/52019380729/attempts/2): 78 unit tests and 45 probes in each matrix cell, offline browser smoke, security gates and matching standalone builds.
+The v0.1.4 main baseline [402c6e218](https://github.com/vixttha/Growbunga/commit/402c6e218e1aed6b707ae323bdf449ea068034c5) passed [all nine main CI jobs](https://github.com/vixttha/Growbunga/actions/runs/52078492777). The verified v0.1.5 gameplay revision [ca78126](https://github.com/vixttha/Growbunga/commit/ca78126d550336a96652617c15423f295bb170d1) passed [all nine PR CI jobs, attempt 2](https://github.com/vixttha/Growbunga/actions/runs/52173423847/attempts/2): 159 unit tests, 49 mechanical/import/browser probes and four Chromium mobile layouts per cell; four additional WebKit layouts on macOS Node 24. Each desktop smoke logged zero page/console errors. Static security and strict CodeQL had zero findings; the existing low-severity development dependency advisory remains documented. A classifier-approved retry recovered the macOS Node 24 job canceled before allocation, preserving the earlier seven successful jobs. The final artifact comparison checked all six receipt identities and actual build bytes. P15-01 confirms equivalent combat traces under different presentation cadences; P15-02 renders twelve matches and verifies stable warmed resource counts.
 
-Baseline standalone SHA-256:
+v0.1.5 tested standalone SHA-256:
 
 ~~~text
-d35d89dafa9d26dca046d74865ba98eeba6fb76a36878bdd7e34a04e5cc8ad2c
+0ed4719f6e190ec6b7fd684fea5794f54ee0d6da1b63b0147562d2ff985394b6
 ~~~
 
 To calculate the digest of your own built HTML:
@@ -73,7 +76,7 @@ To calculate the digest of your own built HTML:
 node -e "const fs=require('node:fs'),c=require('node:crypto');console.log(c.createHash('sha256').update(fs.readFileSync('dist/Growbunga.html')).digest('hex'))"
 ~~~
 
-Repeat the build and digest to compare. The historical receipt above establishes only the named commit and observed test environments. The subsequent README-only run [52059557486, attempt 1](https://github.com/vixttha/Growbunga/actions/runs/52059557486/attempts/1) passed seven of nine jobs; macOS Node 24 was cancelled before allocation and the final hash job was skipped. This is not a code-failure witness or a fresh qualification pass. Check [current Actions results](https://github.com/vixttha/Growbunga/actions) for any newer commit, including documentation revisions. Automated Chromium checks do not prove all browsers, physical GPUs or arbitrary third-party assets work.
+Repeat the build and digest to compare. These receipts establish the named commits and observed environments only; the six hashes matched for the v0.1.5 tested source. Check [current Actions results](https://github.com/vixttha/Growbunga/actions) for newer revisions, including documentation-only changes. Automated browser checks do not prove physical GPU/device performance or arbitrary third-party asset compatibility.
 
 ## Project tools
 
@@ -97,16 +100,16 @@ The source walkthrough does not need API keys or deployment credentials. If perm
 
 ## Roadmap and limitations
 
-v0.1.4 is about asset management, not delivery of all future character models. Performance/physical-device profiling, deeper combat work and the universal animation system remain separate engineering stages. See the [pipeline](../docs/engineering-pipeline.md). Do not infer a published release or completed feature from planned documentation.
+v0.1.4 delivered asset management. v0.1.5 adds independent render pacing, adaptive quality and mobile controls. Physical-device profiling, v0.1.6 combat mechanics and v0.1.7 universal animation remain separate work. See the [pipeline](../docs/engineering-pipeline.md). Do not infer a published release or completed feature from planned documentation.
 
-Desktop keyboard and mouse/trackpad are the intended controls. Mobile touch play, gamepads and multiplayer are not qualified. Current GLB restrictions are intentional; a model passing a standalone GLB validator can still be rejected by the game.
+Desktop keyboard and mouse/trackpad and emulated phone/tablet touch layouts are tested. Physical mobile devices, gamepads and multiplayer are not qualified. Current GLB restrictions are intentional; a model passing a standalone GLB validator can still be rejected by the game.
 
 
 ## Documentation review
 
-The screenshot in the homepage and player guide is an actual offline Survival capture of the v0.1.4 standalone built from the exact 41-file predecessor `9964e4ed1e2e3d26f8d134f6e69de64a00c1809d` (matching historical game hash above). Captured on Linux using Chromium 158 with software rendering, at 1280 × 720; no page errors or HTTP requests were observed during the short start journey. The WebP encoding SHA-256 is `d04c46ba1da88d46c1a5a767b5382a9c83615d60fc4c0a40566dca9c4eb2dad0`. It is an illustrative game view, not a hardware performance benchmark.
+The screenshot in the homepage and player guide is an actual offline Survival capture of the v0.1.4 standalone built from the exact 41-file predecessor `9964e4ed1e2e3d26f8d134f6e69de64a00c1809d` (matching the v0.1.4 historical game hash `d35d89dafa9d26dca046d74865ba98eeba6fb76a36878bdd7e34a04e5cc8ad2c`). Captured on Linux using Chromium 158 with software rendering, at 1280 × 720; no page errors or HTTP requests were observed during the short start journey. The WebP encoding SHA-256 is `d04c46ba1da88d46c1a5a767b5382a9c83615d60fc4c0a40566dca9c4eb2dad0`. It is an illustrative game view, not a hardware performance benchmark.
 
-Documentation version: Unified Master 2.0 (independent from game v0.1.4). This is a review candidate, not the main homepage or a published game release. For the earlier README see [its exact source](https://github.com/vixttha/Growbunga/blob/9964e4ed1e2e3d26f8d134f6e69de64a00c1809d/README.md).
+Documentation version: Unified Master 2.0, refreshed for v0.1.5. Screenshot remains explicitly historical; this is not a published game release. For the earlier README see [its exact source](https://github.com/vixttha/Growbunga/blob/9964e4ed1e2e3d26f8d134f6e69de64a00c1809d/README.md).
 
 The [Unified Master 2.0 technique review](readme-technique-review.md) documents the candidate's selected library techniques, applicability, and verification boundaries. It does not grant authority to change main or publish a release.
 
@@ -117,3 +120,8 @@ The [Unified Master 2.0 technique review](readme-technique-review.md) documents 
 Growbunga's original project files are offered under [PolyForm Strict 1.0.0](../LICENSE), a source-available license with noncommercial-use restrictions and no copyright grant for redistribution or derivative works. Obtain separate owner permission for uses outside the license. The actual license text controls.
 
 The project owner may distribute official standalone builds directly for personal offline play. This package is marked `private: true` and is not intended for npm publication. Three.js retains its [MIT license](https://github.com/mrdoob/three.js/blob/r183/LICENSE), embedded in the standalone HTML. Third-party dependencies and imported assets retain their own applicable terms.
+
+
+## v0.1.5 performance and mobile verification
+
+See [performance implementation and evidence](performance.md). Use `npm run test:mobile` for Chromium touch/viewport tests; select WebKit via the environment variable `GROWBUNGA_BROWSER=webkit` with an installed Playwright WebKit browser. Chromium is tested offline; WebKit loads the same local file with HTTP(S) requests actively rejected. `npm run benchmark` reports software-rendered frame times (not GPU certification); `node tests/draw-call-receipt.mjs <baseline.html> <candidate.html>` compares actual GL draw invocations under matching fixed views. Existing verification, deterministic CI matrix, and security gates remain mandatory. Physical hardware benchmarks and device-specific WebGL support are not proven by emulation. v0.1.6 combat and v0.1.7 animation are deliberately separate.

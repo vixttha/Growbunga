@@ -431,3 +431,131 @@ test('MR-STK-02/03: registry rejects both real importer counterexamples transact
   m.purgeIdle()
   assert.equal(m.snapshot().resourceBytes, 0)
 })
+
+test('R-04: stalled decoder times out callers without freeing live reservations or publishing late results', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const gate = deferred(), entered = deferred()
+  const { manager: m, counters } = fake({}, async n => {
+    if (n === 1) { entered.resolve(); await gate.promise }
+  })
+  const watch = promise => promise.then(d => { d.release(); return 'unexpected success' }, e => e.message)
+  const a = watch(m.prepare(unique(1)))
+  await entered.promise
+  const b = watch(m.prepare(unique(2)))
+  await new Promise(r => setImmediate(r))
+  assert.equal(m.snapshot().queued, true)
+  const before = m.snapshot()
+  try {
+    t.mock.timers.tick(60_000)
+    const observed = p => Promise.race([p, new Promise(r => setImmediate(() => r('still pending')))])
+    assert.match(await observed(a), /timed out/)
+    assert.match(await observed(b), /timed out/)
+    const stalled = m.snapshot()
+    assert.equal(stalled.reads, 2)
+    assert.equal(stalled.decoding, true)
+    assert.equal(stalled.resourceBytes, before.resourceBytes)
+    assert.equal(stalled.reservedSourceBytes, before.reservedSourceBytes)
+    assert.equal(stalled.stalledRequests, 2)
+    await assert.rejects(m.prepare(unique(3)), /reload/)
+    await m.select(0)
+    assert.equal(m.selectedModel, 0)
+    assert.equal(counters.loads, 1)
+  } finally {
+    gate.resolve()
+    await Promise.all([a, b])
+    await new Promise(r => setImmediate(r))
+  }
+  assert.equal(counters.loads, 1, 'timed-out queued work must never start another decode')
+  assert.equal(counters.closed, 1, 'late decoded template must be released once')
+  const clean = m.snapshot()
+  for (const key of ['reads','drafts','sources','sourceBytes','reservedSourceBytes','resourceBytes','stalledRequests'])
+    assert.equal(clean[key], 0, key)
+  assert.equal(clean.decoding, false)
+  assert.equal(clean.queued, false)
+  const recovered = await add(m, unique(3))
+  assert.equal(m.get(recovered.model), recovered)
+})
+
+test('R-04: stalled file read retains budget, a newer valid request can still finish', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const gate = deferred(), entered = deferred()
+  const { manager: m, counters } = fake()
+  const f = unique(1)
+  const old = {size: f.size, async arrayBuffer() { entered.resolve(); await gate.promise; return f.arrayBuffer() }}
+  const a = m.prepare(old).then(d => { d.release(); return 'unexpected success' }, e => e.message)
+  await entered.promise
+  try {
+    t.mock.timers.tick(60_000)
+    assert.match(await Promise.race([a, new Promise(r => setImmediate(() => r('still pending')))]), /timed out/)
+    assert.equal(m.snapshot().reservedSourceBytes, f.size)
+    assert.equal(m.snapshot().reads, 1)
+    const newer = await add(m, unique(2))
+    assert.equal(m.selectedModel, newer.model)
+    assert.equal(counters.loads, 1)
+  } finally {
+    gate.resolve()
+    await a
+    await new Promise(r => setImmediate(r))
+  }
+  assert.equal(m.snapshot().reservedSourceBytes, 0)
+  assert.equal(m.snapshot().reads, 0)
+  assert.equal(m.snapshot().stalledRequests, 0)
+  assert.equal(counters.loads, 1)
+})
+
+test('R-04: evicted fighter selection times out without changing current selection; late decode can be reused safely', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const gate = deferred(), entered = deferred()
+  const { manager: m, counters } = fake({}, async n => { if (n === 2) { entered.resolve(); await gate.promise } })
+  const fighter = await add(m, unique(1))
+  await m.select(0)
+  m.purgeIdle()
+  const selection = m.select(fighter.model).then(() => 'unexpected success', e => e.message)
+  await entered.promise
+  try {
+    t.mock.timers.tick(60_000)
+    assert.match(await Promise.race([selection, new Promise(r => setImmediate(() => r('still pending')))]), /timed out/)
+    assert.equal(m.selectedModel, 0)
+    assert.equal(m.snapshot().registered, 1)
+    assert.equal(m.snapshot().decoding, true)
+    assert.equal(m.snapshot().stalledRequests, 1)
+    assert.equal(m.snapshot().resourceBytes, 110)
+  } finally {
+    gate.resolve()
+    await selection
+    await new Promise(r => setImmediate(r))
+  }
+  assert.equal(m.selectedModel, 0)
+  assert.equal(m.snapshot().stalledRequests, 0)
+  assert.equal(m.snapshot().decoding, false)
+  await m.select(fighter.model)
+  assert.equal(m.selectedModel, fighter.model)
+  assert.equal(counters.loads, 2)
+  m.remove(fighter.model)
+  assert.equal(counters.closed, 2)
+  assert.equal(m.snapshot().resourceBytes, 0)
+})
+
+test('R-04: late native rejection after timeout releases every reservation and allows a fresh import', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const entered = deferred()
+  let rejectDecode
+  const gate = new Promise((_resolve, reject) => { rejectDecode = reject })
+  const { manager: m, counters } = fake({}, async n => { if (n === 1) { entered.resolve(); await gate } })
+  const request = m.prepare(unique(1)).then(d => { d.release(); return 'unexpected success' }, e => e.message)
+  await entered.promise
+  try {
+    t.mock.timers.tick(60_000)
+    assert.match(await Promise.race([request, new Promise(r => setImmediate(() => r('still pending')))]), /timed out/)
+    assert.equal(m.snapshot().resourceBytes, 110)
+  } finally {
+    rejectDecode(new Error('Native decode failed late'))
+    await request
+    await new Promise(r => setImmediate(r))
+  }
+  for (const key of ['reads','drafts','sources','sourceBytes','reservedSourceBytes','resourceBytes','stalledRequests'])
+    assert.equal(m.snapshot()[key], 0, key)
+  assert.equal(m.snapshot().decoding, false)
+  assert.equal(counters.closed, 0)
+  assert.ok(await add(m, unique(2)))
+})

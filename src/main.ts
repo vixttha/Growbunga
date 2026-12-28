@@ -4,6 +4,8 @@ import { Sound } from './audio/sound.ts'
 import { assignJoints } from './characters/import.ts'
 
 import { AssetManager, type Draft } from './characters/assets.ts'
+import { QualityPolicy, RenderCadence, changedValue, type QualityMode, type RenderRate } from './scene/performance.ts'
+import { TouchInput, AttackInputs } from './ui/touch-input.ts'
 
 declare global {
   interface Window {
@@ -12,7 +14,69 @@ declare global {
   }
 }
 const el = (id: string) => document.getElementById(id)!
-const view = new View()
+function createView() {
+  try { return new View() }
+  catch {
+    el('graphicsErrorText').textContent = 'This browser cannot start the 3D graphics. Try a browser or device with WebGL2 support.'
+    el('graphicsError').hidden = false
+    ;(el('graphicsReload') as HTMLButtonElement).onclick = () => window.location.reload()
+    // Fail closed with visible guidance, not an unusable simulation.
+    return null
+  }
+}
+function boot() {
+const createdView = createView()
+if(!createdView)return
+const view: View = createdView
+const quality = new QualityPolicy()
+const cadence = new RenderCadence()
+const touch = new TouchInput()
+const touchMedia = window.matchMedia('(pointer: coarse)')
+let touchEnabled = touchMedia.matches
+const hudValues = new Map<string,string>()
+const elements = new Map<string,HTMLElement>()
+const cachedEl = (id:string) => { let e=elements.get(id); if(!e){e=el(id);elements.set(id,e)} return e }
+const setText = (id:string,value:string) => changedValue(hudValues,id,value,v=>cachedEl(id).textContent=v)
+const setStyle = (id:string,key:'background'|'opacity'|'left'|'top',value:string) => changedValue(hudValues,id+':'+key,value,v=>cachedEl(id).style[key]=v)
+let contextLost = false
+let lastRenderedAt = 0
+let layoutWidth = 0
+let layoutHeight = 0
+function syncGraphics() {
+  view.setQuality(quality.level)
+  const status = ' ' + quality.level.toUpperCase() + ' · ' + (quality.fps === 'display' ? 'Display refresh' : quality.fps+' FPS target')
+  setText('graphicsStatus', status)
+}
+function syncTouchLayout() {
+  layoutWidth = innerWidth
+  layoutHeight = innerHeight
+  const controls = el('touchControls')
+  controls.hidden = state !== 'game' || !touchEnabled
+  const inset = controls.hidden ? 0 : controls.getBoundingClientRect().height
+  document.body.classList.toggle('touch-play', !controls.hidden)
+  document.body.classList.toggle('touch-capable',touchEnabled)
+  for(let i=0;i<indicators.length;i++)indicators[i].label.textContent=(touchEnabled?['L FIST','R FIST','L FOOT','R FOOT','HEAD']:['L CLICK','R CLICK','Q','E','SPACE'])[i]
+  el('hud').style.bottom = inset+'px'
+  view.setViewportInset(inset)
+  if (game && (state === 'game' || state === 'end')) view.updateCombatCamera(game, 0)
+}
+function clearTouches() {
+  for(const id of touch.ids())attackInputs.release('touch:'+id)
+  touch.clear()
+  el('moveKnob').style.transform = 'translate(-50%, -50%)'
+  el('touchAttacks').querySelectorAll('button').forEach(b=>b.removeAttribute('aria-pressed'))
+}
+function resetPerformanceSamples() { quality.resetSamples(); cadence.reset(); lastRenderedAt = 0 }
+// Resize notification can arrive after a viewport dimension change. Cancel stale
+// touch ownership before consuming any input on the new viewport, even if no
+// resize event has been delivered. Idempotent on a delayed duplicate event.
+function reconcileViewport() {
+  if (layoutWidth === innerWidth && layoutHeight === innerHeight) return
+  clearTouches()
+  syncTouchLayout()
+  resetPerformanceSamples()
+}
+
 const sound = new Sound()
 const assets = new AssetManager()
 const PREVIEW_MODEL = -1
@@ -34,7 +98,7 @@ let record = 0
 let sessionOnly = false
 let importToken = 0
 const keys = new Set<string>()
-const held = new Set<number>()
+const attackInputs = new AttackInputs()
 const bindings: Record<string, number> = { KeyJ: 0, KeyK: 1, KeyQ: 2, KeyE: 3, Space: 4 }
 const isReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -56,15 +120,18 @@ const indicators = moves.map((_name, i) => {
   const bar = document.createElement('i')
   node.append(label, level, bar)
   el('moves').append(node)
-  return { level, bar }
+  return { label, level, bar }
 })
 function syncCameraUI() {
   el('camOverview').setAttribute('aria-pressed', String(view.overview))
 }
 function change(next: typeof state) {
   state = next
-  held.clear()
+  attackInputs.clear()
   keys.clear()
+  clearTouches()
+  hudValues.clear()
+  resetPerformanceSamples()
   el('menu').hidden = state !== 'menu'
   el('hud').hidden = state !== 'game'
   el('pause').hidden = state !== 'game'
@@ -72,6 +139,9 @@ function change(next: typeof state) {
   el('resume').hidden = state !== 'pause'
   el('retry').hidden = state !== 'end'
   el('setup').hidden = state !== 'setup'
+  el('graphics').hidden = state !== 'menu' && state !== 'pause'
+  syncTouchLayout()
+  syncGraphics()
   if (state === 'pause' || state === 'menu' || state === 'end') sound.stop()
   if (state === 'menu') {
     preview = undefined
@@ -110,7 +180,7 @@ function start(mode: (typeof modes)[number]) {
   importToken++
   sound.start()
   view.clear()
-  view.resetCamera()
+  view.resetCamera(true)
   syncCameraUI()
   game = new Arena(mode, model, impact)
   slow = captionTime = 0
@@ -131,10 +201,10 @@ function start(mode: (typeof modes)[number]) {
 }
 function hud(g: Arena) {
   const p = g.player
-  el('health').textContent = p.hp + ' HP'
-  el('health').style.background = 'linear-gradient(90deg,#ff336c ' + p.hp + '%,#4f365d ' + p.hp + '%)'
-  el('meter').textContent = meters(p.size)
-  el('score').textContent = p.kills + ' KOs  ·  ' + assets.name(p.model).toUpperCase()
+  setText('health',p.hp + ' HP')
+  setStyle('health','background','linear-gradient(90deg,#ff336c ' + p.hp + '%,#4f365d ' + p.hp + '%)')
+  setText('meter',meters(p.size))
+  setText('score',p.kills + ' KOs  ·  ' + assets.name(p.model).toUpperCase())
   const goal =
     g.mode === 'Height Race'
       ? clock(g.time) + '  /  BEAT ' + meters(roof)
@@ -145,16 +215,15 @@ function hud(g: Arena) {
           (g.mode === 'Survival'
             ? '  ·  ' + (sessionOnly ? 'SESSION' : 'BEST') + ' ' + meters(record)
             : ' / 3')
-  el('goal').textContent = goal
+  setText('goal',goal)
   const flashScale = isReducedMotion() ? 0.35 : 1
-  el('damage').style.opacity = String(Math.min(1, p.flash * 6) * flashScale)
-  el('caption').style.opacity = String(Math.min(1, captionTime * 5))
-  el('cross').style.left = (view.cursor.x + 1) * 50 + '%'
-  el('cross').style.top = (1 - view.cursor.y) * 50 + '%'
+  setStyle('damage','opacity',String(Math.min(1, p.flash * 6) * flashScale))
+  setStyle('caption','opacity',String(Math.min(1, captionTime * 5)))
+  setStyle('cross','left',(view.cursor.x + 1) * 50 + '%')
+  setStyle('cross','top',(1 - view.cursor.y) * 50 + '%')
   indicators.forEach(({ level, bar }, i) => {
-    level.textContent =
-      (i === 2 || i === 3) && p.levels[i] >= 4 ? 'STOMP ' + p.levels[i] : '+' + p.levels[i]
-    bar.style.width = Math.max(0, 100 - p.cooldown[i] * 150) + '%'
+    changedValue(hudValues,'level'+i,(i === 2 || i === 3) && p.levels[i] >= 4 ? 'STOMP ' + p.levels[i] : '+' + p.levels[i],v=>level.textContent=v)
+    changedValue(hudValues,'cooldown'+i,Math.max(0, 100 - p.cooldown[i] * 150) + '%',v=>bar.style.width=v)
   })
 }
 function pause() {
@@ -162,7 +231,7 @@ function pause() {
   change('pause')
   el('title').textContent = 'Paused'
   el('summary').textContent =
-    'WASD to move · Mouse to aim · Click or J/K to punch · Q/E to kick · Space to headbutt · Wheel/+/- zoom · R reset · V overview'
+    touchEnabled ? 'Joystick to move · Drag arena to aim · Five attack buttons · Camera tools to zoom, reset and view' : 'WASD to move · Mouse to aim · Click or J/K to punch · Q/E to kick · Space to headbutt · Wheel/+/- zoom · R reset · V overview'
 }
 function finish(g: Arena) {
   change('end')
@@ -185,6 +254,7 @@ buttons.forEach((button, i) => (button.onclick = () => start(modes[i])))
 el('pause').onclick = pause
 el('back').onclick = () => change('menu')
 el('resume').onclick = () => {
+  if (contextLost) return
   sound.start()
   last = performance.now()
   remaining = 0
@@ -332,6 +402,16 @@ input.onchange = async () => {
   }
 }
 window.addEventListener('blur', pause)
+window.addEventListener('resize', reconcileViewport)
+touchMedia.addEventListener('change', () => { touchEnabled = touchMedia.matches; clearTouches(); syncTouchLayout() })
+;(el('quality') as HTMLSelectElement).onchange = () => {
+  quality.setQuality((el('quality') as HTMLSelectElement).value as QualityMode);resetPerformanceSamples();syncGraphics()
+}
+;(el('fps') as HTMLSelectElement).onchange = () => {
+  const v=(el('fps') as HTMLSelectElement).value
+  quality.setRate(v==='display'?'display':Number(v) as RenderRate);resetPerformanceSamples();syncGraphics()
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
@@ -340,7 +420,8 @@ window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey) {
     // OS/browser shortcuts must win; clear held state because Cmd/Ctrl can swallow keyup.
     keys.clear()
-    held.clear()
+    attackInputs.clear()
+    clearTouches()
     return
   }
   if (e.code === 'KeyF' && state !== 'setup') {
@@ -380,18 +461,74 @@ window.addEventListener('keydown', (e) => {
   keys.add(e.code)
   if (e.code in bindings) {
     const part = bindings[e.code]
-    held.add(part)
-    if (game) game.strike(game.player, part, view.aim(game.player))
+    if (attackInputs.press('key:'+e.code,part) && game) game.strike(game.player,part,view.aim(game.player))
   }
 })
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code)
-  if (e.code in bindings) held.delete(bindings[e.code])
+  if (e.code in bindings) attackInputs.release('key:'+e.code)
 })
-window.addEventListener('mousemove', (e) =>
-  view.cursor.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2),
-)
 const canvas = view.renderer.domElement
+function aimAt(x:number,y:number) {
+  const r = canvas.getBoundingClientRect()
+  view.cursor.set(Math.max(-1,Math.min(1,(x-r.left)/Math.max(1,r.width)*2-1)),Math.max(-1,Math.min(1,1-(y-r.top)/Math.max(1,r.height)*2)))
+}
+window.addEventListener('mousemove', e => {
+  // Touch-generated compatibility mouse events must not overwrite persistent aim.
+  if ((e as MouseEvent & {sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents) return
+  aimAt(e.clientX,e.clientY)
+})
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); contextLost = true; pause(); clearTouches();resetPerformanceSamples()
+  el('graphicsErrorText').textContent = 'Graphics interrupted. Wait for recovery or restart the game.'
+  el('graphicsError').hidden = false
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  contextLost = false; el('graphicsError').hidden = true; view.resize();resetPerformanceSamples()
+})
+;(el('graphicsReload') as HTMLButtonElement).onclick=()=>window.location.reload()
+function touchBind(node: HTMLElement, role: 'move'|'aim'|number) {
+  const adjust=(e:PointerEvent)=>{
+    if(touch.role(e.pointerId)==='move'){
+      const r=node.getBoundingClientRect();touch.move(e.pointerId,(e.clientX-r.left-r.width/2)/(r.width*.4),(e.clientY-r.top-r.height/2)/(r.height*.4))
+      const [x,z]=touch.vector;el('moveKnob').style.transform='translate(calc(-50% + '+x*28+'px),calc(-50% + '+z*28+'px))'
+    } else if(touch.role(e.pointerId)==='aim')aimAt(e.clientX,e.clientY)
+  }
+  node.addEventListener('pointerdown',e=>{
+    if(state!=='game'||contextLost||e.pointerType==='mouse'||!game)return
+    reconcileViewport()
+    if(!touchEnabled){touchEnabled=true;syncTouchLayout()}
+    e.preventDefault()
+    if(!touch.start(e.pointerId,role))return
+    try{node.setPointerCapture(e.pointerId)}catch{/* synthetic pointer or capture unavailable */}
+    adjust(e)
+    if(typeof role==='number'){
+      node.setAttribute('aria-pressed','true')
+      if(attackInputs.press('touch:'+e.pointerId,role))game.strike(game.player,role,view.aim(game.player))
+    }
+  })
+  node.addEventListener('pointermove',e=>{if(touch.role(e.pointerId)!==undefined){e.preventDefault();adjust(e)}})
+
+}
+// Pointer capture can be denied or lost, so terminate ownership globally even
+// when the browser delivers up/cancel to a different element. Idempotent for
+// lostpointercapture following up/cancel.
+function finishTouch(e:PointerEvent) {
+  const role=touch.role(e.pointerId)
+  if(role===undefined || e.pointerType==='mouse')return
+  touch.release(e.pointerId)
+  attackInputs.release('touch:'+e.pointerId)
+  if(role==='move')el('moveKnob').style.transform='translate(-50%, -50%)'
+  if(typeof role==='number'&&!touch.attacks.has(role)){
+    const button=el('touchAttacks').querySelector<HTMLButtonElement>('button[data-part="'+role+'"]')
+    button?.removeAttribute('aria-pressed')
+  }
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)window.addEventListener(event,finishTouch,true)
+touchBind(el('movePad'),'move')
+touchBind(canvas,'aim')
+el('touchAttacks').querySelectorAll<HTMLButtonElement>('button').forEach(b=>touchBind(b,Number(b.dataset.part)))
+
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 // Phase D scroll wheel zoom (normalized for Windows/Linux wheel + macOS inertial trackpads)
 canvas.addEventListener(
@@ -410,14 +547,14 @@ canvas.addEventListener(
 // GB-16: strictly restrict combat mouse buttons to left (0) and right (2).
 canvas.addEventListener('mousedown', (e) => {
   if (state !== 'game' || !game || (e.button !== 0 && e.button !== 2)) return
-  view.cursor.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2)
+  if ((e as MouseEvent & {sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents) return
+  aimAt(e.clientX,e.clientY)
   const part = e.button === 0 ? 0 : 1
-  held.add(part)
-  game.strike(game.player, part, view.aim(game.player))
+  if(attackInputs.press('mouse:'+e.button,part))game.strike(game.player,part,view.aim(game.player))
 })
 window.addEventListener('mouseup', (e) => {
   if (e.button !== 0 && e.button !== 2) return
-  held.delete(e.button === 0 ? 0 : 1)
+  attackInputs.release('mouse:'+e.button)
 })
 
 function step(dt: number) {
@@ -431,22 +568,26 @@ function step(dt: number) {
   if (state === 'end' && game) {
     // GB-10 & MR-01: advance player & enemy death visuals without altering result or clock.
     game.stepVisuals(dt)
+    view.updateCombatCamera(game, dt)
     return
   }
   if (state !== 'game' || !game) return
   const g = game
   const angle = view.aim(g.player)
-  for (const part of held) g.strike(g.player, part, angle)
-  const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
-  const z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
+  for(const part of attackInputs.parts())g.strike(g.player,part,angle)
+  const [tx,tz] = touch.vector
+  const x = tx + Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
+  const z = tz + Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
   const delta = dt * (slow > 0 ? 0.39 : 1)
   slow = Math.max(0, slow - dt)
   captionTime = Math.max(0, captionTime - dt)
   // Simulation slows during hit-stop; the separate clockStep stays real-time for Height Race.
   g.step(delta, x, z, angle, dt)
+  view.updateCombatCamera(g, dt)
   if (g.result) finish(g)
 }
 function draw(dt: number) {
+  if(contextLost)return
   if ((state === 'game' || state === 'end') && game) {
     view.play(game, dt)
     if (state === 'game') hud(game)
@@ -491,6 +632,8 @@ window.render_game_to_text = () =>
     motion: { reduced: isReducedMotion(), slowMotion: slow, shake: view.shake },
     record,
     assets: assets.snapshot(),
+    performance: {...view.performanceState(), mode:quality.mode, rate:quality.rate, target:quality.fps, contextLost},
+    touch: {enabled:touchEnabled,vector:touch.vector,attacks:[...touch.attacks]},
     preview: preview ? info(preview) : undefined,
   })
 let last = performance.now()
@@ -500,6 +643,7 @@ let remaining = 0
 let manualClock = false
 function frame(now: number) {
   if (manualClock) return
+  reconcileViewport()
   const realSeconds = Math.max(0, (now - last) / 1000)
   // GB-17: do not advance race clock with unsimulated excess frame time.
   const dt = Math.min(0.1, realSeconds)
@@ -509,11 +653,20 @@ function frame(now: number) {
     step(1 / 60)
     remaining -= 1 / 60
   }
-  draw(dt)
+  const drawDt = cadence.tick(dt,quality.fps)
+  if(drawDt!==null && !contextLost){
+    const before=quality.fps
+    if(state==='game' && lastRenderedAt)quality.observe(now-lastRenderedAt)
+    lastRenderedAt=now
+    if(before!==quality.fps)cadence.reset()
+    syncGraphics()
+    draw(drawDt)
+  }
   requestAnimationFrame(frame)
 }
 window.advanceTime = (ms: number) => {
   manualClock = true
+  reconcileViewport()
   remaining = 0
   for (let i = 0; i < Math.round((ms * 60) / 1000); i++) step(1 / 60)
   draw(ms / 1000)
@@ -521,3 +674,6 @@ window.advanceTime = (ms: number) => {
 }
 change('menu')
 requestAnimationFrame(frame)
+
+}
+boot()

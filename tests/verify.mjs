@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
+import { cadenceReplay } from './cadence-replay.mjs'
+import { renderedEndurance } from './render-endurance.mjs'
 import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
@@ -552,6 +554,47 @@ if (browser) {
       }
     })
 
+    await probe('R-02-BROWSER-SHAKE-AIM', async () => {
+      // Real input events on identical game states after the first KO. Only the
+      // wall-clock shake phase changes; the simulation clock stays frozen.
+      const cases = []
+      for (const phase of [0, Math.PI / .08]) {
+        try {
+          await start()
+          await moveIntoRangeAndAim()
+          await page.keyboard.press('Space')
+          await advance(250)
+          await advance(17)
+          const hit = await state()
+          assert.equal(hit.player.kills, 1)
+          assert.ok(hit.motion.shake > 0, 'fixture must reproduce active KO shake')
+          await page.mouse.move(850, 570)
+          const cameraX = await page.evaluate(phase => {
+            Object.defineProperty(performance, 'now', { configurable: true, value: () => phase })
+            window.advanceTime(0)
+            return JSON.parse(window.render_game_to_text()).camera.position[0]
+          }, phase)
+          await page.keyboard.press('k')
+          await advance(0)
+          const armed = await state()
+          assert.ok(armed.player.attacks.includes(1))
+          assert.equal(armed.playerIndicators.length, 1)
+          cases.push({ cameraX, rotation: armed.playerIndicators[0].rotZ, clock: armed.clock,
+            x: armed.player.x, z: armed.player.z, hp: armed.player.hp })
+        } finally {
+          await page.evaluate(() => { delete performance.now })
+          await back()
+        }
+      }
+      assert.ok(Math.abs(cases[0].cameraX - cases[1].cameraX) > 1e-4,
+        'fixture must show different render camera shake phases')
+      assert.deepEqual(cases.map(x => [x.clock,x.x,x.z,x.hp]), cases.map(() =>
+        [cases[0].clock,cases[0].x,cases[0].z,cases[0].hp]))
+      assert.ok(Math.abs(cases[0].rotation - cases[1].rotation) < 1e-9,
+        'the same real keyboard attack was aimed differently by cosmetic shake')
+      return 'Actual keyboard attack indicators match under opposite cosmetic shake phases.'
+    })
+
     await probe('OFFLINE-002', async () => {
       await page.reload({ waitUntil: 'domcontentloaded' })
       await page.waitForFunction(() => !!window.render_game_to_text)
@@ -723,6 +766,62 @@ if (browser) {
         await back()
       }
       return 'Oversized PNG rejected before decode; valid embedded PNG imports offline immediately afterward.'
+    })
+
+    await probe('R-04-BROWSER-IMPORT-DEADLINE', async () => {
+      // Accelerate only the production import deadline, not simulation time.
+      // The File read remains genuinely unsettled until explicitly released.
+      await page.evaluate(() => {
+        const read = File.prototype.arrayBuffer
+        const timeout = window.setTimeout
+        window.__restoreImportDeadlineProbe = () => {
+          File.prototype.arrayBuffer = read
+          window.setTimeout = timeout
+          window.__resumeDeadlineFile?.()
+          delete window.__resumeDeadlineFile
+          delete window.__fireImportDeadline
+          delete window.__restoreImportDeadlineProbe
+        }
+        File.prototype.arrayBuffer = async function () {
+          if (this.name === 'StalledDeadline.glb') await new Promise(r => { window.__resumeDeadlineFile = r })
+          return read.call(this)
+        }
+        window.setTimeout = function (fn, ms, ...args) {
+          if (ms === 60_000) window.__fireImportDeadline = () => fn(...args)
+          return timeout.call(window, fn, ms, ...args)
+        }
+      })
+      try {
+        await page.setInputFiles('#file', { ...makeGlbFixture('validWeighted'), name: 'StalledDeadline.glb' })
+        await page.waitForFunction(() => !!window.__resumeDeadlineFile)
+        assert.ok(await page.evaluate(() => typeof window.__fireImportDeadline === 'function'), 'no production deadline scheduled')
+        const before = await state()
+        assert.equal(before.assets.reads, 1)
+        await page.evaluate(() => window.__fireImportDeadline())
+        await page.waitForFunction(() => /timed out.*reload clears custom fighters/i.test(document.querySelector('#msg').textContent))
+        const stalled = await state()
+        assert.equal(stalled.state, 'menu')
+        assert.equal(stalled.assets.reads, 1)
+        assert.equal(stalled.assets.stalledRequests, 1)
+        assert.equal(stalled.assets.reservedSourceBytes, before.assets.reservedSourceBytes)
+        // An unrelated current file can still finish while the old read is held.
+        await page.setInputFiles('#file', { ...makeGlbFixture('validRigid'), name: 'Recovery.glb' })
+        await page.waitForSelector('#setup')
+        assert.equal(await page.locator('#use').isEnabled(), true)
+        await page.click('#cancel')
+        await page.evaluate(() => window.__resumeDeadlineFile())
+        await page.waitForFunction(() => {
+          const a = JSON.parse(window.render_game_to_text()).assets
+          return a.reads === 0 && a.stalledRequests === 0 && a.reservedSourceBytes === 0
+        })
+        assert.equal((await state()).state, 'menu')
+        assert.deepEqual(requests, [])
+        assert.deepEqual(errors, [])
+      } finally {
+        await page.evaluate(() => window.__restoreImportDeadlineProbe?.())
+        await back()
+      }
+      return 'Visible timeout, held reservation, valid subsequent import, late read cannot reopen preview.'
     })
 
     await probe('IMPORT-001', async () => {
@@ -1015,6 +1114,10 @@ if (browser) {
         await c4.close()
       }
     })
+    // Separate, sequential contexts after the prior probes have closed.
+    await probe('P15-01-CADENCE-PARITY', () => cadenceReplay(browser,url))
+    await probe('P15-02-RENDERED-LIFECYCLE-ENDURANCE', async () =>
+      JSON.stringify(await renderedEndurance(browser,url)))
   } finally {
     await browser.close()
   }

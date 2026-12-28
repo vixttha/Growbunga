@@ -55,3 +55,10 @@ Future checks include testing more third-party skeleton layouts, confirming loca
 - Created `docs/merge-readiness.md` with the final technical receipts and outstanding gates.
 - Automated engineering qualification PASS; merge/release recommendation HOLD pending Phase E, license/distribution review, independent SAST, branch-protection confirmation, camera performance profiling and authoritative DA-01–DA-05 definitions.
 - `main` remains `fd752b603e7b0b341709de622b073e0a6188f474`. No PR, merge, tag or release performed.
+
+
+## v0.1.5 candidate
+
+Adaptive graphics, independent presentation cadence, input ownership and mobile orientation parity; static batching, conservative rigid camera bounds, precise skinned bounds, bounded particle pool and exact word-wise identity comparison. See docs/performance.md for actual measured receipts and limitations. Owner review and fresh exact-head CI required before merge.
+
+- P15-01: fixed-tick logical camera and render-only presentation; permanent 30/60/display parity and imported/large asymmetric rig regressions. P15-02: repeated rendered match/resource plateau. Fresh exact PR CI required; see docs/performance.md.

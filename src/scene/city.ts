@@ -63,6 +63,36 @@ function sign(
   m.position.set(x, y, z)
   parent.add(m)
 }
+/** Batch only direct, opaque, non-interactive static meshes sharing mesh resources. */
+export function batchOpaqueMeshes(parent: T.Group) {
+  const grouped = new Map<T.BufferGeometry, Map<T.Material, T.Mesh[]>>()
+  for (const node of parent.children) {
+    if (!(node instanceof T.Mesh) || node instanceof T.InstancedMesh || Array.isArray(node.material) ||
+        node.material.transparent || !node.visible || node.children.length || node.renderOrder !== 0) continue
+    let byMat = grouped.get(node.geometry)
+    if (!byMat) grouped.set(node.geometry, byMat = new Map())
+    let meshes = byMat.get(node.material)
+    if (!meshes) byMat.set(node.material, meshes = [])
+    meshes.push(node)
+  }
+  let batches = 0
+  for (const [geometry, byMat] of grouped) for (const [material, meshes] of byMat) {
+    if (meshes.length < 2) continue
+    const batch = new T.InstancedMesh(geometry, material, meshes.length)
+    for (let i=0;i<meshes.length;i++) {
+      meshes[i].updateMatrix()
+      batch.setMatrixAt(i,meshes[i].matrix)
+    }
+    batch.instanceMatrix.needsUpdate = true
+    batch.computeBoundingBox()
+    batch.computeBoundingSphere()
+    parent.remove(...meshes)
+    parent.add(batch)
+    batches++
+  }
+  return batches
+}
+
 export function createCity(scene: T.Scene) {
   scene.background = texture(4, 512, (c) => {
     const sky = c.createLinearGradient(0, 0, 0, 512)
@@ -191,6 +221,7 @@ export function createCity(scene: T.Scene) {
       block(row, x, 1.91, -15.35, 0.27, 0.32, 0.3, gold)
       block(row, x, 2.2, -15.35, 0.56, 0.21, 0.58, pink)
     }
+    batchOpaqueMeshes(row)
   }
   const disk = new T.Mesh(
     new T.CircleGeometry(6.3, 64),

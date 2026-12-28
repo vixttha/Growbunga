@@ -27,3 +27,12 @@ test('CI-SCHED-02: maintain all six cells and fail-closed security/hash dependen
   assert.match(yaml, /run: npm run test:browser\n/)
   assert.match(yaml, /run: node tests\/check-cross-platform-hashes\.mjs/)
 })
+
+test('CI-SCHED-03: receipts follow runtime tests and bind actual artifact bytes without extra permissions', () => {
+  const receipt=yaml.indexOf('run: node tests/write-build-receipt.mjs')
+  assert.ok(receipt>yaml.indexOf('Network-isolated mobile WebKit smoke tests'))
+  assert.ok(yaml.indexOf('name: Upload per-runner build hash receipt')>receipt)
+  assert.match(yaml,/path: hash-receipt\/\n          overwrite: true\n/)
+  assert.match(yaml,/permissions:\n  contents: read\n\njobs:/)
+  assert.doesNotMatch(yaml,/actions: write/)
+})

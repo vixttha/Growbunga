@@ -74,3 +74,8 @@ The approved roadmap's Asset Management phase is implemented on a separate branc
 ## Current v0.1.4 qualification and CI routing
 
 PR #5 was merged into main at eb91c347f6ace261d4f84741a1dc0b9c4bd194d5 after exact PR run 52008969162 and push run 52008964757 each passed all nine checks. Main 52012624108 requires its own complete receipt. Do not start successor full CI before that gate. PR #7 will target main only after reconciliation; the owner-approved single-matrix event routing is specified in docs/engineering-pipeline.md. CI-SCHED-01/02 add two policy regression tests; retain all 76 prior unit tests and 45 verification probes. Pipeline C, animation/Frank, and release remain out of scope.
+
+
+## v0.1.5 — Performance and cross-device playability
+
+Main v0.1.4 merged 402c6e218e1aed6b707ae323bdf449ea068034c5 with 9/9 main CI. Owner authorized C01–C10. Isolated pipeline/v0.1.5-performance; see [performance contract and verification](docs/performance.md). No main/asset/animation/combos changes or release.

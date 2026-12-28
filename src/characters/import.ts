@@ -390,9 +390,29 @@ export async function decodeFighter(data: ArrayBuffer) {
   try {
     if (resourceFailed) throw new Error('GLB: embedded texture could not be decoded.')
     scene.updateMatrixWorld(true)
+    // GLTFLoader may initialize cached bounds from untrusted accessor extrema.
+    // Derive bounds once from validated, decoded vertex positions so frustum
+    // culling and the cheap rigid camera path cannot inherit false metadata.
+    const boundedGeometry = new Set<T.BufferGeometry>()
+    let hasPotentiallyVisibleMaterial = false
     scene.traverse(obj => {
       if (!obj.matrixWorld.elements.every(Number.isFinite)) throw new Error('GLB: invalid world transform.')
+      if (obj instanceof T.Mesh) {
+        const materials = Array.isArray(obj.material) ? obj.material : [obj.material]
+        // OPAQUE glTF materials intentionally ignore base alpha. Reject only
+        // a scene whose decoded mesh materials are all provably invisible.
+        // This is not a guarantee of visible texels or artistic quality.
+        if (materials.some(m => m.visible && m.colorWrite &&
+            (!(m.transparent || m.alphaTest > 0) || m.opacity > 0)))
+          hasPotentiallyVisibleMaterial = true
+      }
+      if (obj instanceof T.Mesh && !boundedGeometry.has(obj.geometry)) {
+        boundedGeometry.add(obj.geometry)
+        obj.geometry.computeBoundingBox()
+        obj.geometry.computeBoundingSphere()
+      }
     })
+    if (!hasPotentiallyVisibleMaterial) throw new Error('GLB: fighter needs at least one potentially visible material.')
     const { nodes: bones, hasSkinnedMesh } = rigNodesOf(scene)
     if (bones.length < 5) throw new Error('This model needs movable left and right arms, legs and a neck.')
     const boneWeights = hasSkinnedMesh ? computeSkinWeights(scene) : undefined

@@ -266,6 +266,29 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
   const children = nodes.map((n, i) => {
     for (const [key, len] of [['matrix', 16], ['translation', 3], ['rotation', 4], ['scale', 3]] as const)
       if (n[key] !== undefined) vector(n[key], len)
+    // The loader decomposes matrix nodes into TRS, so admit only genuine
+    // nonsingular affine TRS transforms. Reflections and nonuniform scales are
+    // intentional, valid inputs; zero scale and shear cannot represent a
+    // reliably movable fighter limb under this profile.
+    if (n.matrix !== undefined) {
+      if (n.translation !== undefined || n.rotation !== undefined || n.scale !== undefined)
+        fail('node transform must use matrix or TRS, not both.')
+      const m = n.matrix as number[]
+      if (m[3] !== 0 || m[7] !== 0 || m[11] !== 0 || m[15] !== 1)
+        fail('node matrix must be affine.')
+      const axes = [m.slice(0, 3), m.slice(4, 7), m.slice(8, 11)].map(axis => {
+        const length = Math.hypot(...axis)
+        if (!length) fail('node matrix has zero scale.')
+        return axis.map(v => v / length)
+      })
+      for (const [a, b] of [[0, 1], [0, 2], [1, 2]])
+        if (Math.abs(axes[a].reduce((sum, v, k) => sum + v * axes[b][k], 0)) > 1e-4)
+          fail('node matrix must be decomposable into orthogonal TRS axes.')
+    }
+    if (n.scale !== undefined && (n.scale as number[]).some(v => v === 0))
+      fail('node scale must be nonzero.')
+    if (n.rotation !== undefined && Math.abs(Math.hypot(...n.rotation as number[]) - 1) > 1e-4)
+      fail('node rotation must be a unit quaternion.')
     if (n.weights !== undefined || n.camera !== undefined) fail('unsupported node payload.')
     const skin = n.skin === undefined ? undefined : ref(skins, n.skin)
     if (n.mesh !== undefined) {

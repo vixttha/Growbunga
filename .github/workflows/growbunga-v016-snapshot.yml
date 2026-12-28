@@ -1,8 +1,8 @@
-name: Growbunga v0.1.6 candidate evidence snapshot
+name: Growbunga v0.1.6 merged main evidence snapshot
 on:
   push:
     branches: [Veraphify]
-    paths: ['.github/workflows/growbunga-v016-snapshot.yml', 'adopter/growbunga-v016-manifest.json']
+    paths: ['.github/workflows/growbunga-v016-snapshot.yml', 'adopter/growbunga-v016-main-manifest.json']
 permissions:
   contents: read
   actions: read
@@ -21,27 +21,28 @@ jobs:
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
         with:
           python-version: '3.12'
-      - name: Verify candidate and preserve a native development snapshot
+      - name: Verify merged main and preserve a native development snapshot
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE: 36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1
-          TREE: d7a56d651adc026253da386b36fd622bdefc4eaf
+          CANDIDATE: 97b60d65bb4bff702a1ca4e72090b7165114c509
+          TREE: 823441865a473b06ab5d22bd286250c6f42dc393
           BASELINE: 664d5b73ca4eb6e4ea6326282785aa9f38b928b7
-          QUALIFICATION_RUN: 52391916481
-          QUALIFICATION_CHECKOUT: 837a6eda0118ca32461e782872aa3ad7d693204f
+          APPROVED_PR_HEAD: 625dd21a6707a69e7ff51a4471c62742c40d7b0b
+          QUALIFICATION_RUN: 52406534118
+          QUALIFICATION_CHECKOUT: 97b60d65bb4bff702a1ca4e72090b7165114c509
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = vixttha/Growbunga
           test "$GITHUB_REF" = refs/heads/Veraphify
           test "$GITHUB_ACTOR" = vixttha
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASELINE"
-          test "$(git ls-remote origin refs/heads/pipeline/v0.1.6-combat | cut -f1)" = "$CANDIDATE"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$CANDIDATE"
+          test "$(git ls-remote origin refs/heads/pipeline/v0.1.6-combat | cut -f1)" = "$APPROVED_PR_HEAD"
           work="$RUNNER_TEMP/growbunga-v016"
           record="$work/record"
           mkdir -p "$record/archive"
-          cp "$GITHUB_WORKSPACE/adopter/growbunga-v016-manifest.json" "$record/manifest.json"
+          cp "$GITHUB_WORKSPACE/adopter/growbunga-v016-main-manifest.json" "$record/manifest.json"
           git init -q "$work/project"
           git -C "$work/project" fetch --depth=1 https://github.com/vixttha/Growbunga.git "$CANDIDATE"
           git -C "$work/project" checkout --detach "$CANDIDATE"
@@ -64,16 +65,16 @@ jobs:
               headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+os.environ["GH_TOKEN"],"User-Agent":"Growbunga-Veraphify"}
               with urllib.request.urlopen(urllib.request.Request(uri,headers=headers),timeout=30) as r: return json.load(r)
           run=get("actions/runs/"+os.environ["QUALIFICATION_RUN"])
-          assert run["head_sha"]==source and run["status"]=="completed" and run["conclusion"]=="success"
+          assert run["head_sha"]==source and run["event"]=="push" and run["head_branch"]=="main" and run["status"]=="completed" and run["conclusion"]=="success"
           jobs=get("actions/runs/"+os.environ["QUALIFICATION_RUN"]+"/jobs?filter=latest")["jobs"]
           assert len(jobs)==9 and all(x["conclusion"]=="success" for x in jobs)
           commit=get("git/commits/"+os.environ["QUALIFICATION_CHECKOUT"])
           assert commit["tree"]["sha"]==os.environ["TREE"]
-          assert [x["sha"] for x in commit["parents"]]==[os.environ["BASELINE"],source]
+          assert [x["sha"] for x in commit["parents"]]==[os.environ["BASELINE"],os.environ["APPROVED_PR_HEAD"]]
           m=json.loads((out/"manifest.json").read_text())
           assert m["source_commit"]==source and len(m["features"])==16
-          receipt={"candidate_only":True,"source":source,"qualification_checkout":commit["sha"],"tree":commit["tree"]["sha"],"run":{k:run[k] for k in ("id","head_sha","event","status","conclusion","run_attempt","html_url")},"jobs":[{"id":x["id"],"name":x["name"],"conclusion":x["conclusion"]} for x in jobs],"scope":"Native source mapping only; no release, merge or physical-device claims."}
-          (out/"candidate-evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          receipt={"merged_main_only":True,"source":source,"qualification_checkout":commit["sha"],"tree":commit["tree"]["sha"],"run":{k:run[k] for k in ("id","head_sha","event","status","conclusion","run_attempt","html_url")},"jobs":[{"id":x["id"],"name":x["name"],"conclusion":x["conclusion"]} for x in jobs],"scope":"Native source mapping of exact merged main; no published release or physical-device claim."}
+          (out/"main-evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")
           metadata={"producer":{"repository":"vixttha/Blender-Agent-Refinement-Toolkit","commit":"6af3c2025be3f51e02dca4e4502088c526aae6d1","path":"versions/v0.0.8","version":"0.9.109"},"capture":{"kind":"github_actions","repository":"vixttha/Growbunga","run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"artifact_id":None,"workflow_sha":os.environ["GITHUB_SHA"],"run_source":os.environ["GITHUB_SHA"]},"association":None}
           (out/"metadata.json").write_text(json.dumps(metadata,indent=2)+"\n")
           PY
@@ -101,7 +102,7 @@ jobs:
           cp "$work/SHA256SUMS" "$record/SHA256SUMS"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: growbunga-v016-native-snapshot
+          name: growbunga-v016-main-native-snapshot
           path: ${{ runner.temp }}/growbunga-v016/record
           if-no-files-found: error
           retention-days: 7

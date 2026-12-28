@@ -32,3 +32,5 @@ The upstream design also distinguishes an isolated bare-Git pilot from live GitH
 No changes were made to Growbunga main or this branch's existing history. Do not treat the branch name, README inventory or source candidate as an installed A.R.C.H instance. Do not bypass the rights gate by copying the candidate manually.
 
 Current candidate observation: see [README.md](README.md#candidate-observation--2026-12-28). The documented original installation blockers remain open; current project evidence is not native installation verification.
+
+Latest exact merged-main observation and receipts: [README.md](README.md#merged-main-observation--2026-12-28). Installation prerequisites remain unchanged.

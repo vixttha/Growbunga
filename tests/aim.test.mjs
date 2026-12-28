@@ -54,7 +54,7 @@ test('R-02: the same logical pointer and fighter pose cannot change hit outcome 
     for(let i=0;i<18;i++) g.step(1/60)
     return enemy.hp
   }
-  assert.equal(result(aim),75)
+  assert.equal(result(aim),79)
   for (const reduced of [false,true]) {
     view.reducedMotion = () => reduced
     for (const amplitude of [.055,.19,.32]) {
@@ -65,7 +65,7 @@ test('R-02: the same logical pointer and fighter pose cannot change hit outcome 
         'visual camera should still shake')
       const actual = view.aim(original.player)
       assert.ok(Math.abs(actual - aim) < 1e-10, 'cosmetic camera moved logical aim')
-      assert.equal(result(actual),75)
+      assert.equal(result(actual),79)
     }
   }
 })
@@ -113,7 +113,7 @@ test('P15-01: fixed-tick pose, zoom and growth drive identical boundary hits at 
     const edge = outcome(3.3593329843386788)
     const inside = outcome(aim+.60)
     assert.equal(edge,100)
-    assert.equal(inside,75)
+    assert.equal(inside,79)
     view.zoomBy(1.22)
     p.levels = [30,0,0,5,2]; p.kills = 37
     const trace = []

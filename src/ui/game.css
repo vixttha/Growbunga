@@ -585,3 +585,20 @@ select {
   .touch-capable .touch-hints{width:38vw;margin-top:10px}
   #graphics{right:8px;max-width:44vw}
 }
+
+/* Player-first combo guide, scrollable in either orientation. */
+#openBook { margin-top:1.2vh; min-height:36px; font-size:14px; }
+#comboBook {position:absolute;inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));z-index:30;background:#27183e;border:3px solid #ffe35b;border-radius:12px;padding:12px;overflow:auto;user-select:text;overscroll-behavior:contain;color:#fff;}
+#comboBook header {display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-12px;padding:8px;background:#27183e;z-index:1;}
+#bookTitle {margin:0;font-size:clamp(20px,4vw,32px);color:#ffe35b;}
+#bookContent {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;line-height:1.4;}
+#bookContent section {min-width:0;background:#392653;padding:10px;border-radius:8px;}
+#bookContent h3 {color:#ffdf27;margin:0 0 8px;}
+.combo-card {padding:10px 4px;border-top:1px solid #7a6494;overflow-wrap:anywhere;}
+.combo-card h4,.combo-card p {margin:4px 0;}.combo-card small{color:#63ffe2;}
+.combo-actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;}.combo-actions button {font-size:13px;padding:5px 8px;min-height:44px;}
+#leavePractice {position:absolute;top:75px;right:12px;z-index:12;font-size:12px;}
+#comboStatus {position:absolute;bottom:68px;left:12px;color:#fff4be;background:#241439dc;padding:4px 8px;max-width:calc(100vw - 24px);font-size:clamp(11px,1.6vw,15px);white-space:normal;overflow-wrap:anywhere;}
+#comboStatus:empty {display:none;}
+button:focus-visible {outline:3px solid #63ffe2;outline-offset:3px;}
+@media(max-height:520px){#openBook {min-height:28px;padding:3px 8px;font-size:12px;}#leavePractice{top:60px;right:6px;}#comboStatus{bottom:52px;}}

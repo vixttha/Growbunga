@@ -35,15 +35,18 @@ test('Multi-kill uses the original reach and gives one credit per victim', () =>
   assert.deepEqual(g.player.levels, [0, 3, 0, 0, 0])
   assert.equal(g.enemies[0].id, 4)
 })
-test('A short jab can land during a longer windup', () => {
+test('A short jab cannot bypass the global longer windup', () => {
   const g = new Arena('Survival', 0)
   g.player.levels[1] = 9
   g.enemies = [victim(1)]
   g.strike(g.player, 1, Math.PI)
   g.strike(g.player, 0, Math.PI)
   tick(g, 10)
-  assert.equal(g.player.levels[0], 1)
+  assert.equal(g.player.levels[0], 0)
+  assert.equal(g.player.attacks.length,1)
+  assert.equal(g.player.attacks[0].part,1)
   assert.equal(g.player.attacks[0].landed, false)
+  tick(g,30);assert.equal(g.player.levels[1],10)
   assert.ok(moveStats(1, 9).reach > moveStats(1, 0).reach)
 })
 test('Only Survival permits enemy kills and growth', () => {
@@ -96,10 +99,10 @@ test('GB-01: killed attacker cannot land queued strike on player', () => {
   const e = victim(1, 0, g.player.z - 1.2)
   e.hp = 1
   g.enemies = [e]
-  // Enemy queues a neck attack (windup 0.26s); after 8 ticks (0.133s), player jabs (windup 0.13s).
+  // Enemy neck lands at tick 16. Queue player after tick 7; arm at tick 8, land at tick 16.
   // Both impacts resolve on tick 16, with player killing enemy first in the queue.
   g.strike(e, 4, 0)
-  tick(g, 8)
+  tick(g, 7)
   assert.ok(e.attacks.length === 1 && !e.attacks[0].landed)
   g.strike(g.player, 0, Math.PI)
   tick(g, 30)
@@ -118,8 +121,9 @@ test('GB-02: Height Race loss takes priority over simultaneous win at 0 HP', () 
   e2.hp = 100
   g.enemies = [e1, e2]
   // Player kills e1 (reaches 21 kills > 6m) on the same tick that living e2 kills player.
-  g.strike(e2, 0, Math.PI)
   g.strike(g.player, 0, Math.PI)
+  tick(g,1) // accept at tick 1; both impacts are due at tick 9
+  g.strike(e2, 0, Math.PI)
   tick(g, 20)
   assert.equal(g.player.kills, 21)
   assert.equal(g.player.hp, 0)

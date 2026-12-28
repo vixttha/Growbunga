@@ -1,3 +1,6 @@
+import { RecordStore } from './game/record.ts'
+import { renderComboBook, comboName } from './ui/combo-book.ts'
+import { ABILITY_REQUIREMENTS, type Combo } from './game/combos.ts'
 import { Arena, Fighter, Impact, modes, moves, roof } from './game/arena.ts'
 import { View } from './scene/view.ts'
 import { Sound } from './audio/sound.ts'
@@ -73,6 +76,7 @@ function resetPerformanceSamples() { quality.resetSamples(); cadence.reset(); la
 function reconcileViewport() {
   if (layoutWidth === innerWidth && layoutHeight === innerHeight) return
   clearTouches()
+  game?.cancelInput()
   syncTouchLayout()
   resetPerformanceSamples()
 }
@@ -87,15 +91,20 @@ let replaceModel: number | undefined
 view.custom = (id) => id === PREVIEW_MODEL && draft && draftMapping ? draft.create(draftMapping) : assets.create(id)
 let model = 0
 let game: Arena | undefined
-let state: 'menu' | 'game' | 'pause' | 'end' | 'setup' = 'menu'
+let state: 'menu' | 'game' | 'pause' | 'end' | 'setup' | 'book' = 'menu'
+let bookOrigin:'menu'|'pause'='menu'
+let bookLive:Arena|undefined
+let bookFocus:HTMLElement|undefined
+let practiceRecipe:Combo|undefined
 let preview: Fighter | undefined
 let demonstration: Arena | undefined
 let elapsed = 0
 let slow = 0
 let lastSlow = -10
 let captionTime = 0
-let record = 0
-let sessionOnly = false
+const records=new RecordStore(()=>localStorage)
+let record=records.best/100
+let sessionOnly=records.sessionOnly
 let importToken = 0
 const keys = new Set<string>()
 const attackInputs = new AttackInputs()
@@ -106,11 +115,6 @@ const buttons = Array.from(el('modeList').querySelectorAll('button'))
 const clock = (seconds: number) =>
   Math.floor(seconds / 60) + ':' + ((Math.floor(seconds * 100) % 6000) / 100).toFixed(2).padStart(5, '0')
 const meters = (n: number) => n.toFixed(2) + ' m'
-try {
-  record = Number(localStorage.getItem('growbunga-record')) || 0
-} catch {
-  sessionOnly = true
-}
 
 const indicators = moves.map((_name, i) => {
   const node = document.createElement('div')
@@ -126,6 +130,7 @@ function syncCameraUI() {
   el('camOverview').setAttribute('aria-pressed', String(view.overview))
 }
 function change(next: typeof state) {
+  game?.cancelInput()
   state = next
   attackInputs.clear()
   keys.clear()
@@ -138,11 +143,14 @@ function change(next: typeof state) {
   el('cover').hidden = state !== 'pause' && state !== 'end'
   el('resume').hidden = state !== 'pause'
   el('retry').hidden = state !== 'end'
+  el('comboBook').hidden=state!=='book'
+  el('leavePractice').hidden=state!=='game'||game?.session.kind!=='practice'
+  el('pauseBook').hidden=state!=='pause'
   el('setup').hidden = state !== 'setup'
   el('graphics').hidden = state !== 'menu' && state !== 'pause'
   syncTouchLayout()
   syncGraphics()
-  if (state === 'pause' || state === 'menu' || state === 'end') sound.stop()
+  if (state === 'pause' || state === 'menu' || state === 'end'||state==='book') sound.stop()
   if (state === 'menu') {
     preview = undefined
     demonstration = undefined
@@ -166,14 +174,7 @@ function impact(e: Impact) {
       slow = 0.17
       lastSlow = game.time
     }
-    if (game.mode === 'Survival' && game.player.size > record) {
-      record = game.player.size
-      try {
-        localStorage.setItem('growbunga-record', String(record))
-      } catch {
-        sessionOnly = true
-      }
-    }
+
   }
 }
 function start(mode: (typeof modes)[number]) {
@@ -183,11 +184,13 @@ function start(mode: (typeof modes)[number]) {
   view.resetCamera(true)
   syncCameraUI()
   game = new Arena(mode, model, impact)
+  practiceRecipe=undefined
   slow = captionTime = 0
   lastSlow = -10
   last = performance.now()
   remaining = 0
   change('game')
+  view.renderer.domElement.tabIndex=0;view.renderer.domElement.focus()
   view.cursor.set(0, 0.24)
   view.play(game, 0)
   hud(game)
@@ -215,7 +218,11 @@ function hud(g: Arena) {
           (g.mode === 'Survival'
             ? '  ·  ' + (sessionOnly ? 'SESSION' : 'BEST') + ' ' + meters(record)
             : ' / 3')
-  setText('goal',goal)
+  setText('goal',g.session.kind==='practice'?'PRACTICE · no saved score':goal)
+  const combo=g.combos.snapshot(g.combatCt,p.kills)
+  const unlocked=Object.entries(combo.abilities).filter(([,v])=>v.unlocked).map(([name,v])=>name.replaceAll('_',' ')+(v.remainingCt?' '+Math.ceil(v.remainingCt/6000)+'s':''))
+  const current=combo.lastCombo&&g.combatCt-combo.lastComboAt<18000?comboName(combo.lastCombo):''
+  setText('comboStatus',[g.session.kind==='practice'&&practiceRecipe?practiceRecipe.name+' · '+practiceRecipe.seq.split('').join(' → '):'',combo.chain?'Chain '+combo.chain:current?'Combo: '+current:'',combo.lastAbility&&current?combo.lastAbility.replaceAll('_',' '):'',unlocked.join(' · ')].filter(Boolean).join('  |  '))
   const flashScale = isReducedMotion() ? 0.35 : 1
   setStyle('damage','opacity',String(Math.min(1, p.flash * 6) * flashScale))
   setStyle('caption','opacity',String(Math.min(1, captionTime * 5)))
@@ -252,17 +259,54 @@ function finish(g: Arena) {
 }
 buttons.forEach((button, i) => (button.onclick = () => start(modes[i])))
 el('pause').onclick = pause
-el('back').onclick = () => change('menu')
+el('back').onclick = () => game?.session.kind==='practice'?returnToBook():change('menu')
 el('resume').onclick = () => {
   if (contextLost) return
   sound.start()
   last = performance.now()
   remaining = 0
   change('game')
+  view.renderer.domElement.focus()
 }
 el('retry').onclick = () => {
-  if (game) start(game.mode)
+  if(game?.session.kind==='practice')returnToBook()
+  else if (game) start(game.mode)
 }
+function openBook(){
+  if(state!=='menu'&&state!=='pause')return
+  bookOrigin=state;bookLive=game;bookFocus=document.activeElement instanceof HTMLElement?document.activeElement:undefined
+  change('book');el('closeBook').focus()
+}
+function closeBook(){
+  if(state!=='book')return
+  game=bookLive;bookLive=undefined;practiceRecipe=undefined
+  change(bookOrigin);view.clear();view.resetCamera();if(game)view.play(game,0)
+  bookFocus?.focus();bookFocus=undefined
+}
+function startPractice(row:Combo,drill:'duel'|'relay',trial:boolean){
+  if(state!=='book')return
+  practiceRecipe=row
+  const trialKills=trial&&row.effect!=='NONE'?ABILITY_REQUIREMENTS[row.effect].kills:undefined
+  game=new Arena('Survival',model,impact,{kind:'practice',drill,trialKills});slow=captionTime=0;lastSlow=-10
+  view.clear();view.resetCamera(true);view.cursor.set(0,.24);sound.start()
+  last=performance.now();remaining=0;change('game');view.renderer.domElement.tabIndex=0;view.renderer.domElement.focus();view.play(game,0);hud(game)
+}
+function returnToBook(){
+  if(game?.session.kind!=='practice')return
+  game.cancelInput();view.clear();game=bookLive;practiceRecipe=undefined;change('book');el('closeBook').focus()
+}
+renderComboBook(el('bookContent'),startPractice)
+el('openBook').onclick=openBook
+el('pauseBook').onclick=()=>game?.session.kind==='practice'?returnToBook():openBook()
+el('closeBook').onclick=closeBook
+el('leavePractice').onclick=returnToBook
+el('comboBook').addEventListener('keydown',e=>{
+  if(e.key!=='Tab')return
+  const nodes=[...el('comboBook').querySelectorAll<HTMLElement>('button:not([disabled])')]
+  if(!nodes.length)return
+  if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1)?.focus()}
+  else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus()}
+})
 el('sound').onclick = () => {
   sound.enabled = !sound.enabled
   el('sound').textContent = sound.enabled ? 'Sound on' : 'Sound off'
@@ -365,7 +409,8 @@ input.onchange = async () => {
       view.clear()
       if (issue) return
       draftMapping = [...map]
-      demonstration = new Arena('Survival', PREVIEW_MODEL)
+      demonstration = new Arena('Survival', PREVIEW_MODEL,()=>{}, {kind:'preview'})
+      demonstration.enemies = []
       preview = demonstration.player
       preview.z = 0
       preview.facing = 0
@@ -373,13 +418,11 @@ input.onchange = async () => {
         const button = document.createElement('button')
         button.textContent = move
         button.onclick = () => {
-          if (!preview || !demonstration) return
-          preview.attacks = []
-          preview.cooldown[i] = 0
-          const target = new Fighter(1, 0, 0, 1.4, 1)
+          if (!preview || !demonstration?.playerReady) return
+          const target = new Fighter(demonstration.nextId++, 0, 0, 1.4, 1)
           target.wait = 10
           demonstration.enemies = [target]
-          demonstration.strike(preview, i, 0)
+          demonstration.queueAttack(i,0)
         }
         el('preview').append(button)
       })
@@ -421,6 +464,7 @@ window.addEventListener('keydown', (e) => {
     // OS/browser shortcuts must win; clear held state because Cmd/Ctrl can swallow keyup.
     keys.clear()
     attackInputs.clear()
+    game?.cancelInput()
     clearTouches()
     return
   }
@@ -432,12 +476,15 @@ window.addEventListener('keydown', (e) => {
       // Ignore fullscreen denial on restricted browsers.
     }
   }
+  if(state==='book'){if(e.code==='Escape'){e.preventDefault();closeBook()}return}
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (state === 'pause') el('resume').click()
     else if (state === 'setup') el('cancel').click()
     else if (state === 'game') pause()
   }
   if (state !== 'game') return
+  const target=e.target
+  if(target instanceof HTMLElement && (target.isContentEditable||target.closest('button,input,select,textarea,a[href],[role=button]')) && (e.code==='Space'||e.code==='Enter')) return
   // Phase D camera keyboard controls
   if (e.code === 'Equal' || e.code === 'NumpadAdd') {
     view.zoomBy(1 / 1.2)
@@ -461,7 +508,7 @@ window.addEventListener('keydown', (e) => {
   keys.add(e.code)
   if (e.code in bindings) {
     const part = bindings[e.code]
-    if (attackInputs.press('key:'+e.code,part) && game) game.strike(game.player,part,view.aim(game.player))
+    if (attackInputs.press('key:'+e.code,part) && game) game.queueAttack(part,view.aim(game.player))
   }
 })
 window.addEventListener('keyup', (e) => {
@@ -504,7 +551,7 @@ function touchBind(node: HTMLElement, role: 'move'|'aim'|number) {
     adjust(e)
     if(typeof role==='number'){
       node.setAttribute('aria-pressed','true')
-      if(attackInputs.press('touch:'+e.pointerId,role))game.strike(game.player,role,view.aim(game.player))
+      if(attackInputs.press('touch:'+e.pointerId,role))game.queueAttack(role,view.aim(game.player))
     }
   })
   node.addEventListener('pointermove',e=>{if(touch.role(e.pointerId)!==undefined){e.preventDefault();adjust(e)}})
@@ -550,7 +597,7 @@ canvas.addEventListener('mousedown', (e) => {
   if ((e as MouseEvent & {sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents) return
   aimAt(e.clientX,e.clientY)
   const part = e.button === 0 ? 0 : 1
-  if(attackInputs.press('mouse:'+e.button,part))game.strike(game.player,part,view.aim(game.player))
+  if(attackInputs.press('mouse:'+e.button,part))game.queueAttack(part,view.aim(game.player))
 })
 window.addEventListener('mouseup', (e) => {
   if (e.button !== 0 && e.button !== 2) return
@@ -560,8 +607,8 @@ window.addEventListener('mouseup', (e) => {
 function step(dt: number) {
   elapsed += dt
   if (state === 'setup' && preview && demonstration) {
-    if (preview.attacks.length || demonstration.corpses.length) {
-      demonstration.step(dt, 0, 0, 0)
+    if (demonstration.hasPlayerWork || demonstration.corpses.length) {
+      demonstration.stepFixed(0,0,0)
     }
     return
   }
@@ -574,15 +621,14 @@ function step(dt: number) {
   if (state !== 'game' || !game) return
   const g = game
   const angle = view.aim(g.player)
-  for(const part of attackInputs.parts())g.strike(g.player,part,angle)
   const [tx,tz] = touch.vector
   const x = tx + Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
   const z = tz + Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
-  const delta = dt * (slow > 0 ? 0.39 : 1)
   slow = Math.max(0, slow - dt)
   captionTime = Math.max(0, captionTime - dt)
-  // Simulation slows during hit-stop; the separate clockStep stays real-time for Height Race.
-  g.step(delta, x, z, angle, dt)
+  // All display and motion settings share one active combat clock. Hit-stop is presentation only.
+  g.stepFixed(x,z,angle,[...attackInputs.parts()])
+  if(!g.faulted){records.commit(g.player.kills,g.session.kind,g.mode);record=records.best/100;sessionOnly=records.sessionOnly}
   view.updateCombatCamera(g, dt)
   if (g.result) finish(g)
 }
@@ -620,6 +666,9 @@ window.render_game_to_text = () =>
     clock: game?.time,
     wave: game?.wave,
     result: game?.result,
+    session:game?.session.kind,
+    combatTick:game?.combatTick,
+    combos:game?.combos.snapshot(game.combatCt,game.player.kills),
     axes: 'x right, z down, origin center, bounds ±14',
     moves,
     camera: view.cameraState(),
@@ -641,6 +690,7 @@ let remaining = 0
 // The existing advanceTime inspection hook opts this page into a manual clock.
 // Normal play never calls it; a fresh page always uses the live frame loop.
 let manualClock = false
+let manualRemainder=0
 function frame(now: number) {
   if (manualClock) return
   reconcileViewport()
@@ -665,10 +715,13 @@ function frame(now: number) {
   requestAnimationFrame(frame)
 }
 window.advanceTime = (ms: number) => {
+  if(typeof ms!=='number'||!Number.isFinite(ms)||ms<0||ms>30000)return
   manualClock = true
   reconcileViewport()
   remaining = 0
-  for (let i = 0; i < Math.round((ms * 60) / 1000); i++) step(1 / 60)
+  manualRemainder+=ms*60/1000
+  const ticks=Math.min(1800,Math.floor(manualRemainder+1e-9));manualRemainder=Math.max(0,manualRemainder-ticks)
+  for (let i = 0; i < ticks; i++) step(1 / 60)
   draw(ms / 1000)
   last = performance.now()
 }

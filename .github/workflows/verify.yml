@@ -27,12 +27,16 @@ jobs:
         node: ['22', '24']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.node == '22' && '22.24.0' || '24.24.0' }}
           cache: npm
+      - name: Require exact Node security patch
+        run: node tests/verify-toolchain.mjs "${{ matrix.node }}"
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Unit and regression tests
         run: npm test
       - name: Install Playwright Chromium (Linux)
@@ -59,6 +63,9 @@ jobs:
       - name: Offline desktop browser smoke tests
         timeout-minutes: 5
         run: npm run test:browser
+      - name: Offline Combo Book and practice replay
+        timeout-minutes: 6
+        run: npm run test:combos
       - name: Offline mobile Chromium smoke tests
         timeout-minutes: 6
         run: npm run test:mobile
@@ -71,6 +78,24 @@ jobs:
         env:
           GROWBUNGA_BROWSER: webkit
         run: npm run test:mobile
+      - name: Check out frozen R10 balance baseline (canonical cell only)
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '22'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 664d5b73ca4eb6e4ea6326282785aa9f38b928b7
+          path: qualification-baseline
+          persist-credentials: false
+      - name: Paired real-mode balance and original GLB export
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '22'
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          test "$(git -C qualification-baseline rev-parse HEAD)" = 664d5b73ca4eb6e4ea6326282785aa9f38b928b7
+          mkdir -p qualification
+          node --experimental-transform-types tests/combat-balance.mjs qualification-baseline qualification/combat-balance.json
+          node --experimental-transform-types scripts/export-clackodile.mjs qualification/Clackodile.glb
+          cp dist/build-inputs.json qualification/build-inputs.json
+          sha256sum qualification/Clackodile.glb
       - name: Bind tested standalone artifact to exact run and matrix cell
         run: node tests/write-build-receipt.mjs "${{ matrix.os }}" "${{ matrix.node }}"
       - name: Upload per-runner build hash receipt
@@ -85,9 +110,18 @@ jobs:
         if: matrix.os == 'ubuntu-24.04' && matrix.node == '22'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: growbunga-v0.1.5-standalone
+          name: growbunga-v0.1.6-standalone
           overwrite: true
           path: dist/Growbunga.html
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain live-mode balance and original character evidence
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '22'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: growbunga-v0.1.6-qualification
+          path: qualification/
+          overwrite: true
           if-no-files-found: error
           retention-days: 7
 
@@ -97,13 +131,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '22'
+          node-version: '22.24.0'
           cache: npm
-      - run: npm ci
+      - name: Require exact Node security patch
+        run: node tests/verify-toolchain.mjs 22
+      - run: npm ci --ignore-scripts
       - name: Audit production and development dependencies
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=low
       - name: Static source security scan (offline sinks, URLs, network APIs)
         run: npm run test:security
 
@@ -113,13 +151,20 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22.24.0'
+      - name: Require exact Node security patch
+        run: node tests/verify-toolchain.mjs 22
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: javascript-typescript
           queries: security-and-quality
       - name: Analyze with CodeQL (SARIF artifact)
-        uses: github/codeql-action/analyze@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           upload: false
           output: codeql-results
@@ -127,7 +172,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: growbunga-v0.1.5-codeql-sarif
+          name: growbunga-v0.1.6-codeql-sarif
           path: codeql-results
           if-no-files-found: error
           retention-days: 7
@@ -141,9 +186,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '22'
+          node-version: '22.24.0'
+      - name: Require exact Node security patch
+        run: node tests/verify-toolchain.mjs 22
       - name: Download all six runner hash receipts
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:

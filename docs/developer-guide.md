@@ -101,7 +101,7 @@ The source walkthrough does not need API keys or deployment credentials. If perm
 
 ## Roadmap and limitations
 
-v0.1.4 delivered asset management. v0.1.5 adds independent render pacing, adaptive quality and mobile controls. Physical-device profiling, v0.1.6 combat mechanics and v0.1.7 universal animation remain separate work. See the [pipeline](../docs/engineering-pipeline.md). Do not infer a published release or completed feature from planned documentation.
+v0.1.4 delivered asset management. v0.1.5 adds independent render pacing, adaptive quality and mobile controls. The v0.1.6 candidate adds deterministic combat, 24 combos, three abilities, isolated practice and Clackodile; see the [candidate evidence](combat-v0.1.6-evidence.md) and [Combo Book](combo-book.md). Physical-device profiling and v0.1.7 universal animation remain separate work. See the [pipeline](../docs/engineering-pipeline.md). Do not infer a published release or completed feature from planned documentation.
 
 Desktop keyboard and mouse/trackpad and emulated phone/tablet touch layouts are tested. Physical mobile devices, gamepads and multiplayer are not qualified. Current GLB restrictions are intentional; a model passing a standalone GLB validator can still be rejected by the game.
 

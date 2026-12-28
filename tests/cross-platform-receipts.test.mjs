@@ -25,7 +25,7 @@ function fixture(t) {
     writeFileSync(join(dir,'build-hash.txt'), digest+'\n') // old checker accepts this alone
     writeFileSync(join(dir,'Growbunga.html'), data)
     writeFileSync(join(dir,'receipt.json'), JSON.stringify({
-      schema:1, sha, runId:'1234', attempt: i===0?'1':'2', os, nodeVersion:`v${node}.0.0`,
+      schema:1, sha, runId:'1234', attempt: i===0?'1':'2', os, nodeVersion:`v${node}.24.0`,
       runnerOS: {'macos-latest':'macOS','windows-latest':'Windows','ubuntu-24.04':'Linux'}[os],
       sha256:digest
     }))
@@ -74,4 +74,12 @@ test('R05: individually valid receipts cannot hide different actual builds',t=>{
   writeFileSync(join(root,names[1],'Growbunga.html'),different)
   change(1,{sha256:createHash('sha256').update(different).digest('hex')})
   assert.notEqual(run().status,0)
+})
+
+// BL16-01: an old but correct-major runtime is not a qualified receipt.
+test('BL16-01: reject stale Node 22 patch in exact-run receipt', t => {
+  const {change,run}=fixture(t);change(0,{nodeVersion:'v22.23.5'});assert.notEqual(run().status,0)
+})
+test('BL16-01: reject stale Node 24 patch in exact-run receipt', t => {
+  const {change,run}=fixture(t);change(1,{nodeVersion:'v24.22.3'});assert.notEqual(run().status,0)
 })

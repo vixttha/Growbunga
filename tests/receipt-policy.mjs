@@ -7,6 +7,11 @@ export const runnerOS = Object.freeze({
 export const cells = Object.keys(runnerOS).flatMap(os => ['22','24'].map(node => ({
   os, node, name: `growbunga-hash-${os}-node-${node}`,
 })))
+export const qualifiedNode = Object.freeze({'22':'v22.24.0','24':'v24.24.0'})
+export function verifyNode(version, major) {
+  assert.ok(Object.hasOwn(qualifiedNode, major), 'Unsupported Node major')
+  assert.equal(version, qualifiedNode[major], 'Actual Node patch mismatch')
+}
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const positive = value => typeof value === 'string' && /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(Number(value))
 export function runContext(env) {
@@ -23,7 +28,7 @@ export function verifyReceipt(receipt, bytes, cell, context) {
   assert.ok(positive(receipt.attempt) && Number(receipt.attempt)<=Number(context.attempt),'Invalid workflow attempt')
   assert.equal(receipt.os,cell.os,'Matrix OS label mismatch')
   assert.equal(receipt.runnerOS,runnerOS[cell.os],'Actual runner OS mismatch')
-  assert.match(receipt.nodeVersion ?? '',new RegExp('^v'+cell.node+'\\.\\d+\\.\\d+$'),'Actual Node version mismatch')
+  verifyNode(receipt.nodeVersion, cell.node)
   assert.ok(bytes.length>0,'Empty artifact')
   assert.match(receipt.sha256 ?? '',/^[a-f0-9]{64}$/,'Invalid SHA-256 receipt')
   assert.equal(receipt.sha256,sha256(bytes),'Actual artifact SHA-256 mismatch')

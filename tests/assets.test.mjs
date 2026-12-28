@@ -44,14 +44,14 @@ const deferred = () => { let resolve; const promise = new Promise(r => { resolve
 
 test('AM-T01 register existing built-in characters', () => {
   const m = new AssetManager()
-  assert.deepEqual(m.models(), [0, 1, 2])
-  assert.deepEqual(m.models().map(x => m.name(x)), ['Frank the Tank', 'Bun Diesel', 'Fizz Kid'])
+  assert.deepEqual(m.models(), [0, 1, 2, 3])
+  assert.deepEqual(m.models().map(x => m.name(x)), ['Frank the Tank', 'Bun Diesel', 'Fizz Kid', 'Clackodile'])
   assert.equal(m.remove(0), false)
 })
 test('AM-T02 four registered characters, reject fifth', async () => {
   const { manager: m } = fake()
   for (let i = 0; i < 4; i++) await add(m, unique(i))
-  assert.equal(m.models().length, 7)
+  assert.equal(m.models().length, 8)
   const d = await m.prepare(unique(4))
   assert.throws(() => m.commit(d, mapping, 'fifth'), /roster full/)
   d.release()
@@ -249,7 +249,7 @@ test('AM-T18 real malformed input recovers, failed rig resource disposal', async
 test('AM-T19 built-in ids survive import and removal', async () => {
   const { manager: m } = fake()
   const a = await add(m, unique(1)); m.remove(a.model)
-  assert.deepEqual(m.models(), [0, 1, 2])
+  assert.deepEqual(m.models(), [0, 1, 2, 3])
 })
 test('AM-T20 real imported skeleton instances remain independent', async () => {
   const m = new AssetManager()
@@ -291,7 +291,7 @@ test('AM-T23 all modes accept stable custom model ids', async () => {
     const c = m.create(g.player.model)
     c.pose(g.player, 0)
     assert.equal(g.player.model, a.model)
-    assert.ok(g.enemies.every(e => e.model < 3))
+    assert.ok(g.enemies.every(e => e.model < 4))
     c.dispose()
   }
 })

@@ -1,0 +1,1972 @@
+{
+  "schema": "growbunga-v016-candidate-trace-v1",
+  "version": "0.1.6",
+  "designRevision": "1.7",
+  "decision": "HOLD_PENDING_EXACT_RUN_AND_OWNER_MERGE_APPROVAL",
+  "implementation": "OWNER_AUTHORIZED_ISOLATED_CANDIDATE_FINAL_QUALIFICATION_PENDING",
+  "execution_authorized": true,
+  "authorization_effect": "ISOLATED_IMPLEMENTATION_ONLY_FINAL_MERGE_SEPARATE",
+  "baseline": {
+    "main": "f3a69fb0d3c9e61e6cb5b9f70d90cbd144dda4de",
+    "mainRun": 52245820729,
+    "r10PR": 14,
+    "r10Head": "66a281c459e71f26cc6bd71a4546b9eae8949ba7",
+    "r10Run": 52258685075
+  },
+  "families": [
+    {
+      "id": "F01",
+      "name": "Immutable baseline, run and evidence",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "findings": [
+        "BT16-18",
+        "PT16-12",
+        "OT16-15",
+        "GT16-02",
+        "GT16-03",
+        "GT16-04",
+        "GT16-05",
+        "GT16-09"
+      ]
+    },
+    {
+      "id": "F02",
+      "name": "One bounded command authority",
+      "phases": "Y03/Y06",
+      "gates": "P16-02,06,07",
+      "findings": [
+        "RT16-03",
+        "BT16-04",
+        "BT16-05",
+        "PT16-07",
+        "Y16-01",
+        "OT16-01",
+        "OT16-05"
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "One active tick / recovery and pending-window clock",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "findings": [
+        "RT16-02",
+        "RT16-05",
+        "BT16-01",
+        "BT16-08",
+        "PT16-03",
+        "PT16-04",
+        "Y16-02",
+        "Y16-03",
+        "GT16-10"
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "DF geometry, immutable aim and NPC invariants",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-01,02,07,09",
+      "findings": [
+        "RT16-04",
+        "Y16-05",
+        "Y16-08",
+        "OT16-13"
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "Exactly-once hit transaction, KO and result",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "findings": [
+        "RT16-06",
+        "RT16-08",
+        "RT16-19",
+        "BT16-02",
+        "BT16-06",
+        "BT16-09",
+        "PT16-05",
+        "PT16-08",
+        "Y16-07",
+        "OT16-06"
+      ]
+    },
+    {
+      "id": "F06",
+      "name": "Single catalog, prefix and owned KO relay",
+      "phases": "Y05/Y06",
+      "gates": "P16-02,04,06,08",
+      "findings": [
+        "RT16-01",
+        "RT16-07",
+        "BT16-07",
+        "BT16-11",
+        "PT16-06",
+        "PT16-10"
+      ]
+    },
+    {
+      "id": "F07",
+      "name": "Damage, fatigue, eligibility and three abilities",
+      "phases": "Y05",
+      "gates": "P16-03,05",
+      "findings": [
+        "RT16-12",
+        "RT16-13",
+        "RT16-14",
+        "BT16-12",
+        "PT16-09"
+      ]
+    },
+    {
+      "id": "F08",
+      "name": "Focus, touch, accessible controls and book",
+      "phases": "Y03/Y06/Y07",
+      "gates": "P16-06,07",
+      "findings": [
+        "RT16-17",
+        "BT16-15",
+        "PT16-01"
+      ]
+    },
+    {
+      "id": "F09",
+      "name": "Session isolation, preview and personal records",
+      "phases": "Y04/Y06",
+      "gates": "P16-02,06,09",
+      "findings": [
+        "RT16-11",
+        "BT16-03",
+        "BT16-10",
+        "Y16-04",
+        "Y16-09",
+        "OT16-07",
+        "OT16-08"
+      ]
+    },
+    {
+      "id": "F10",
+      "name": "GLB trust, mapping, shared assets and original roster",
+      "phases": "Y02/Y06/Y08",
+      "gates": "P16-01,06,09",
+      "findings": [
+        "RT16-16",
+        "BT16-14",
+        "Y16-12",
+        "OT16-02",
+        "OT16-09",
+        "OT16-10"
+      ]
+    },
+    {
+      "id": "F11",
+      "name": "Bounded events, deterministic failure and endurance",
+      "phases": "Y04/Y06/Y07",
+      "gates": "P16-02,06,07,09",
+      "findings": [
+        "RT16-20",
+        "BT16-16",
+        "BT16-20",
+        "OT16-12",
+        "GT16-11"
+      ]
+    },
+    {
+      "id": "F12",
+      "name": "Debug clock and genuine render witness",
+      "phases": "Y03/Y07",
+      "gates": "P16-07,10",
+      "findings": [
+        "BT16-13",
+        "PT16-02",
+        "Y16-10",
+        "OT16-11"
+      ]
+    },
+    {
+      "id": "F13",
+      "name": "Render projection, Auto quality, preserved tests",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "findings": [
+        "RT16-09",
+        "RT16-15",
+        "BT16-17",
+        "Y16-06",
+        "Y16-11",
+        "GT16-01",
+        "GT16-07",
+        "GT16-08"
+      ]
+    },
+    {
+      "id": "F14",
+      "name": "Mode balance, paired evidence, actual named recipes",
+      "phases": "Y05/Y08",
+      "gates": "P16-03,04,05,08",
+      "findings": [
+        "RT16-10",
+        "RT16-18",
+        "BT16-19",
+        "PT16-11"
+      ]
+    },
+    {
+      "id": "F15",
+      "name": "Offline security, supply chain, privacy and performance budget",
+      "phases": "Y06/Y07/Y09",
+      "gates": "P16-06,07,09,10",
+      "findings": [
+        "OT16-03",
+        "OT16-04",
+        "OT16-14",
+        "OT16-16",
+        "GT16-06"
+      ]
+    },
+    {
+      "id": "F16",
+      "name": "Release, static-delivery boundary and recovery",
+      "phases": "Y09",
+      "gates": "P16-10",
+      "findings": [
+        "GT16-12",
+        "GT16-13",
+        "GT16-14"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "BT16-18",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-18 | P2 | Source/evidence | Release evidence could mix implementation head, synthetic PR merge and stale main receipts. Preserve R05/R06 exact commit, actual checkout and eight ZIP/hash/SARIF verification, sequential matrix and no skipped required gates. Retain negative results, no false pass. |",
+      "family": "F01",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_exact_public_receipts",
+      "candidateWitnessPaths": [
+        ".github/workflows/verify.yml",
+        "tests/receipt-policy.mjs",
+        "tests/ci-retry-policy.mjs"
+      ]
+    },
+    {
+      "id": "PT16-12",
+      "team": "Purple",
+      "severity": "P2",
+      "sourceRow": "| PT16-12 P2 | R10 candidate, current main and planned v0.1.6 can accidentally share receipts. A 9/9 matrix may pass old behavior or mock recipe tables. | Immutable baseline, source-to-witness map, actual artifact, exact CI checkout/parents/ref/attempt/hash, no skipped required gates. Negative-control mutation of test logic, not production merge. P16-01/10. |",
+      "family": "F01",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_exact_public_receipts",
+      "candidateWitnessPaths": [
+        ".github/workflows/verify.yml",
+        "tests/receipt-policy.mjs",
+        "tests/ci-retry-policy.mjs"
+      ]
+    },
+    {
+      "id": "OT16-15",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-15 | P1 evidence | Earlier attempts legal only for successful reused jobs of same run/SHA/cell. Verify provider job/attempt, exact synthetic checkout/parents/ref, actual ZIP/hash bytes, successful SARIF and zero untriaged, exact 9/9. No stale/skip/false pass. | Y01/Y09; 10 |",
+      "family": "F01",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_exact_public_receipts",
+      "candidateWitnessPaths": [
+        ".github/workflows/verify.yml",
+        "tests/receipt-policy.mjs",
+        "tests/ci-retry-policy.mjs"
+      ]
+    },
+    {
+      "id": "GT16-02",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-02 | P1 actual preallocation cancellation | 901s no runner/no steps vs 211s allocated success, preserve R06 max3 exact failed-jobs-only retry, no test failure rerun. Status queued/allocated/actual failure separate. | Y01/Y09; 10 |",
+      "family": "F01",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_exact_public_receipts",
+      "candidateWitnessPaths": [
+        ".github/workflows/verify.yml",
+        "tests/receipt-policy.mjs",
+        "tests/ci-retry-policy.mjs"
+      ]
+    },
+    {
+      "id": "GT16-03",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-03 | P1 source concurrency gap | Current group includes github.ref and github.sha, so separate revisions/PRs can overlap despite trigger test. Keep locked sequential orchestrated preflight, possible repository-wide noncancelling native queue proposal below only when approved. | Y09; 10 |",
+      "family": "F01",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_exact_public_receipts",
+      "candidateWitnessPaths": [
+        ".github/workflows/verify.yml",
+        "tests/receipt-policy.mjs",
+        "tests/ci-retry-policy.mjs"
+      ]
+    },
+    {
+      "id": "GT16-04",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-04 | P1 provider receipt alias | Attempt2 returns reused job rows with new IDs and run_attempt2. Bind artifact receipt to actual executed job timestamps, runner and original attempt; earlier receipts valid only for successful reuse of same run/cell/checkout. No false 9 newly rerun jobs. | Y01/Y09; 10 |",
+      "family": "F01",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_exact_public_receipts",
+      "candidateWitnessPaths": [
+        ".github/workflows/verify.yml",
+        "tests/receipt-policy.mjs",
+        "tests/ci-retry-policy.mjs"
+      ]
+    },
+    {
+      "id": "GT16-05",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-05 | P1 actual expiry metadata | 7-day retention, R10 earliest Jan4 08:41:26 UTC. Keep exact verified evidence before expiry; no merge based on expired unpreserved proof. | Y01/Y09; 10 |",
+      "family": "F01",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_exact_public_receipts",
+      "candidateWitnessPaths": [
+        ".github/workflows/verify.yml",
+        "tests/receipt-policy.mjs",
+        "tests/ci-retry-policy.mjs"
+      ]
+    },
+    {
+      "id": "GT16-09",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-09 | P1 deterministic build & CSP | Current exact rebuild 696064-byte artifact matched, CSP hash addition and versioned docs/artifact labels must not break reproducibility. Build twice and actual six public matrix bytes/hash; no timestamps/nonces/runtime-generated catalog. | Y07/Y09; 10 |",
+      "family": "F01",
+      "phases": "Y01/Y09",
+      "gates": "P16-01,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_exact_public_receipts",
+      "candidateWitnessPaths": [
+        ".github/workflows/verify.yml",
+        "tests/receipt-policy.mjs",
+        "tests/ci-retry-policy.mjs"
+      ]
+    },
+    {
+      "id": "RT16-03",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-03 | P1 | SOURCE RISK | main.ts calls strike directly on key/mouse/touch events AND every fixed step for held parts. A global gate alone does not make inputs deterministic or distinguish manual versus repeat. | Events enqueue bounded owner-authenticated-by-input-state commands; only simulation consumes. Exactly one accepted attack ID per actor phase. Rising edge per logical limb counts manual; held repeat never builds named chains. Reject duplicates/chords deterministically; manual/pending has priority over held repeats. |",
+      "family": "F02",
+      "phases": "Y03/Y06",
+      "gates": "P16-02,06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "BT16-04",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-04 | P1 | Source + RT16-03/17 | Direct input handlers call strike while held inputs also dispatch per step. Pause, rotation and duplicate physical owners can cross a queued command boundary; asynchronous late release from previous match must not affect next match. Central ingress, match epoch plus input-ownership generation, finite bounded queue, per-limb rising-edge rule. |",
+      "family": "F02",
+      "phases": "Y03/Y06",
+      "gates": "P16-02,06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "BT16-05",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-05 | P1 | Design | One pending control can be consumed twice if manual press, held repeat and buffer wake share a tick. Use one arbitration outcome, explicit accepted/expired/rejected states. Stamp intent upon intake and validate again at legal start. Chord ambiguity cannot become an ability. |",
+      "family": "F02",
+      "phases": "Y03/Y06",
+      "gates": "P16-02,06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "PT16-07",
+      "team": "Purple",
+      "severity": "P1",
+      "sourceRow": "| PT16-07 P1 | One-buffer policy can reconsume intent if release happens before ready; late browser release can reuse pointer ID. | Bounded source ownership token + generation + accepted ID; release does not delete a deliberately queued edge; stale/unknown release idempotent, no synthetic press on recovery or focus. Conservative clear if identity ambiguous. P16-02/06. |",
+      "family": "F02",
+      "phases": "Y03/Y06",
+      "gates": "P16-02,06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "Y16-01",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-01 P1 | Three input handlers call strike directly, plus a fourth held loop. Existing AttackInputs already handles aliases. A second queue could conflict with it. | Extend existing ownership module with bounded deliberate edge capture; one consumer Arena fixed step; no duplicate ownership service. |",
+      "family": "F02",
+      "phases": "Y03/Y06",
+      "gates": "P16-02,06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "OT16-01",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-01 | P1 direct input gap | Safe integer nonnegative pointer ID, known role, 16 touch source owners including joystick/aim; at most seven mapped keyboard/mouse attack owners, aggregate ≤23. Reject extra/invalid owner while preserving valid holds, release frees slot. Bound keys by supported role. | Y03/Y06; 02,06,07 |",
+      "family": "F02",
+      "phases": "Y03/Y06",
+      "gates": "P16-02,06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "OT16-05",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-05 | P1 identity/numeric | Strict safe integer part, epoch, generation, ID, tick/deadlines; finite aim/vector; current actor validation; normalize before mutation and reject type coercion. Safe arithmetic overflow freezes session, no ID wrap. | Y03/Y04; 02,05 |",
+      "family": "F02",
+      "phases": "Y03/Y06",
+      "gates": "P16-02,06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "RT16-02",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-02 | P1 | DESIGN COUNTEREXAMPLE | Nine-tick buffer expires before the stated recovery of 14/23 ticks if player taps immediately after a hit, exactly what the book recommends. | One pending deliberate follow-up created after confirmed impact; retain through current recovery until next legal start, within 42 combat ticks; a nine-tick grace is for ordinary non-chain buffering near readiness, not this follow-up. Test taps at impact, last recovery tick, window edge and after expiry. |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "RT16-05",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-05 | P1 | DESIGN GAP | Scaled hit-stop dt=0.39 of fixed timestep, unscaled race clock, fractional windup growth and proposed integer ticks can diverge, especially shared recovery/old limb cooldown and Momentum. | One centitick combat clock: normal step +100, hit-stop +39; exact current seed base windups 780/1380/1560 centiticks, +210/level, recovery 1400/2300. Race elapsed continues separate fixed-step clock. One authoritative recovery/cooldown end, no overlapping active damage. At most one attack resolution per attack ID. Test 30/60/display & hit-stop boundaries. |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "BT16-01",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-01 | P1 | Actual browser, exact main | Accessibility settings change gameplay: reduced motion disables simulation hit-stop, other players move/recover slower after KO. Remove simulation dilation for all v0.1.6 players; use equal active fixed clock and presentation-only impact cues. See §2. |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "BT16-08",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-08 | P1 | Design | Authoritative fractional windup and cooldown gate drift if deadlines derive from different clocks. Fixed simulation centiticks and single phase/recovery deadline, exact start/impact/recovery transitions, inclusive equality, one explicit shock-free cadence. See §3. |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "PT16-03",
+      "team": "Purple",
+      "severity": "P1",
+      "sourceRow": "| PT16-03 P1 | Red 1.1 normal 100/hit-stop 39 competes with Blue 1.2 unscaled clock; changing only accessibility could regress elapsed race. | Uniform +100 active centiticks for all, integer race elapsed ticks, remove simulation slowdown entirely. Visual effects only. Compare current baseline modes and tune balance after clock change; no NPC damage changes. |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "PT16-04",
+      "team": "Purple",
+      "severity": "P1",
+      "sourceRow": "| PT16-04 P1 | Timing edge ambiguities: nominal windup vs actual first due tick; one tick can resolve impact then accept a new input in conflicting order. | At step T take eligible commands at start, no newly accepted attack progresses on T itself; earliest impact T+ceil(windup/100); recovery anchored to actual impact. A command arriving after confirmed impact can first be consumed next tick. Deadline inclusive. P16-02/05. |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "Y16-02",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-02 P1 | Existing Fighter.attacks/cooldown arrays are both authority and render view. Adding phase timers alongside these invites two clocks. | Private player attack and deadlines authoritative. Derived read-only player attack/cooldown projection for HUD/pose; leave NPC private legacy scheduling behavior except uniform timestep. |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "Y16-03",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-03 P1 | Legacy `step(dt,x,z,aim,clockStep)` allows mixed delta; existing regression at tests/regressions.test.mjs:190 specifically expects 0.039 simulation vs 0.1 race time. | Replace dual-clock API with fixed-tick production path and documented superseded regression; actual rate + motion parity witness. Keep real rAF tests, do not merely update expected test number. |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "GT16-10",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-10 | P1 device cadence & clock | Slow display/hidden tab may truncate wall time to .1s, manual advanceTime partition previously proved failing. Distinguish active ticks vs wall lag and draw from rAF; fixed clock no background catch-up; preserve real P15-01 plus exact expected count. | Y03/Y07; 02,07 |",
+      "family": "F03",
+      "phases": "Y03/Y07",
+      "gates": "P16-02,05,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combat.ts",
+        "tests/cadence-replay.mjs",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "RT16-04",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-04 | P1 | SOURCE REPRO | Aim assist mutates angle while comparing later enemies. Four enemies 2 m away at 0.4/0.7/0.9/1 rad from requested zero make the actual strike aim 1.0 rad, outside its 0.48 rad assist cone. R02 camera isolation did not fix this. | Compare every eligible enemy against immutable requested angle. Choose by error, distance, stable ID, apply once. Actual production Arena.strike reproduced captured attack.angle=1.0 on exact blob; regression requires 0.4 and permutation invariance. No auto-aim from combo lock. |",
+      "family": "F04",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-01,02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "tests/combat-conflicts.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "Y16-05",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-05 P1 | Old DF04 patches import.ts, also changed by R10. Copying entire branch/source would lose secure admission. | Port only procedural steering logic, preserve exact R10 admission and tests; nonuniform/sheared/reflected parent fallback uses authoritative marker, not widened import acceptance. Geometry/pose bounds preserved. |",
+      "family": "F04",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-01,02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "tests/combat-conflicts.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "Y16-08",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-08 P1 | D-F01–03 alter shared motion/stat validation; moveStats currently called by both player and NPC. Applying new player damage/windup indiscriminately changes enemy schedule. | Distinct player damage seed function; retain NPC stats and AI, use existing share collision law improved by DF05. Verify parity against NPC-only reference examples, apart from intended uniform global time and DF outcomes. |",
+      "family": "F04",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-01,02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "tests/combat-conflicts.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "OT16-13",
+      "team": "Orange",
+      "severity": "P2",
+      "sourceRow": "| OT16-13 | P2 patch risk | Port DF04 pose hunk only, retain R10 geometry/material admission; fallback marker for valid nonuniform/reflected parent, no expansion of parser/animation support. | Y02/Y07/Y08; 01,09 |",
+      "family": "F04",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-01,02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "tests/combat-conflicts.test.mjs",
+        "tests/v016-boundaries.test.mjs"
+      ]
+    },
+    {
+      "id": "RT16-06",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-06 | P1 | DESIGN GAP | Per-target damage loop and impact callback could apply a combo bonus multiple times or shift unlock eligibility after the first victim. | Single swing resolution transaction: freeze attack stats/target candidates/eligibility/history, pick primary, determine result, apply one bounded effect to that primary only, resolve actual KOs and update counters once, then publish immutable events. If attacker died from prior impact, no hit. Stable actor/attack and target ordering. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "RT16-08",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-08 | P1 | SOURCE RISK | Current code moves/shoves targets during resolution and filters dead attackers. Concurrent lethal trades, primary dying from NPC attack, stomps across victims, and terminal Height Race could produce stale chain or phantom reward. | Preserve source ordering and loss-before-win policy; freeze hit candidate list before displacement for each swing, resolve actual sequential events. If NPC kills locked target or no primary remains, end chain. On match result, no pending attacks or added effects. No cross-wave relay or resurrected IDs. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "RT16-19",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-19 | P2 | DESIGN GAP | Growth count may drift from visible geometry/footprint when combo damages multiple victims. Height Race at precisely 6 m is not a win. | Preserve one +.21 m per actual KO and one finishing limb level per victim, D-F02 footprint only leg growth, cap combat stat scaling at 12 but not canonical height. At 20 kills exactly 6.00 m: no win; at 21 =6.21 m: win if player alive. No ability credit from practice, nonlethal hits or NPC KOs. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "BT16-02",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-02 | P1 | Actual Arena fault injection | In land(), recipient callback is synchronous inside step(), after HP/KO mutation but before corpse cleanup/result. A throwing observer interrupts the tick; impact notifications can be lost or later steps corrupted. Finish pure mechanical commit and entity cleanup first, publish frozen events afterwards; isolate each presentation sink and fault explicitly. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "BT16-06",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-06 | P1 | Source + RT16-06/08 | Stale live object references, reentrant observers and same-step KOs can change eligibility mid-transaction. No external callbacks in core. Validate attacker/target by current session identity; stable order, frozen hit set, per-swing once commit; no damage from dead attackers. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "BT16-09",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-09 | P1 | Design | Terminal result could be overwritten by a late event, same-step extra reward or pause/resume. Preserve loss-before-win after the full due impact batch; no further simulation after result; terminal cleanup disables pending chain/control and events are informational only. Visual corpses may continue existing end animation only. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "PT16-05",
+      "team": "Purple",
+      "severity": "P1",
+      "sourceRow": "| PT16-05 P1 | Chain target selection and bonus circularity: Finale may cause KO, yet recipe wants to know if hit and KO occurred before qualifying. | Determine geometric hit set and intended primary, trial trie on a confirmed eligible hit before damage; apply single bonus using pre-impact eligibility; determine true KO and relay only AFTER commit. Recognition does not depend on extra damage killing. P16-02/04/05. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "PT16-08",
+      "team": "Purple",
+      "severity": "P1",
+      "sourceRow": "| PT16-08 P1 | “No rewards after terminal” vs loss-before-win full due batch; personal best could be inferred from intermediate callback. | Decide terminal exactly once AFTER ordered full due batch and cleanup, preserve legitimately committed earlier KOs (even on loss) and save best once from final live snapshot. No attack/award after result. P16-02/05/06. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "Y16-07",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-07 P1 | Current impact observer uses live Fighter pointers, view.burst, sound and storage before step cleanup. View/audio expect live shape. | Primitive immutable event snapshots and presentation adapter fields; core no external callbacks. Dispatch separate sinks post-commit; no live Fighter references passed to observers. |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "OT16-06",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-06 | P1 alias/reentry | Readonly alone insufficient; primitive copied nested snapshots/events, no live object/Map/Set; post-commit independent sinks, one epoch+attack receipt, no duplicated impact; mutation/exception and reentry tests. | Y04; 02,05,07 |",
+      "family": "F05",
+      "phases": "Y04/Y05",
+      "gates": "P16-02,05,06",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "RT16-01",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-01 | P1 | DESIGN COUNTEREXAMPLE | Same-target requirement makes all 16 longer recipes fail against a fresh wave-one 42 HP enemy at level zero: the first two fresh hits total 42–52. Growth worsens early KOs. | Adopt explicit KO relay, below. Same opponent unless player personally KOs it, then next confirmed legal hit may attach to a new live target. Never grant hit credit on miss or NPC KO. Exercise all 16 longer recipes with weak/strong targets, third-party KO, wave gap and terminal win. |",
+      "family": "F06",
+      "phases": "Y05/Y06",
+      "gates": "P16-02,04,06,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "RT16-07",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-07 | P1 | DESIGN GAP | Combo interruption, restart and prefix mismatch are underspecified. Six starters extend longer recipes, two don't; no intermediate has a starter book prefix. Mismatch could grant suffix rewards or strand inputs. | Canonical prefix trie from all 24 recipes, not starter list. Starter terminal feedback only once; keep valid longer prefix; otherwise close. On mismatch, deliberate legal landed move can start a new chain if a valid root; never replay old suffix/history. Mid-chain hold ends named chain but its ordinary hit still works. |",
+      "family": "F06",
+      "phases": "Y05/Y06",
+      "gates": "P16-02,04,06,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "BT16-07",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-07 | P1 | Design | Post-impact relay may accidentally consume another NPC's KO or cross waves; same actor ID could reappear in practice/retry. Store session, wave, prior swing, primary and relay origin; bind to own committed KO, no retarget of live target, no phantom reward or repeated step. |",
+      "family": "F06",
+      "phases": "Y05/Y06",
+      "gates": "P16-02,04,06,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "BT16-11",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-11 | P1 | Design | Combo catalog can disagree with book, telemetry, and abilities when descriptions or tier enums are copied. One immutable typed catalog and validation contract; UI/practice generated, no dynamic user code or runtime catalog fetched from network. Stable effect IDs, A07/08 is not a shockwave. |",
+      "family": "F06",
+      "phases": "Y05/Y06",
+      "gates": "P16-02,04,06,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "PT16-06",
+      "team": "Purple",
+      "severity": "P1",
+      "sourceRow": "| PT16-06 P1 | Same-target continuity vs prior “same victim never credited twice” phrase conflicts with real multi-hit combo. | Repeated legitimate swings may hit SAME living primary; prohibit only duplicate attack receipt or relay back to already dead/relayed identity. Locked-target miss is not auto-retarget. P16-02/04. |",
+      "family": "F06",
+      "phases": "Y05/Y06",
+      "gates": "P16-02,04,06,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "PT16-10",
+      "team": "Purple",
+      "severity": "P2",
+      "sourceRow": "| PT16-10 P2 | “All combos work” can be falsely passed by fixture-only matches/guaranteed high-HP dummies or by all zero hits in a frozen simulation. | Every recipe must actually complete with real engine+input in appropriate duel and relay practice; ordinary modes show at least one 3/4 path and tier activation where thresholds reachable. Explicit hit count, time, primary, resulting effect. P16-04/06/08. |",
+      "family": "F06",
+      "phases": "Y05/Y06",
+      "gates": "P16-02,04,06,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "RT16-12",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-12 | P2 | DESIGN GAP | Big Finale cap applied before fatigue can disproportionately reward stale moves and is unclear when rounding +8 and 20%. | Cap on final ordinary fatigued damage instead: min(8, floor(0.2 × damage)); apply once to designated primary. Rounding rule exact integer arithmetic half-up once for ordinary hit. No bonus on secondaries, no extra growth credit. |",
+      "family": "F07",
+      "phases": "Y05",
+      "gates": "P16-03,05",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "RT16-13",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-13 | P2 | DESIGN GAP | Multi-hit counting, alternate family fatigue, held attacks, whiffs and invalid input could bypass ledger or tax legitimate play unexpectedly. | Last four successful unique swings, exact-limb occurrence; consecutive successful family streak only, head exact-only; multiply once then floor40%; no miss or pause reset, no victim fan-out, no synthetic held named-chain credit. Test all five parts, history boundaries, repeat vs alternating, whiff, NPC-only targets. |",
+      "family": "F07",
+      "phases": "Y05",
+      "gates": "P16-03,05",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "RT16-14",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-14 | P2 | DESIGN GAP | \"Crowd Breaker\" book uses shockwave reward category but intended single-primary push; no clear boss behavior. | Stable effect IDs MOMENTUM, CROWD_BREAKER, BIG_FINALE; no hidden shockwave. Push only eligible non-boss living primary, max additional .45 m, no damage, no extra target, no new boss stun/displacement immunity bypass. No award/cooldown if effect cannot apply; book shows boss restriction. |",
+      "family": "F07",
+      "phases": "Y05",
+      "gates": "P16-03,05",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "BT16-12",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-12 | P1 | Design | Fatigue/ability state can advance per victim, repeated observer or rendering event. Four-swing ring, five-bit diversity mask, one committed event ID, exact pre-impact unlock/cooldown snapshot. Cooldown only when actual bounded effect is applied. |",
+      "family": "F07",
+      "phases": "Y05",
+      "gates": "P16-03,05",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "PT16-09",
+      "team": "Purple",
+      "severity": "P2",
+      "sourceRow": "| PT16-09 P2 | Crowd Breaker says eligible survivor but current normal knockback excludes attacking targets and bosses; extra effect could violate this. | Require normal knockback eligibility as well as surviving nonboss; apply existing collision/boundary policy; grant only actual positive extra displacement <=.45m. Ordinary strike remains. P16-05. |",
+      "family": "F07",
+      "phases": "Y05",
+      "gates": "P16-03,05",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/combos.ts",
+        "tests/v016-combos.test.mjs"
+      ]
+    },
+    {
+      "id": "RT16-17",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-17 | P2 | DESIGN GAP | Focus loss, rotation, menu transition, graphics change, pause and held buttons can leave an invisible pending move. Tiny touch UI or full combo book can obscure giant fighters. | Clear manual/held/pending and named chain on true pause, focus lost, context loss, retry/menu; keep fatigue and unlocked tiers within match. Orientation and input ownership changes invalidate held/pending without altering match clock. Graphics-only changes do not mutate combat. Live HUD compact and accessible, book separate page. |",
+      "family": "F08",
+      "phases": "Y03/Y06/Y07",
+      "gates": "P16-06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_chromium_witnesses_public_webkit_pending",
+      "candidateWitnessPaths": [
+        "src/main.ts",
+        "src/ui/combo-book.ts",
+        "tests/mobile-smoke.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "BT16-15",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-15 | P2 | Design | Native resize/pointer cancel/context restore and modified keyboard shortcuts can strand a held key or pending input. Clear input generation on focus, pause, context loss, device layout change; release capture where supported; duplicate release harmless; explicit resume only; no auto-trigger on restoration. |",
+      "family": "F08",
+      "phases": "Y03/Y06/Y07",
+      "gates": "P16-06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_chromium_witnesses_public_webkit_pending",
+      "candidateWitnessPaths": [
+        "src/main.ts",
+        "src/ui/combo-book.ts",
+        "tests/mobile-smoke.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "PT16-01",
+      "team": "Purple",
+      "severity": "P1",
+      "sourceRow": "| PT16-01 P1 | Source/browser: Escape/P and Space global dispatch ignores focused button ownership. | Owner UI semantics first, isolated game input zone, native activation. P16-06. |",
+      "family": "F08",
+      "phases": "Y03/Y06/Y07",
+      "gates": "P16-06,07",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_chromium_witnesses_public_webkit_pending",
+      "candidateWitnessPaths": [
+        "src/main.ts",
+        "src/ui/combo-book.ts",
+        "tests/mobile-smoke.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "RT16-11",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-11 | P1 | DESIGN GAP | Practice reuses actual engine but could write real record/statistics, achievements, KO growth, audio or timers into a live match. | Separate session identity and isolated arena, temporary records and unlocks; no persistence or scoreboard writes. Practice from active pause uses distinct instance and restores exact paused game state; abandon if unsupported, no live mutation. |",
+      "family": "F09",
+      "phases": "Y04/Y06",
+      "gates": "P16-02,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/record.ts",
+        "tests/v016-record.test.mjs",
+        "tests/combo-book-browser.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "BT16-03",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-03 | P2 | Actual browser corrupt-data fixture | Number(localStorage.getItem(...)) accepts Infinity, produces null in JSON, permanently prevents future finite records from beating it. Strict finite canonical-height parsing, preserve valid legacy, separate practice and local best writer, session fallback on storage denial. No trusted leaderboard claim. |",
+      "family": "F09",
+      "phases": "Y04/Y06",
+      "gates": "P16-02,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/record.ts",
+        "tests/v016-record.test.mjs",
+        "tests/combo-book-browser.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "BT16-10",
+      "team": "Blue",
+      "severity": "P1",
+      "sourceRow": "| BT16-10 | P1 | Design | Practice and import preview use real Arena but live callback writes best/slow/caption. Separate session/capability owner and read-only snapshot; no live callbacks, storage, record/ability carryover or asset registration from practice. Return from paused match at exact post-pause snapshot. |",
+      "family": "F09",
+      "phases": "Y04/Y06",
+      "gates": "P16-02,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/record.ts",
+        "tests/v016-record.test.mjs",
+        "tests/combo-book-browser.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "Y16-04",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-04 P1 | Import preview at main.ts:376–382 empties attacks, zeros cooldown, injects repeated Fighter id=1 and directly strikes. New command/ledger invariants would be bypassed. | Separate PREVIEW arena and authorized preview input path, no field writes to force attacks. Allocate unique dummy IDs; reject busy preview click with visual feedback. Preserve visible limb-growth demonstration and draft lease. |",
+      "family": "F09",
+      "phases": "Y04/Y06",
+      "gates": "P16-02,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/record.ts",
+        "tests/v016-record.test.mjs",
+        "tests/combo-book-browser.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "Y16-09",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-09 P1 | Book/practice overlay must coexist with pause/end/setup state and model resources. Current change() clears game on menu and resets UI. | Narrow explicit session-state additions and capability-local arena, save post-pause snapshot and model lease, no live reference mutation. Restore pause, not auto resume. |",
+      "family": "F09",
+      "phases": "Y04/Y06",
+      "gates": "P16-02,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/record.ts",
+        "tests/v016-record.test.mjs",
+        "tests/combo-book-browser.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "OT16-07",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-07 | P1 session isolation | Separate live/practice/preview epochs, same AssetManager budget, no record/asset registration from isolated sessions. Preview currently force-clears cooldown/reuses ID; canonical legal preview action. Stale callback/token/draft lease guard; restore exact post-pause state. | Y04/Y06; 02,06,09 |",
+      "family": "F09",
+      "phases": "Y04/Y06",
+      "gates": "P16-02,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/record.ts",
+        "tests/v016-record.test.mjs",
+        "tests/combo-book-browser.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "OT16-08",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-08 | P1 record trust | Bound raw stored text 64 chars, finite canonical integer cm or valid legacy decimal metres, explicit zero. Read valid max, session-only denial/quota fallback, no practice write or cross-tab atomic promise. | Y06; 06 |",
+      "family": "F09",
+      "phases": "Y04/Y06",
+      "gates": "P16-02,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/record.ts",
+        "tests/v016-record.test.mjs",
+        "tests/combo-book-browser.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "RT16-16",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-16 | P2 | DESIGN GAP | Imported GLB shape or extra characters may be used to gain special reach or hitboxes, bypass newly hardened admission, or carry unapproved IP. | Existing rig/material/geometry/import limits including R10 preserved; game stats same per limb and same template. One original asset candidate, author/rights record, direct validation and five-action/24-recipe replay. No character-specific power or copied viral mascot. Keep Frank source locked. |",
+      "family": "F10",
+      "phases": "Y02/Y06/Y08",
+      "gates": "P16-01,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/characters/mascot.ts",
+        "scripts/export-clackodile.mjs",
+        "tests/v016-character.test.mjs",
+        "tests/assets.test.mjs",
+        "tests/glb-policy.test.mjs"
+      ]
+    },
+    {
+      "id": "BT16-14",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-14 | P2 | Design | Untrusted file model metadata, model display names, and asset failure could alter combat stats or inject UI. Preserve R01–R10 admission and asset ownership; use textContent, fixed part IDs, bounded names, no scripts/external assets; invalid asset leaves current valid fighter intact. All characters share same mechanics. |",
+      "family": "F10",
+      "phases": "Y02/Y06/Y08",
+      "gates": "P16-01,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/characters/mascot.ts",
+        "scripts/export-clackodile.mjs",
+        "tests/v016-character.test.mjs",
+        "tests/assets.test.mjs",
+        "tests/glb-policy.test.mjs"
+      ]
+    },
+    {
+      "id": "Y16-12",
+      "team": "Yellow",
+      "severity": "P2",
+      "sourceRow": "| Y16-12 P2 | Character expansion and performance claims can balloon into GLB/animation work and increase scope or silently ship incomplete version. | P16-09 separate gated asset substep, no actual asset approval assumed; report \"combat ready / roster expansion pending\" if not approved, never call full v0.1.6 complete. No v0.1.7 or hosting work. |",
+      "family": "F10",
+      "phases": "Y02/Y06/Y08",
+      "gates": "P16-01,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/characters/mascot.ts",
+        "scripts/export-clackodile.mjs",
+        "tests/v016-character.test.mjs",
+        "tests/assets.test.mjs",
+        "tests/glb-policy.test.mjs"
+      ]
+    },
+    {
+      "id": "OT16-02",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-02 | P1 sparse mapping gap | Exact dense array five own indexed slots, integer in range and unique before indexing, copy before commit; normal error, no registry/pose mutation. Test malformed and valid actual decoder/manager. | Y02/Y06/Y07; 01,06,09 |",
+      "family": "F10",
+      "phases": "Y02/Y06/Y08",
+      "gates": "P16-01,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/characters/mascot.ts",
+        "scripts/export-clackodile.mjs",
+        "tests/v016-character.test.mjs",
+        "tests/assets.test.mjs",
+        "tests/glb-policy.test.mjs"
+      ]
+    },
+    {
+      "id": "OT16-09",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-09 | P1 asset budget | Preserve 32MiB GLB, 2MiB JSON, 200k traversal, depth64, 250k vertices/500k triangles, 16M texture pixels/4096 side. AssetManager 4 custom/8 sources/128MiB source/256MiB estimated resources; two reads/one decode+one queued/two drafts, 60s caller deadline native settlement retains reservations. One shared manager across views. | Y02/Y06/Y07/Y08; 06,07,09 |",
+      "family": "F10",
+      "phases": "Y02/Y06/Y08",
+      "gates": "P16-01,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/characters/mascot.ts",
+        "scripts/export-clackodile.mjs",
+        "tests/v016-character.test.mjs",
+        "tests/assets.test.mjs",
+        "tests/glb-policy.test.mjs"
+      ]
+    },
+    {
+      "id": "OT16-10",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-10 | P1 offline metadata | Filename/bone label text only, not HTML/selector/CSS/path/URL/dynamic script, legitimate Unicode preserved but control/bidi formatting bounded. Browser record attempted HTTP(S) even if blocked. Local narration fixed phrases only, never filename. | Y06/Y07; 06,09 |",
+      "family": "F10",
+      "phases": "Y02/Y06/Y08",
+      "gates": "P16-01,06,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/characters/mascot.ts",
+        "scripts/export-clackodile.mjs",
+        "tests/v016-character.test.mjs",
+        "tests/assets.test.mjs",
+        "tests/glb-policy.test.mjs"
+      ]
+    },
+    {
+      "id": "RT16-20",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-20 | P2 | DESIGN GAP | Unbounded telemetry/duplicate command histories or new dependencies can harm long matches and mobile performance. | Fixed arrays: 4 prior successful swings, one pending command, one current attack/chain up to four steps, five-bit diversity mask, bounded cooldowns and diagnostic ring (dev-only, cap 256). No LLM, external service, new dependency or trusted client claim of results. Safe integer IDs with match-local reset; reject nonfinite/invalid inputs and foreign fighters. Endurance and transient allocations checked. |",
+      "family": "F11",
+      "phases": "Y04/Y06/Y07",
+      "gates": "P16-02,06,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/render-endurance.mjs"
+      ]
+    },
+    {
+      "id": "BT16-16",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-16 | P2 | Design | A diagnostics buffer or event fan-out could grow with session length and performance-dependent failure. Use compact immutable event batches (max ten active actors, bounded victim count), no per-frame history accumulation; dev-only ring max 256, no personal data or external logging, report dropped debug events. |",
+      "family": "F11",
+      "phases": "Y04/Y06/Y07",
+      "gates": "P16-02,06,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/render-endurance.mjs"
+      ]
+    },
+    {
+      "id": "BT16-20",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-20 | P2 | Design | Suspended tabs, frame backlog and core fault could silently resume an unknown tick or replay KOs. Pause on hidden/blur, no catch-up on resume, no auto-retry on corrupted authoritative state. Recover presentation independently; if core invariant fails, freeze and offer clean retry, never retry a partially committed impact. |",
+      "family": "F11",
+      "phases": "Y04/Y06/Y07",
+      "gates": "P16-02,06,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/render-endurance.mjs"
+      ]
+    },
+    {
+      "id": "OT16-12",
+      "team": "Orange",
+      "severity": "P2",
+      "sourceRow": "| OT16-12 | P2 bounded CPU/events | Max10 fighters, bounded commands, 4 fatigue entries, 4 prefix, 3 relay, 256 dev diagnostics, finite collision sweeps; no subscriber/telemetry fanout or unbounded logs. Retain effect caps and endurance. | Y04/Y07; 02,07 |",
+      "family": "F11",
+      "phases": "Y04/Y06/Y07",
+      "gates": "P16-02,06,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/render-endurance.mjs"
+      ]
+    },
+    {
+      "id": "GT16-11",
+      "team": "Green",
+      "severity": "P2",
+      "sourceRow": "| GT16-11 | P2 bounded runtime | 12-match baseline passes only short lifecycles. Add practice/menu/context loss/import failure/retry and long mixed-match evidence, stable ID and resource counts within existing budgets, no claim heap/physical FPS from pool counters. | Y06/Y07; 06,07,09 |",
+      "family": "F11",
+      "phases": "Y04/Y06/Y07",
+      "gates": "P16-02,06,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/game/arena.ts",
+        "tests/v016-combat-core.test.mjs",
+        "tests/render-endurance.mjs"
+      ]
+    },
+    {
+      "id": "BT16-13",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-13 | P2 | Source + RT16-20 | Public window.advanceTime(ms) switches to manual clock; loop is unbounded/nonfinite if called with invalid ms. Offline single-player debug hook is not a security boundary or independent player score authority. Validate bounds at harness boundary, keep tests deterministic; separate production read-only diagnostics from test driver with equivalent genuine artifact witness before removing existing hook. No infinite-loop test. |",
+      "family": "F12",
+      "phases": "Y03/Y07",
+      "gates": "P16-07,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/main.ts",
+        "tests/cadence-replay.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "PT16-02",
+      "team": "Purple",
+      "severity": "P1",
+      "sourceRow": "| PT16-02 P1 | Actual artifact test-hook partition loses 60 ticks. A 120Hz-style 8ms replay could falsely show equal frozen state. | Separate integer tick and presentation schedule driver; reject invalid ms, track remainder only in adapter; assert expected ticks AND state and nonzero rendering. P16-07. |",
+      "family": "F12",
+      "phases": "Y03/Y07",
+      "gates": "P16-07,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/main.ts",
+        "tests/cadence-replay.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "Y16-10",
+      "team": "Yellow",
+      "severity": "P2",
+      "sourceRow": "| Y16-10 P2 | Manual test hook currently resets fractional remainder each call; test probes use up to 30,000 ms in one call. Removing it outright removes actual-product witnesses. | Preserve compatible bounded finite 0–30,000ms adapter with per-session remainder; add fixed integer tick driver (0–1800 ticks) for deterministic tests, equivalent actual HTML tests, no persistent test-mode contamination in normal page. |",
+      "family": "F12",
+      "phases": "Y03/Y07",
+      "gates": "P16-07,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/main.ts",
+        "tests/cadence-replay.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "OT16-11",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-11 | P1 debug time | Finite 0–30,000ms and 0–1,800 integer ticks, invalid check before enabling mode, fractional remainder partition equivalence, exact tick count, no unbounded loop. No claim debug inspector is protected anti-cheat. | Y03/Y07; 07,10 |",
+      "family": "F12",
+      "phases": "Y03/Y07",
+      "gates": "P16-07,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/main.ts",
+        "tests/cadence-replay.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "RT16-09",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-09 | P1 | DESIGN GAP | Player-only phase gate and original five-concurrent-indicator regression conflict: old passing test encodes intentionally superseded behavior. | Replace concurrency expectation for player with one authoritative active attack + explicit independent overlay-count/rendering test; retain prior safety witness for all active markers. NPC behavior stays unchanged. Don't delete old tests just to obtain green. |",
+      "family": "F13",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/scene/performance.ts",
+        "tests/v016-security-runtime.test.mjs",
+        "tests/render-endurance.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "RT16-15",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-15 | P2 | SOURCE RISK | Recovery animations currently use hard-coded .23 seconds and list filtering; new longer .38 s recovery could leave pose/cooldown/indicator out of sync. Future 39-slot clips must not drive damage. | Combat emits phase, normalized progression, requested/effective aim, immutable attack ID/limb, combo outcome. Render uses authoritative phase and snapshots; existing procedural pose can blend to idle during gated recovery. Preserve direction, camera and reduced-motion parity; animation remains v0.1.7. |",
+      "family": "F13",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/scene/performance.ts",
+        "tests/v016-security-runtime.test.mjs",
+        "tests/render-endurance.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "BT16-17",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-17 | P2 | Design | CI can be green while old regression asserts intentionally obsolete mechanics, as reduced-motion test presently requires no simulation dilation only for reduce setting. Split old semantic tests into documented changed requirement and retained safety witness; compare normal/reduced × all render rates and input types, not simple count. |",
+      "family": "F13",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/scene/performance.ts",
+        "tests/v016-security-runtime.test.mjs",
+        "tests/render-endurance.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "Y16-06",
+      "team": "Yellow",
+      "severity": "P1",
+      "sourceRow": "| Y16-06 P1 | Old attack progress divides recovery by .23 in both mascot.ts and import.ts; view markers use arrays. New recovery may be 14/23 ticks or Momentum-modified. | One read-only pose phase progress derived from actual start/impact/recovery. NPC projection retains existing .23 visual semantics. Player single active windup and all real NPC markers. |",
+      "family": "F13",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/scene/performance.ts",
+        "tests/v016-security-runtime.test.mjs",
+        "tests/render-endurance.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "Y16-11",
+      "team": "Yellow",
+      "severity": "P2",
+      "sourceRow": "| Y16-11 P2 | Existing tests directly set attacks/cooldown to expose fixtures; some intentionally test simultaneous player swings. Treating them all as mandatory old semantics or deleting weakens verification. | Categorize tests (unchanged, normative change, setup-only fixture), migrate to production command entry or explicit fixture builder, preserve old safety intent; freeze removed assertions list and replacement tests. |",
+      "family": "F13",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/scene/performance.ts",
+        "tests/v016-security-runtime.test.mjs",
+        "tests/render-endurance.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "GT16-01",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-01 | P1 actual source severe sample starvation | Visible-active severe-stall streak; separate paused/hidden/context restore; manual override unchanged. Actual foreground rAF schedule and 1,200ms/isolated spike tests; no combat timing change. | Y07; 07 |",
+      "family": "F13",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/scene/performance.ts",
+        "tests/v016-security-runtime.test.mjs",
+        "tests/render-endurance.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "GT16-07",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-07 | P1 old semantic harness | Endurance script opens with old one-shot head and then simultaneous held arms. New recipe contract removes head one-shot/chords. Replace fixture with genuine deliberate alternating legal landed moves, preserve 12 lifecycles, actual KOs and resource return. | Y07; 03,07 |",
+      "family": "F13",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/scene/performance.ts",
+        "tests/v016-security-runtime.test.mjs",
+        "tests/render-endurance.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "GT16-08",
+      "team": "Green",
+      "severity": "P2",
+      "sourceRow": "| GT16-08 | P2 performance evidence drift | docs/performance-evidence.json baseline 402c6e2 (old), candidate object lacks exact candidate checkout SHA. Benchmark samples rAF intervals, not guaranteed draws; only 3-second small samples and software renderer. Bind exact bytes, renderer and scenario; publish callback intervals vs rendered frame counts separately. | Y07/Y08; 07,08,10 |",
+      "family": "F13",
+      "phases": "Y02/Y03/Y07",
+      "gates": "P16-02,07,09",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses",
+      "candidateWitnessPaths": [
+        "src/scene/performance.ts",
+        "tests/v016-security-runtime.test.mjs",
+        "tests/render-endurance.mjs",
+        "tests/verify.mjs"
+      ]
+    },
+    {
+      "id": "RT16-10",
+      "team": "Red",
+      "severity": "P1",
+      "sourceRow": "| RT16-10 | P1 | DESIGN COUNTEREXAMPLE | Raw damage and cooldown metrics can hide a new dominant move or reward a repeated two-move/unbooked cycle. 3,905 periodic sequences of lengths 1–5 show fresh proposed damage rules alone favor certain mixed cycles even without named combos. | Measure best repeat and best unconstrained adaptive strategy, not just head-only. Require named combos usable and rewarded; benchmark efficiency versus both. Keep numeric values adjustable until actual gameplay witnesses. |",
+      "family": "F14",
+      "phases": "Y05/Y08",
+      "gates": "P16-03,04,05,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_paired_live_modes",
+      "candidateWitnessPaths": [
+        "tests/combat-balance.mjs",
+        "docs/combat-v0.1.6-evidence.md"
+      ]
+    },
+    {
+      "id": "RT16-18",
+      "team": "Red",
+      "severity": "P2",
+      "sourceRow": "| RT16-18 | P2 | DESIGN GAP | 20 \"seed\" tests falsely imply random seeded game; current spawn geometry is deterministic. Simulations alone cannot certify fun or actual phones. | Predeclare 20 documented reproducible scenario variations per mode (positions/aim schedules/input strategies/enemy arrangements; use seeded test harness, not new runtime RNG). Same scenarios and objectives before/after. Compare unit, browser, mode, import, actual artifacts, physical playtest separately. |",
+      "family": "F14",
+      "phases": "Y05/Y08",
+      "gates": "P16-03,04,05,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_paired_live_modes",
+      "candidateWitnessPaths": [
+        "tests/combat-balance.mjs",
+        "docs/combat-v0.1.6-evidence.md"
+      ]
+    },
+    {
+      "id": "BT16-19",
+      "team": "Blue",
+      "severity": "P2",
+      "sourceRow": "| BT16-19 | P2 | Design | Numeric balance tests prove only algebra, not fun or true viability. Do actual normal mode/dual-target/relay matches and comparative adversarial strategies at all unlock thresholds; keep accessibility player able to play without combos. No power-creep from new character or effect. |",
+      "family": "F14",
+      "phases": "Y05/Y08",
+      "gates": "P16-03,04,05,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_paired_live_modes",
+      "candidateWitnessPaths": [
+        "tests/combat-balance.mjs",
+        "docs/combat-v0.1.6-evidence.md"
+      ]
+    },
+    {
+      "id": "PT16-11",
+      "team": "Purple",
+      "severity": "P2",
+      "sourceRow": "| PT16-11 P2 | Median +15% head-only efficiency alone can hide new dominant arbitrary rotations, loss/survival confounding or zero denominator. | Predeclare horizons and strategy policies, report per-mode efficiency plus success/race time, HP, survival/unlocks. Include repeated, free optimized and named; zero denominator is undefined, report paired outcomes and absolute rates; no shifting evaluation set. P16-08. |",
+      "family": "F14",
+      "phases": "Y05/Y08",
+      "gates": "P16-03,04,05,08",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_paired_live_modes",
+      "candidateWitnessPaths": [
+        "tests/combat-balance.mjs",
+        "docs/combat-v0.1.6-evidence.md"
+      ]
+    },
+    {
+      "id": "OT16-03",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-03 | P1 scanner gap | Maintain regex guard, add TypeScript AST checks direct/literal computed/multiline forbidden sinks and API calls, fixed HTML policy checks, browser guard, CodeQL and manual diff. Explicit positive/negative scan fixtures never executed. No alias-flow completeness claim. | Y09; 10 |",
+      "family": "F15",
+      "phases": "Y06/Y07/Y09",
+      "gates": "P16-06,07,09,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses_public_security_pending",
+      "candidateWitnessPaths": [
+        "build.mjs",
+        "tests/security-static.mjs",
+        "tests/security-ast.mjs",
+        "tests/toolchain-policy.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "OT16-04",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-04 | P1 compatibility proof | Deterministic hash-based inline script CSP, local blob only for image/fetch, verified valid textured GLB and blocked unapproved script on required browsers. No blanket remote permissions or unsafe-eval. | Y07/Y09; 06,07,09,10 |",
+      "family": "F15",
+      "phases": "Y06/Y07/Y09",
+      "gates": "P16-06,07,09,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses_public_security_pending",
+      "candidateWitnessPaths": [
+        "build.mjs",
+        "tests/security-static.mjs",
+        "tests/security-ast.mjs",
+        "tests/toolchain-policy.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "OT16-14",
+      "team": "Orange",
+      "severity": "P1",
+      "sourceRow": "| OT16-14 | P1 supply chain | Existing pinned actions, contents read, npm ci, dependency audit and strict CodeQL. No privileged PR-target trigger, owner secrets, generated shell from untrusted PR text. Propose persist-credentials:false for checkout steps after verifying no authenticated later command; no privilege expansion. Reconcile versioned artifact labels. | Y09; 10 |",
+      "family": "F15",
+      "phases": "Y06/Y07/Y09",
+      "gates": "P16-06,07,09,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses_public_security_pending",
+      "candidateWitnessPaths": [
+        "build.mjs",
+        "tests/security-static.mjs",
+        "tests/security-ast.mjs",
+        "tests/toolchain-policy.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "OT16-16",
+      "team": "Orange",
+      "severity": "P2",
+      "sourceRow": "| OT16-16 | P2 privacy/scope | No accounts, remote telemetry, player data exports or trusted leaderboard. Meta CSP not future HTTP framing policy. No paid runtime, unauthorized asset, legal clearance claim or graphic content. Human/physical playtest separate. | Y06/Y08/Y09; 06,09,10 |",
+      "family": "F15",
+      "phases": "Y06/Y07/Y09",
+      "gates": "P16-06,07,09,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses_public_security_pending",
+      "candidateWitnessPaths": [
+        "build.mjs",
+        "tests/security-static.mjs",
+        "tests/security-ast.mjs",
+        "tests/toolchain-policy.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "GT16-06",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-06 | P1 design time budget | Existing 25m job with substep timeouts 10+5+6+6m on Mac24 can exceed whole-job cap (before install/build). v0.1.6 adds 24 recipes, more practice/controls and 60 paired scenarios; profile and budget tests rather than silently lose coverage. | Y06–Y09; 04,06,07,08,10 |",
+      "family": "F15",
+      "phases": "Y06/Y07/Y09",
+      "gates": "P16-06,07,09,10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "local_witnesses_public_security_pending",
+      "candidateWitnessPaths": [
+        "build.mjs",
+        "tests/security-static.mjs",
+        "tests/security-ast.mjs",
+        "tests/toolchain-policy.test.mjs",
+        "tests/combo-book-browser.mjs"
+      ]
+    },
+    {
+      "id": "GT16-12",
+      "team": "Green",
+      "severity": "P1",
+      "sourceRow": "| GT16-12 | P1 deployment boundary | User intends possible Vercel later, no approval now. Static single-file byte-identical hosting if permitted; no server/backend/analytics, no implicit Git autodeploy or production alias from candidate, no fake playable URL. | Y09; 10 |",
+      "family": "F16",
+      "phases": "Y09",
+      "gates": "P16-10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_final_qualification",
+      "candidateWitnessPaths": [
+        "docs/combat-v0.1.6-evidence.md",
+        ".github/workflows/verify.yml"
+      ]
+    },
+    {
+      "id": "GT16-13",
+      "team": "Green",
+      "severity": "P2",
+      "sourceRow": "| GT16-13 | P2 recovery/rollback | Qualified vs merged vs published differ. Preserve last-known-good exact standalone; approved rollback is previous artifact/promotion target or revert PR and fresh checks, not force reset/branch delete or dropping security fixes. Origin-specific records remain local, no automatic migration. | Y09; 06,10 |",
+      "family": "F16",
+      "phases": "Y09",
+      "gates": "P16-10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_final_qualification",
+      "candidateWitnessPaths": [
+        "docs/combat-v0.1.6-evidence.md",
+        ".github/workflows/verify.yml"
+      ]
+    },
+    {
+      "id": "GT16-14",
+      "team": "Green",
+      "severity": "P2",
+      "sourceRow": "| GT16-14 | P2 cost/observability | Public standard runners only, no new permissions, max bounded attempts, no real test failure retry. Use existing Activity/checkpoint and native BNAI records, local dev-only bounded diagnostics, no remote telemetry. Free hosting subject to applicable eligibility/limits; no unsupported pricing guarantee. | Y08/Y09; 07,10 |",
+      "family": "F16",
+      "phases": "Y09",
+      "gates": "P16-10",
+      "status": "not_individually_certified",
+      "candidateFamilyEvidence": "pending_final_qualification",
+      "candidateWitnessPaths": [
+        "docs/combat-v0.1.6-evidence.md",
+        ".github/workflows/verify.yml"
+      ]
+    }
+  ],
+  "comboCatalog": [
+    {
+      "id": "B01",
+      "name": "Double Bun",
+      "inputs": "J → K",
+      "seq": "JK",
+      "effect": "NONE"
+    },
+    {
+      "id": "B02",
+      "name": "Double Bun (mirror)",
+      "inputs": "K → J",
+      "seq": "KJ",
+      "effect": "NONE"
+    },
+    {
+      "id": "B03",
+      "name": "Cross Checkout",
+      "inputs": "J → E",
+      "seq": "JE",
+      "effect": "NONE"
+    },
+    {
+      "id": "B04",
+      "name": "Cross Checkout (mirror)",
+      "inputs": "K → Q",
+      "seq": "KQ",
+      "effect": "NONE"
+    },
+    {
+      "id": "B05",
+      "name": "Shoe Receipt",
+      "inputs": "Q → J",
+      "seq": "QJ",
+      "effect": "NONE"
+    },
+    {
+      "id": "B06",
+      "name": "Shoe Receipt (mirror)",
+      "inputs": "E → K",
+      "seq": "EK",
+      "effect": "NONE"
+    },
+    {
+      "id": "B07",
+      "name": "Bonk & Bag",
+      "inputs": "Space → J",
+      "seq": "HJ",
+      "effect": "NONE"
+    },
+    {
+      "id": "B08",
+      "name": "Bonk & Bag (mirror)",
+      "inputs": "Space → K",
+      "seq": "HK",
+      "effect": "NONE"
+    },
+    {
+      "id": "I01",
+      "name": "Bun, Sole, Bonk",
+      "inputs": "J → Q → Space",
+      "seq": "JQH",
+      "effect": "MOMENTUM"
+    },
+    {
+      "id": "I02",
+      "name": "Bun, Sole, Bonk (mirror)",
+      "inputs": "K → E → Space",
+      "seq": "KEH",
+      "effect": "MOMENTUM"
+    },
+    {
+      "id": "I03",
+      "name": "Cross-Counter Crunch",
+      "inputs": "Q → K → Space",
+      "seq": "QKH",
+      "effect": "MOMENTUM"
+    },
+    {
+      "id": "I04",
+      "name": "Cross-Counter Crunch (mirror)",
+      "inputs": "E → J → Space",
+      "seq": "EJH",
+      "effect": "MOMENTUM"
+    },
+    {
+      "id": "I05",
+      "name": "Shopkeeper Shuffle",
+      "inputs": "Space → Q → K",
+      "seq": "HQK",
+      "effect": "MOMENTUM"
+    },
+    {
+      "id": "I06",
+      "name": "Shopkeeper Shuffle (mirror)",
+      "inputs": "Space → E → J",
+      "seq": "HEJ",
+      "effect": "MOMENTUM"
+    },
+    {
+      "id": "I07",
+      "name": "Bonk & Boot",
+      "inputs": "J → Space → E",
+      "seq": "JHE",
+      "effect": "MOMENTUM"
+    },
+    {
+      "id": "I08",
+      "name": "Bonk & Boot (mirror)",
+      "inputs": "K → Space → Q",
+      "seq": "KHQ",
+      "effect": "MOMENTUM"
+    },
+    {
+      "id": "A01",
+      "name": "Rush Hour Receipt",
+      "inputs": "J → K → Q → Space",
+      "seq": "JKQH",
+      "effect": "BIG_FINALE"
+    },
+    {
+      "id": "A02",
+      "name": "Rush Hour Receipt (mirror)",
+      "inputs": "K → J → E → Space",
+      "seq": "KJEH",
+      "effect": "BIG_FINALE"
+    },
+    {
+      "id": "A03",
+      "name": "Four-Stop Express",
+      "inputs": "Q → E → J → Space",
+      "seq": "QEJH",
+      "effect": "BIG_FINALE"
+    },
+    {
+      "id": "A04",
+      "name": "Four-Stop Express (mirror)",
+      "inputs": "E → Q → K → Space",
+      "seq": "EQKH",
+      "effect": "BIG_FINALE"
+    },
+    {
+      "id": "A05",
+      "name": "Lost Package",
+      "inputs": "Space → J → Q → K",
+      "seq": "HJQK",
+      "effect": "BIG_FINALE"
+    },
+    {
+      "id": "A06",
+      "name": "Lost Package (mirror)",
+      "inputs": "Space → K → E → J",
+      "seq": "HKEJ",
+      "effect": "BIG_FINALE"
+    },
+    {
+      "id": "A07",
+      "name": "Sidewalk Shuffle",
+      "inputs": "J → E → K → Q",
+      "seq": "JEKQ",
+      "effect": "CROWD_BREAKER"
+    },
+    {
+      "id": "A08",
+      "name": "Sidewalk Shuffle (mirror)",
+      "inputs": "K → Q → J → E",
+      "seq": "KQJE",
+      "effect": "CROWD_BREAKER"
+    }
+  ],
+  "previousGateIds": [
+    "P16-01",
+    "P16-02",
+    "P16-03",
+    "P16-04",
+    "P16-05",
+    "P16-06",
+    "P16-07",
+    "P16-08",
+    "P16-09",
+    "P16-10"
+  ],
+  "executionPhases": [
+    "Y01",
+    "Y02",
+    "Y03",
+    "Y04",
+    "Y05",
+    "Y06",
+    "Y07",
+    "Y08",
+    "Y09"
+  ],
+  "nextRecommendation": "Verify exact R10 main then v0.1.6 candidate, native evidence, final merge review",
+  "scope": {
+    "planOnly": true,
+    "implementationAuthorized": false,
+    "mergeAuthorized": false,
+    "paidCompute": false,
+    "cloudOnly": true,
+    "animationSystem": "v0.1.7 separate"
+  }
+}

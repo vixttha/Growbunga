@@ -1,3 +1,4 @@
+import { inspectSyntax } from './security-ast.mjs'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -32,7 +33,9 @@ const forbiddenPatterns = [
 const findings = []
 for (const file of files) {
   const rel = relative(process.cwd(), file).replace(/\\/g, '/')
-  const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+  const source=readFileSync(file,'utf8')
+  if(/\.(ts|js|mjs)$/.test(file))for(const hit of inspectSyntax(source,file))findings.push(`AST ${rel}:${hit.line} — ${hit.sink}`)
+  const lines = source.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     const trimmed = line.trim()

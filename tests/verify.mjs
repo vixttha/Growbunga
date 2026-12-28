@@ -40,8 +40,10 @@ const target = (g, x, z, hp = 1) => {
   return e
 }
 const finish = (g, part, angle = Math.PI) => {
+  while(!g.playerReady&&!g.result)g.stepFixed(0,0,angle)
   g.strike(g.player, part, angle)
-  g.step(moveStats(part, g.player.levels[part]).windup)
+  const ticks=1+Math.ceil((([780,780,1380,1380,1560][part])+210*Math.min(g.player.levels[part],12))/100)
+  for(let i=0;i<ticks;i++)g.stepFixed(0,0,angle)
 }
 
 // ---------- ALL 32 ORIGINAL LYDITE PROBES (NODE PART) + MR-01..MR-05 ----------
@@ -68,14 +70,15 @@ await probe('GROWTH-002', () => {
   const g = game()
   for (const x of [-1, 0, 1]) target(g, x, 1.5)
   const outside = target(g, 0, -0.65)
+  g.strike(g.player, 1, Math.PI)
   g.strike(g.player, 0, Math.PI)
-  finish(g, 1)
+  for(let i=0;i<9;i++)g.stepFixed()
   assert.equal(g.player.kills, 3)
   assert.equal(outside.hp, 1)
 })
 
 await probe('ROSTER-001', () => {
-  for (let model = 0; model < 3; model++) {
+  for (let model = 0; model < 4; model++) {
     for (const part of moves.keys()) {
       const g = game()
       g.player.model = model
@@ -113,11 +116,13 @@ await probe('BOSS-001', () => {
   assert.ok(boss.boss)
   boss.x = 0
   boss.z = 1.5
-  g.player.levels[1] = 10
+  g.player.levels = [2,2,2,2,2]
   g.player.kills = 10
-  for (let i = 0; i < 500 && !g.result; i++) {
-    g.strike(g.player, 1, Math.PI)
-    g.step(1 / 60)
+  boss.wait=100;boss.stun=100
+  let part=0
+  for (let i = 0; i < 1400 && !g.result; i++) {
+    if(g.playerReady){g.queueAttack(part%5,Math.atan2(boss.x-g.player.x,boss.z-g.player.z));part++}
+    g.stepFixed()
   }
   assert.equal(g.result, 'win')
   assert.equal(g.player.kills, 11)
@@ -157,8 +162,8 @@ await probe('SURVIVAL-001', () => {
 await probe('GB-01', () => {
   const g = game()
   const enemy = target(g, 0, 1.5)
-  g.strike(enemy, 0, 0)
-  finish(g, 0)
+  g.strike(g.player,0,Math.PI);g.stepFixed();g.strike(enemy,0,0)
+  for(let i=0;i<8;i++)g.stepFixed()
   assert.equal(g.player.hp, 100)
 })
 
@@ -168,8 +173,8 @@ await probe('GB-02', () => {
   g.player.hp = 1
   target(g, 0, 1.5)
   const e2 = target(g, 0, 4.2, 100)
-  g.strike(e2, 0, Math.PI)
-  finish(g, 0)
+  g.strike(g.player,0,Math.PI);g.stepFixed();g.strike(e2,0,Math.PI)
+  for(let i=0;i<8;i++)g.stepFixed()
   assert.equal(g.result, 'loss')
   assert.equal(g.player.hp, 0)
   assert.equal(g.player.kills, 21)
@@ -229,7 +234,7 @@ await probe('GB-09', () => {
 })
 
 await probe('GB-12', () => {
-  for (const model of [0, 1, 2]) {
+  for (const model of [0, 1, 2, 3]) {
     const f = new Fighter(0, model, 0, 0)
     const c = createMascot(model, true)
     c.pose(f, 0)
@@ -260,7 +265,7 @@ await probe('GB-13', () => {
 
 await probe('CAMERA-001', () => {
   let lowest = 0
-  for (const model of [0, 1, 2]) {
+  for (const model of [0, 1, 2, 3]) {
     const c = createMascot(model, true)
     for (const part of moves.keys()) {
       for (const kills of [0, 10, 30]) {
@@ -382,7 +387,7 @@ await probe('DA-01-IMPORTED-GLB-KNOCKOUTS', async () => {
 
 await probe('KO-ALL-MODES-AND-BUILTINS', () => {
   for (const mode of ['Survival', 'Boss Fight', 'Height Race']) {
-    for (const model of [0, 1, 2]) {
+    for (const model of [0, 1, 2, 3]) {
       const g = new Arena(mode, model)
       g.enemies = []
       target(g, -0.4, 1.5, 1)
@@ -511,6 +516,22 @@ if (browser) {
       await page.mouse.move((point.x + 1) * 640, (1 - point.y) * 360)
     }
 
+    const aimEnemy = async (p=page) => {
+      const s=await p.evaluate(()=>JSON.parse(window.render_game_to_text())), e=s.enemies[0]
+      assert.ok(e)
+      const viewport=p.viewportSize()??{width:1280,height:720}
+      await p.mouse.move((e.groundNdc.x+1)*viewport.width/2,(1-e.groundNdc.y)*viewport.height/2)
+    }
+    const hitOnce=async(part,p=page,recovery=true)=>{
+      await aimEnemy(p)
+      const before=await p.evaluate(()=>JSON.parse(window.render_game_to_text()))
+      const wind=[780,780,1380,1380,1560][part]+210*Math.min(before.player.levels[part],12)
+      await p.keyboard.press(['KeyJ','KeyK','KeyQ','KeyE','Space'][part])
+      const ticks=1+Math.ceil(wind/100)+(recovery?(part<2?14:23):0)
+      if(!recovery){await p.evaluate(ms=>window.advanceTime(ms),(ticks-1)*1000/60+.01);await p.evaluate(()=>window.advanceTime(1000/60+.01))}
+      else await p.evaluate(ms=>window.advanceTime(ms),ticks*1000/60+.01)
+      return p.evaluate(()=>JSON.parse(window.render_game_to_text()))
+    }
     await probe('CLOCK-MANUAL-ISOLATION', async () => {
       try {
         await start()
@@ -531,29 +552,21 @@ if (browser) {
     })
 
     await probe('COMBAT-001', async () => {
-      for (let i = 0; i < 5; i++) {
-        await start()
-        await moveIntoRangeAndAim()
-        const key = ['q', 'e', 'Space'][i - 2]
-        try {
-          if (i < 2) await page.mouse.down({ button: i ? 'right' : 'left' })
-          else await page.keyboard.down(key)
-          // Deliberately exceed the right kick windup to catch wall-clock races.
-          if (i === 3) await page.waitForTimeout(900)
-          const armed = await state()
-          assert.ok(armed.player.attacks.includes(i), `input ${i} should queue its matching attack; ${JSON.stringify({state: armed.state, clock: armed.clock, attacks: armed.player.attacks, cooldown: armed.player.cooldown})}`)
-          await advance(950)
-          const s = await state()
-          assert.equal(s.player.height, 2.01, `attack ${i} should land a deterministic first-wave KO`)
-          assert.deepEqual(s.player.levels, [0, 1, 2, 3, 4].map((v) => Number(v === i)))
-        } finally {
-          if (i < 2) await page.mouse.up({ button: i ? 'right' : 'left' })
-          else await page.keyboard.up(key)
-          await back()
-        }
-      }
+      for(let i=0;i<5;i++)try{
+        await start();await moveIntoRangeAndAim()
+        const prep=await hitOnce(i===4?0:4)
+        assert.equal(prep.player.kills,0,'first hit must not one-shot wave one')
+        await aimEnemy();const key=['q','e','Space'][i-2]
+        if(i<2)await page.mouse.down({button:i?'right':'left'});else await page.keyboard.down(key)
+        if(i===3)await page.waitForTimeout(900)
+        const before=await state();assert.equal(before.player.attacks.length,0,'input event must not arm outside tick')
+        await advance(17);const armed=await state();assert.deepEqual(armed.player.attacks,[i])
+        if(i<2)await page.mouse.up({button:i?'right':'left'});else await page.keyboard.up(key)
+        await advance(350);const s=await state()
+        assert.equal(s.player.height,2.01,`attack ${i} should finish the primed first-wave target`)
+        assert.deepEqual(s.player.levels,[0,1,2,3,4].map(v=>Number(v===i)))
+      }finally{await back()}
     })
-
     await probe('R-02-BROWSER-SHAKE-AIM', async () => {
       // Real input events on identical game states after the first KO. Only the
       // wall-clock shake phase changes; the simulation clock stays frozen.
@@ -562,9 +575,8 @@ if (browser) {
         try {
           await start()
           await moveIntoRangeAndAim()
-          await page.keyboard.press('Space')
-          await advance(250)
-          await advance(17)
+          await hitOnce(0)
+          await hitOnce(4,page,false)
           const hit = await state()
           assert.equal(hit.player.kills, 1)
           assert.ok(hit.motion.shake > 0, 'fixture must reproduce active KO shake')
@@ -575,7 +587,7 @@ if (browser) {
             return JSON.parse(window.render_game_to_text()).camera.position[0]
           }, phase)
           await page.keyboard.press('k')
-          await advance(0)
+          await advance(400)
           const armed = await state()
           assert.ok(armed.player.attacks.includes(1))
           assert.equal(armed.playerIndicators.length, 1)
@@ -611,6 +623,7 @@ if (browser) {
             const c = document.querySelector('canvas')
             c.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: 640, clientY: 250, bubbles: true }))
             c.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 640, clientY: 250, bubbles: true }))
+            window.advanceTime(17)
             return JSON.parse(window.render_game_to_text())
           })
           assert.ok(s.player.cooldown[1] > 0)
@@ -647,12 +660,10 @@ if (browser) {
         await start(2)
         await moveIntoRangeAndAim()
         const before = (await state()).clock
-        await page.keyboard.down('j')
-        await advance(650)
-        await page.keyboard.up('j')
-        const cur = await state()
+        await hitOnce(0)
+        const cur = await hitOnce(1,page,false)
         assert.ok(cur.player.kills > 0, 'deterministically aimed punch should land a Height Race KO')
-        assert.ok(cur.clock - before >= 0.649, 'hit-stop must not slow the real-time race clock')
+        assert.ok(cur.clock - before >= 0.50, 'hit-stop must not slow the real-time race clock')
         await page.keyboard.press('p')
         const paused = (await state()).clock
         await advance(2000)
@@ -683,7 +694,7 @@ if (browser) {
       }
     })
 
-    await probe('MR-02-FIVE-CONCURRENT-INDICATORS', async () => {
+    await probe('MR-02-ONE-AUTHORITATIVE-INDICATOR', async () => {
       try {
         await start()
         await aim()
@@ -700,8 +711,8 @@ if (browser) {
           }
           return snap
         })
-        assert.ok(s.playerIndicators.length >= 3, `expected >=3 simultaneous indicators, got ${s.playerIndicators.length}`)
-        assert.equal(s.playerIndicators.length, 5, `expected all 5 simultaneous indicators, got ${s.playerIndicators.length}`)
+        assert.deepEqual(s.player.attacks,[0],'same-tick chord selects one stable attack')
+        assert.equal(s.playerIndicators.length,1,'one indicator for the one authorized player windup')
       } finally {
         await back()
       }
@@ -841,7 +852,7 @@ if (browser) {
         await selects.nth(0).selectOption('1')
         for (let i = 0; i < 5; i++) {
           await page.locator('#preview button').nth(i).click()
-          await advance(600)
+          await advance(850)
         }
         assert.deepEqual((await state()).preview.levels, [1, 1, 1, 1, 1])
         await page.click('#use')
@@ -1097,15 +1108,11 @@ if (browser) {
         const target = await p4.evaluate(() => JSON.parse(window.render_game_to_text()).enemies[0])
         assert.ok(target, 'reduced-motion test needs a first-wave target')
         await p4.mouse.move((target.groundNdc.x + 1) * 640, (1 - target.groundNdc.y) * 360)
-        await p4.keyboard.down('j')
-        await p4.evaluate(() => window.advanceTime(180))
-        const firstHit = await p4.evaluate(() => JSON.parse(window.render_game_to_text()))
-        assert.equal(firstHit.motion.reduced, true)
-        assert.equal(firstHit.motion.slowMotion, 0, 'reduced-motion must disable hit-stop time dilation')
-        assert.ok(firstHit.effects <= 2, 'reduced-motion hit particle count exceeded: ' + firstHit.effects)
-        await p4.evaluate(() => window.advanceTime(500))
-        await p4.keyboard.up('j')
-        const reducedState = await p4.evaluate(() => JSON.parse(window.render_game_to_text()))
+        const firstHit=await hitOnce(0,p4,false)
+        assert.equal(firstHit.motion.reduced,true);assert.equal(firstHit.motion.slowMotion,0)
+        assert.ok(firstHit.effects<=2,'reduced-motion hit particle count exceeded')
+        await p4.evaluate(()=>window.advanceTime(250))
+        const reducedState=await hitOnce(1,p4,false)
         assert.ok(reducedState.player.kills > 0, 'reduced-motion gameplay probe must land a KO')
         assert.equal(reducedState.motion.reduced, true)
         assert.equal(reducedState.motion.slowMotion, 0)

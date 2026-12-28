@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { type Arena, Fighter, type Attack, type Impact, distance, clamp } from '../game/arena.ts'
+import { type Arena, Fighter, roster, type Attack, type Impact, distance, clamp } from '../game/arena.ts'
 import { createMascot, type Costume, visualHeight } from '../characters/mascot.ts'
 import { createCity } from './city.ts'
 import { BoundedPool, cameraBounds, fittedCameraBounds, pixelRatio, type Quality } from './performance.ts'
@@ -23,7 +23,7 @@ const characterColors: Record<number, number[]> = {
   0: [0xe94038, 0xffe031, 0xffb34d, 0xfff8dc],
   1: [0x66ec3d, 0x63273d, 0xffdd14, 0xfff8dc],
   2: [0x20d9fd, 0xff4771, 0xfff8dc, 0x63ffe2],
-  3: defaultColors,
+  3: [0x3b9363, 0xffe9b7, 0x233633, 0x71533d],
 }
 const materialCache = new Map<number, T.MeshBasicMaterial>()
 function particleMat(hex: number) {
@@ -288,8 +288,8 @@ export class View {
     if (this.lastModel !== model && !preview) {
       this.menuFighters = [
         new Fighter(0, model, 0, 0),
-        new Fighter(1, (model + 1) % 3, -1.67, -2.1),
-        new Fighter(2, (model + 2) % 3, 1.58, -2.1),
+        new Fighter(1, (model + 1) % roster.length, -1.67, -2.1),
+        new Fighter(2, (model + 2) % roster.length, 1.58, -2.1),
       ]
       this.lastModel = model
     }

@@ -8,7 +8,7 @@
 
 Open an owner-distributed `Growbunga.html` file in a compatible browser with WebGL 2 support. Select a fighter, choose **Survival**, and start playing. The arena and the height/health HUD should appear.
 
-The built-in fighters are **Frank the Tank**, **Bun Diesel**, and **Fizz Kid**. These are procedural in-game models; separately developed high-detail character assets are not included merely because they share a name.
+The built-in fighters are **Frank the Tank**, **Bun Diesel**, **Fizz Kid**, and **Clackodile** (v0.1.6 candidate). These are procedural in-game models; separately developed high-detail character assets are not included merely because they share a name.
 
 No official standalone download or live website is published at the time this README revision was prepared. Use the source-build path below; check [GitHub Releases](https://github.com/vixttha/Growbunga/releases) for future owner-published builds. GitHub's automatic source archives and temporary CI artifacts are not official playable releases.
 
@@ -23,10 +23,10 @@ git clone https://github.com/vixttha/Growbunga.git
 cd Growbunga
 ~~~
 
-If the v0.1.5 source is still under review on its development branch and you specifically want that candidate, run:
+If the v0.1.6 source is still under review on its development branch and you specifically want that candidate, run:
 
 ~~~sh
-git switch pipeline/v0.1.5-performance
+git switch pipeline/v0.1.6-combat
 ~~~
 
 Then build from the project directory:
@@ -34,7 +34,7 @@ Then build from the project directory:
 ~~~sh
 node --version
 npm --version
-npm ci
+npm ci --ignore-scripts
 npm run build
 ~~~
 
@@ -59,6 +59,7 @@ These three portraits come from the actual v0.1.5 roster menu. They are crops of
 - [Frank the Tank](assets/fighter-v0.1.5-frank.webp) — red-gloved hot dog.
 - [Bun Diesel](assets/fighter-v0.1.5-bun-diesel.webp) — purple-gloved burger.
 - [Fizz Kid](assets/fighter-v0.1.5-fizz-kid.webp) — orange-gloved drink cup.
+- [Clackodile](characters/clackodile.md) — original crocodile/typewriter fighter (candidate).
 
 ## How to play
 
@@ -92,7 +93,7 @@ At four KOs with the same foot, its kick becomes a circular stomp. The camera fo
 | P or Esc | Pause / resume |
 | F | Toggle fullscreen when permitted |
 
-Tap attacks or hold to repeat. P or Esc also cancels fighter setup. Use the on-screen camera and pause controls if you prefer; operating-system and browser shortcuts take priority.
+Tap attacks or hold to repeat. Only deliberate landed inputs can complete named combos; followed-up attacks must respect recovery and the 0.7-second window. Open the [Combo Book](combo-book.md) and isolated practice from the menu or pause screen. P or Esc also cancels fighter setup. Use the on-screen camera and pause controls if you prefer; operating-system and browser shortcuts take priority.
 
 The game uses cartoon knockouts rather than realistic injury. Controls use fixed bindings; there is no documented remapping menu. On touch devices, the movement joystick, arena drag aiming and five attack buttons share the same combat rules. Dedicated camera buttons zoom, reset and enable overview; pause/retry/menu remain available. Portrait and landscape both reflow. Choose Auto/Low/Medium/High and 30/60/display refresh in menu or pause. Preferences are session-only. Actual mobile hardware performance remains subject to device verification. The browser's reduced-motion preference softens knockout motion, particle bursts, camera shake and flashes. Optional narration uses locally available voices only; silence is the expected fallback. These measures are not a formal accessibility certification.
 
@@ -134,7 +135,7 @@ The [secure asset import contract](secure-asset-import.md) defines the complete 
 
 ### Current fighter roster and resource limits
 
-- A roster of three built-in fighters and up to **four registered custom fighters**.
+- A roster of four built-in fighters and up to **four registered custom fighters**.
 - Exact-byte deduplication, explicit replacement and removal, stable session IDs and independent fighter instances.
 - Bounded caching and decode scheduling; failed imports do not silently replace working assets.
 - Reference-counted resource ownership and final cleanup when safe.
@@ -151,7 +152,7 @@ The [asset management specification](asset-management.md) documents eight cached
 | Survival personal best | Browser local storage if available; otherwise session-only |
 | Custom fighter roster | Session-only, not a persistent asset library |
 
-A browser can deny or clear local storage, so a saved best run is not a backup. To check persistence, note a completed Survival personal best, close and reopen the same HTML in the same browser profile, and check the record. Custom fighters need to be imported again. There is no documented save export or migration contract. Keep your original character files separately. Browser and operating-system services outside the game's own code are not covered by its offline tests.
+A browser can deny or clear local storage, so a saved best run is not a backup. To check persistence, note a completed Survival personal best, close and reopen the same HTML in the same browser profile, and check the record. Custom fighters need to be imported again. The current integer-centimeter record reads valid prior decimal-metre records; invalid local values are ignored. There is no save export. Keep your original character files separately. Browser and operating-system services outside the game's own code are not covered by its offline tests.
 
 
 

@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Growbunga</title>
+    <meta http-equiv="Content-Security-Policy" content="/* CSP */" />
     <style>
       /* STYLES */
     </style>
@@ -25,6 +26,7 @@
         <button><b>Boss Fight</b><small>Crush the giant</small></button>
         <button><b>Height Race</b><small>Beat the 6 m roof</small></button>
       </div>
+      <button id="openBook" type="button">Combo Book &amp; practice</button>
       <div class="controls desktop-hints">
         <span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Aim</span>
         <span><kbd>L / R click</kbd> or <kbd>J / K</kbd> Punch</span><span><kbd>Q / E</kbd> Kick</span
@@ -48,6 +50,7 @@
         <button id="camOverview" type="button" aria-label="Toggle tactical overview" aria-pressed="false">View</button>
       </div>
       <div id="moves"></div>
+      <output id="comboStatus" aria-live="polite"></output>
       <div id="cross"></div>
       <div id="caption"></div>
       <div id="damage"></div>
@@ -78,9 +81,14 @@
         <h1 id="title"></h1>
         <p id="summary"></p>
         <button id="resume">Resume</button><button id="retry">Play again</button>
+        <button id="pauseBook" type="button">Combo Book &amp; practice</button>
         <button id="back">Main menu</button>
       </section>
     </div>
+    <section id="comboBook" hidden role="dialog" aria-modal="true" aria-labelledby="bookTitle" tabindex="-1">
+      <header><h2 id="bookTitle">Combo Book</h2><button id="closeBook" type="button">Back</button></header><div id="bookContent"></div>
+    </section>
+    <button id="leavePractice" type="button" hidden>Back to book</button>
     <section id="setup" hidden>
       <h2>Map your fighter</h2>
       <div id="joints"></div>

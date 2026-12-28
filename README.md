@@ -26,3 +26,7 @@ The build creates meshes, textures and sound effects in code. [BART](https://git
 ## Growbunga adoption status
 
 See [READINESS.md](READINESS.md) for the exact installation status, licensing/publication blockers and conditions required before adoption.
+
+## Candidate technology observation — 2026-12-28
+
+Manual inventory only, not a native Code Stack receipt or new decision. The current main remains [664d5b73](https://github.com/vixttha/Growbunga/commit/664d5b73ca4eb6e4ea6326282785aa9f38b928b7) (v0.1.5 plus R10); the isolated [v0.1.6 candidate](https://github.com/vixttha/Growbunga/commit/36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1) passed all nine public checks in [run 52391916481](https://github.com/vixttha/Growbunga/actions/runs/52391916481). The exact candidate package declarations lock TypeScript 5.9.3, Three.js 0.183.2, esbuild 0.28.2, Playwright 1.66.1, Node 24.24.0 and 22.24.0; HTML/CSS, JSON, YAML and JavaScript support the existing browser game and build. The standard public runner suite verifies Linux, Windows and real macOS ARM64/Chromium (Node 24 also WebKit). Six standalone outputs match SHA-256 df94a273223d0055bfe0b5581273b4a867884fc900d6b9c7ce227b54426f64d9. No new runtime model, service or language is introduced. No main merge, deployment, release permission or formal hardware certification asserted; native Code Stack installation blockers remain unchanged.

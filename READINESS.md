@@ -6,7 +6,7 @@
 
 - Growbunga branch: Code-Stack
 - Branch contents: manual technology inventory README only; no Code Stack runtime, tools, skills or state package is installed.
-- Current Growbunga baseline: v0.1.4, commit 402c6e218e1aed6b707ae323bdf449ea068034c5.
+- Baseline at the original readiness review: v0.1.4, commit 402c6e218e1aed6b707ae323bdf449ea068034c5.
 - Upstream source: vixttha/Code-Stack, v0.0.3.1 licensing candidate / v0.0.3.4 development candidate.
 - No published upstream release was found.
 
@@ -30,3 +30,5 @@ Because Growbunga is a public repository, copying the unreleased candidate befor
 ## Safety boundary
 
 No changes were made to Growbunga main or this branch's existing history. Do not describe this README inventory as an installed Code Stack tool. Do not bypass the publication or licensing gate with a manual copy.
+
+Current candidate observation: see [README.md](README.md#candidate-technology-observation--2026-12-28). The documented original installation blockers remain open; current project evidence is not native installation verification.

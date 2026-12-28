@@ -1,0 +1,107 @@
+name: Growbunga v0.1.6 candidate evidence snapshot
+on:
+  push:
+    branches: [Veraphify]
+    paths: ['.github/workflows/growbunga-v016-snapshot.yml', 'adopter/growbunga-v016-manifest.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native-snapshot:
+    if: github.event.repository.private == false && github.actor == 'vixttha'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+      - name: Verify candidate and preserve a native development snapshot
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: 36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1
+          TREE: d7a56d651adc026253da386b36fd622bdefc4eaf
+          BASELINE: 664d5b73ca4eb6e4ea6326282785aa9f38b928b7
+          QUALIFICATION_RUN: 52391916481
+          QUALIFICATION_CHECKOUT: 837a6eda0118ca32461e782872aa3ad7d693204f
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = vixttha/Growbunga
+          test "$GITHUB_REF" = refs/heads/Veraphify
+          test "$GITHUB_ACTOR" = vixttha
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASELINE"
+          test "$(git ls-remote origin refs/heads/pipeline/v0.1.6-combat | cut -f1)" = "$CANDIDATE"
+          work="$RUNNER_TEMP/growbunga-v016"
+          record="$work/record"
+          mkdir -p "$record/archive"
+          cp "$GITHUB_WORKSPACE/adopter/growbunga-v016-manifest.json" "$record/manifest.json"
+          git init -q "$work/project"
+          git -C "$work/project" fetch --depth=1 https://github.com/vixttha/Growbunga.git "$CANDIDATE"
+          git -C "$work/project" checkout --detach "$CANDIDATE"
+          test "$(git -C "$work/project" rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C "$work/project" rev-parse HEAD^{tree})" = "$TREE"
+          git init -q "$work/kit"
+          git -C "$work/kit" fetch --depth=1 https://github.com/vixttha/Blender-Agent-Refinement-Toolkit.git 6af3c2025be3f51e02dca4e4502088c526aae6d1
+          git -C "$work/kit" checkout --detach FETCH_HEAD
+          test "$(git -C "$work/kit" rev-parse HEAD)" = 6af3c2025be3f51e02dca4e4502088c526aae6d1
+          kit="$work/kit/versions/v0.0.8"
+          python -m venv "$work/venv"
+          export PATH="$work/venv/bin:$PATH"
+          python -m pip install --require-hashes --no-deps --only-binary=:all: -r "$kit/requirements.txt"
+          python -m pip check
+          python - "$record" <<'PY'
+          import json, os, pathlib, sys, urllib.request
+          out=pathlib.Path(sys.argv[1]); source=os.environ["CANDIDATE"]
+          def get(path):
+              uri="https://api.github.com/repos/vixttha/Growbunga/"+path
+              headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+os.environ["GH_TOKEN"],"User-Agent":"Growbunga-Veraphify"}
+              with urllib.request.urlopen(urllib.request.Request(uri,headers=headers),timeout=30) as r: return json.load(r)
+          run=get("actions/runs/"+os.environ["QUALIFICATION_RUN"])
+          assert run["head_sha"]==source and run["status"]=="completed" and run["conclusion"]=="success"
+          jobs=get("actions/runs/"+os.environ["QUALIFICATION_RUN"]+"/jobs?filter=latest")["jobs"]
+          assert len(jobs)==9 and all(x["conclusion"]=="success" for x in jobs)
+          commit=get("git/commits/"+os.environ["QUALIFICATION_CHECKOUT"])
+          assert commit["tree"]["sha"]==os.environ["TREE"]
+          assert [x["sha"] for x in commit["parents"]]==[os.environ["BASELINE"],source]
+          m=json.loads((out/"manifest.json").read_text())
+          assert m["source_commit"]==source and len(m["features"])==16
+          receipt={"candidate_only":True,"source":source,"qualification_checkout":commit["sha"],"tree":commit["tree"]["sha"],"run":{k:run[k] for k in ("id","head_sha","event","status","conclusion","run_attempt","html_url")},"jobs":[{"id":x["id"],"name":x["name"],"conclusion":x["conclusion"]} for x in jobs],"scope":"Native source mapping only; no release, merge or physical-device claims."}
+          (out/"candidate-evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          metadata={"producer":{"repository":"vixttha/Blender-Agent-Refinement-Toolkit","commit":"6af3c2025be3f51e02dca4e4502088c526aae6d1","path":"versions/v0.0.8","version":"0.9.109"},"capture":{"kind":"github_actions","repository":"vixttha/Growbunga","run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"artifact_id":None,"workflow_sha":os.environ["GITHUB_SHA"],"run_source":os.environ["GITHUB_SHA"]},"association":None}
+          (out/"metadata.json").write_text(json.dumps(metadata,indent=2)+"\n")
+          PY
+          export GRAPHIFY_QUERY_LOG_DISABLE=1 PYTHONHASHSEED=0
+          cli="$GITHUB_WORKSPACE/veraphify/veraphifiy.mjs"
+          cd "$work/project"
+          python "$kit/evidence_map.py" "$record/manifest.json" "$work/evidence"
+          python "$kit/evidence_map.py" "$record/manifest.json" "$work/evidence" --check
+          node "$cli" snapshot import --archive "$record/archive" --project vixttha/Growbunga --version v0.1.6 --source "$CANDIDATE" --source-tree "$TREE" --checkout "$work/project" --evidence "$work/evidence" --metadata "$record/metadata.json" > "$record/pins.json"
+          digest=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["snapshot_sha256"])' "$record/pins.json")
+          node "$cli" snapshot verify --archive "$record/archive" --project vixttha/Growbunga --version v0.1.6 --source "$CANDIDATE" --snapshot-sha256 "$digest" > "$record/verification.json"
+          python - "$record" "$cli" "$CANDIDATE" "$digest" <<'PY'
+          import json,pathlib,subprocess,sys
+          out=pathlib.Path(sys.argv[1]); cli,source,digest=sys.argv[2:]
+          entries=[]
+          for f in json.loads((out/"manifest.json").read_text())["features"]:
+              x=json.loads(subprocess.check_output(["node",cli,"snapshot","navigate","--archive",str(out/"archive"),"--project","vixttha/Growbunga","--version","v0.1.6","--source",source,"--snapshot-sha256",digest,"--feature","feature:"+f["id"]],text=True))
+              assert x["source"]==source and x["snapshot_sha256"]==digest and x["relationships"], f["id"]
+              assert any(r["relation"]=="implemented_in" for r in x["relationships"])
+              entries.append(x)
+          assert len(entries)==16
+          (out/"lookups.json").write_text(json.dumps(entries,indent=2)+"\n")
+          PY
+          (cd "$record" && find . -type f -print0 | sort -z | xargs -0 sha256sum > "$work/SHA256SUMS")
+          cp "$work/SHA256SUMS" "$record/SHA256SUMS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: growbunga-v016-native-snapshot
+          path: ${{ runner.temp }}/growbunga-v016/record
+          if-no-files-found: error
+          retention-days: 7

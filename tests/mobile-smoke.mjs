@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync,writeFileSync } from 'node:fs'
+import { runContext,sha256 } from './receipt-policy.mjs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
@@ -10,6 +12,7 @@ const browser = await (useWebKit ? webkit : chromium).launch({
   ...(!useWebKit && process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),
   ...(!useWebKit?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',...(process.platform==='linux'?['--no-sandbox','--disable-dev-shm-usage']:[])]}:{}),
 })
+const browserVersion=browser.version()
 const viewportCases=[{width:390,height:844},{width:844,height:390},{width:768,height:1024},{width:1024,height:768}]
 let count=0
 try {
@@ -198,4 +201,9 @@ try {
  }
 }finally{await browser.close()}
 assert.equal(count,4)
+if(process.env.GROWBUNGA_MAC_CELL==='1'){
+  const engine=useWebKit?'webkit':'chromium'
+  const observation={schema:1,...runContext(process.env),nodeVersion:process.version,engine,version:browserVersion,layouts:count,sha256:sha256(readFileSync('dist/Growbunga.html'))}
+  writeFileSync(useWebKit?'observed-webkit.json':'observed-chromium.json',JSON.stringify(observation)+'\n',{flag:'wx'})
+}
 console.log('MOBILE SUMMARY: '+count+' / 4 layouts passed (emulated; not physical device certification)')

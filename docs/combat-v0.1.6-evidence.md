@@ -41,6 +41,10 @@ Prior requirements that depended on one-hit level-zero headbutts, simultaneous p
 
 The installed branches are separate from the product candidate: Provenistem retains 12 feature and three idea records, Veraphify is a development preview, Lydite retains historical evidence and original catalog IDs, BART model work is separate, README HQ and Brand Identity are authoring workspaces. A.R.C.H. and Code Stack remain manual readiness inventories (two files each); do not claim their native engines are installed. Their prior reuse/publication blockers are still recorded on their branches. Writing Universe remains a separate lore workspace. Exact current candidate evidence and catalog/receipt reconciliation must use verified source and runner records, not relabel older case results, force an installation, or create unsupported native receipts. [Current tool status](developer-guide.md#project-tools).
 
+## macOS single-allocation qualification
+
+See [the approved single-allocation CI contract](macos-qualification.md). The historical two-Mac attempts remain historical evidence only; the revised exact candidate requires all nine checks and six logical cell receipts from the new workflow.
+
 ## Three review passes
 
 1. Implementation: source diff, exact R10 lineage, independent oracles, old/new witness migration, no animation or deployment scope.

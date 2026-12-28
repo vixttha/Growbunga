@@ -19,20 +19,28 @@ test('CI-SCHED-01: one automatic matrix per main-target PR revision and main pus
 })
 
 test('CI-SCHED-02: maintain all six cells and fail-closed security/hash dependencies', () => {
-  assert.match(yaml, /\n      fail-fast: false\n      matrix:\n        os: \[ubuntu-24\.04, windows-latest, macos-latest\]\n        node: \['22', '24'\]/)
+  assert.match(yaml, /\n      fail-fast: false\n      matrix:\n        os: \[ubuntu-24\.04, windows-latest\]\n        node: \['22', '24'\]/)
   assert.match(yaml, /\n  dependency-audit:\n    name: Dependency & static security audit\n/)
   assert.match(yaml, /\n  sast-codeql:\n    name: SAST \(CodeQL javascript-typescript\)\n/)
-  assert.match(yaml, /\n  cross-platform-reproducibility:\n    name: Cross-platform standalone build reproducibility\n    needs: \[verify, dependency-audit, sast-codeql\]/)
+  assert.match(yaml, /\n  cross-platform-reproducibility:\n    name: Cross-platform standalone build reproducibility\n    needs: \[verify, verify-macos, macos-receipts, dependency-audit, sast-codeql\]/)
   assert.match(yaml, /run: npm run verify\n/)
   assert.match(yaml, /run: npm run test:browser\n/)
   assert.match(yaml, /run: node tests\/check-cross-platform-hashes\.mjs/)
 })
 
 test('CI-SCHED-03: receipts follow runtime tests and bind actual artifact bytes without extra permissions', () => {
-  const receipt=yaml.indexOf('run: node tests/write-build-receipt.mjs')
+  const ordinary=yaml.indexOf('run: node tests/write-build-receipt.mjs "${{ matrix.os }}')
+  assert.ok(ordinary>yaml.indexOf('Offline mobile Chromium smoke tests'))
+  const receipt=yaml.indexOf('run: node tests/write-build-receipt.mjs macos-26 24')
   assert.ok(receipt>yaml.indexOf('Network-isolated mobile WebKit smoke tests'))
-  assert.ok(yaml.indexOf('name: Upload per-runner build hash receipt')>receipt)
+  assert.ok(yaml.indexOf('name: Upload Mac Node 24 receipt')>receipt)
+  assert.ok(yaml.indexOf('run: node tests/write-build-receipt.mjs macos-26 22')>yaml.indexOf('Mac Node 22 offline mobile Chromium smoke tests'))
   assert.match(yaml,/path: hash-receipt\/\n          overwrite: true\n/)
   assert.match(yaml,/permissions:\n  contents: read\n\njobs:/)
   assert.doesNotMatch(yaml,/actions: write/)
+})
+
+test('MAC-SCHED: one repository-wide active qualification; never cancel a running predecessor',()=>{
+  assert.match(yaml,/concurrency:\n  group: growbunga-qualification\n  cancel-in-progress: false\n  queue: max/)
+  assert.equal((yaml.match(/runs-on: macos-26\b/g)||[]).length,1)
 })

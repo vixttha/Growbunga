@@ -2,7 +2,7 @@
 
 **Fight. Grow. Become a giant.**
 
-Play as ridiculous food mascots in a single-player 3D arena. Every credited knockout adds **21 cm** to your height and grows the body part that finished the fight.
+Play as ridiculous original mascots in a single-player 3D arena. Every credited knockout adds **21 cm** to your height and grows the body part that finished the fight.
 
 **[Build and play →](docs/player-guide.md#build-your-own-local-copy)** · [Already have the game?](docs/player-guide.md#get-the-game) · [Fighters](#meet-the-fighters) · [Controls](#controls) · [Create](#make-your-own-fighter) · [Develop](#development)
 
@@ -20,7 +20,7 @@ There is no official standalone download or live game published yet. [Build your
 
 ![Actual in-game menu portraits: Frank the Tank, the red-gloved hot dog; Bun Diesel, the purple-gloved burger; Fizz Kid, the orange-gloved drink cup.](docs/assets/fighter-lineup-v0.1.5.webp)
 
-**Frank the Tank** · **Bun Diesel** · **Fizz Kid**
+**Frank the Tank** · **Bun Diesel** · **Fizz Kid** · [**Clackodile**](docs/characters/clackodile.md) (v0.1.6 candidate)
 
 These are the current procedural fighters, not the separately developed high-detail models.
 
@@ -28,7 +28,7 @@ These are the current procedural fighters, not the separately developed high-det
 
 ![Actual same-match gameplay comparison: 1.80 m and zero KOs before; 2.01 m, one KO and NECK +1 after a headbutt.](docs/assets/growth-comparison-v0.1.5.webp)
 
-Move → aim → KO → grow. Land four KOs with one foot to unlock its stomp. Longer limbs change your fighting style. [First match guide](docs/player-guide.md#your-first-minute).
+Move → aim → KO → grow. Land four KOs with one foot to unlock its stomp. Longer limbs change your fighting style. Learn 24 named combos and three unlockable abilities in the [Combo Book](docs/combo-book.md); practice without risking your live record. Repeated attacks fatigue, so mix limbs. [First match guide](docs/player-guide.md#your-first-minute).
 
 ## Game modes
 
@@ -70,9 +70,9 @@ Up to four custom fighters per session. Your file stays local; embedded animatio
 
 ## Verification
 
-**README v0.3.0 · Game v0.1.5 source.** [Verified game baseline 8419ec5](https://github.com/vixttha/Growbunga/commit/8419ec54a76ff92586e72b33445d711479b9876a): [9/9 checks passed](https://github.com/vixttha/Growbunga/actions/runs/52179711741/attempts/1), 159 unit tests and 49 probes per configuration, six identical builds, 30/60/display combat parity and 12 rendered match lifecycles. Mobile layouts are emulated, not physical-device FPS certification.
+**README v0.3.0 · Game v0.1.6 candidate.** Cross-platform qualification and final owner merge approval are required; the following is historical v0.1.5 evidence, not proof of this candidate. [Verified game baseline 8419ec5](https://github.com/vixttha/Growbunga/commit/8419ec54a76ff92586e72b33445d711479b9876a): [9/9 checks passed](https://github.com/vixttha/Growbunga/actions/runs/52179711741/attempts/1), 159 unit tests and 49 probes per configuration, six identical builds, 30/60/display combat parity and 12 rendered match lifecycles. Mobile layouts are emulated, not physical-device FPS certification.
 
-[README review and capture evidence](docs/readme-v0.3.0-review.md) · [Performance evidence](docs/performance.md).
+[v0.1.6 candidate evidence](docs/combat-v0.1.6-evidence.md) · [README review and capture evidence](docs/readme-v0.3.0-review.md) · [Performance evidence](docs/performance.md).
 
 ## License
 

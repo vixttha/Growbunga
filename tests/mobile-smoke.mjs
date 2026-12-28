@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync,writeFileSync } from 'node:fs'
+import { runContext,sha256 } from './receipt-policy.mjs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
@@ -10,6 +12,7 @@ const browser = await (useWebKit ? webkit : chromium).launch({
   ...(!useWebKit && process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),
   ...(!useWebKit?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',...(process.platform==='linux'?['--no-sandbox','--disable-dev-shm-usage']:[])]}:{}),
 })
+const browserVersion=browser.version()
 const viewportCases=[{width:390,height:844},{width:844,height:390},{width:768,height:1024},{width:1024,height:768}]
 let count=0
 try {
@@ -102,9 +105,16 @@ try {
    await page.evaluate(()=>window.advanceTime(600))
    // Test five attack slots individually with real touch, including cooldown on the held one.
    for(const part of [1,2,3,4,0]){
+    // Single-action authority: wait for real recovery before a fresh tap.
+    for(let tick=0;tick<180;tick++){
+      const state=await read()
+      if(state.player.cooldown.every(c=>c===0)&&state.player.attacks.length===0)break
+      await page.evaluate(()=>window.advanceTime(1000/60+.001))
+    }
     await page.locator('[data-part="'+part+'"]').tap()
+    await page.evaluate(()=>window.advanceTime(1000/60+.001))
     s=await read();assert.ok(s.player.attacks.includes(part),'part '+part+' must dispatch')
-    await page.evaluate(()=>window.advanceTime(800))
+    await page.evaluate(()=>window.advanceTime(600))
     assert.equal((await read()).state,'game','must remain active to exercise every attack')
    }
    if((await read()).state==='game'){
@@ -166,6 +176,24 @@ try {
     }
     assert.ok((await read()).assets.hits>=1)
    }
+   // A real touch recipe in each portrait and landscape layout, via the book.
+   await page.locator('#openBook').tap()
+   assert.equal((await read()).state,'book')
+   assert.equal(await page.locator('[data-recipe]').count(),24)
+   await page.locator('[data-recipe="B01"] button').nth(1).tap()
+   assert.equal((await read()).session,'practice')
+   for(const part of [0,1]){
+    const current=await read(),e=current.enemies[0],box=await page.locator('canvas').boundingBox()
+    assert.ok(e&&box)
+    await page.locator('canvas').tap({position:{x:(e.groundNdc.x+1)*box.width/2,y:(1-e.groundNdc.y)*box.height/2}})
+    await page.locator('[data-part="'+part+'"]').tap()
+    await page.evaluate(()=>window.advanceTime(400))
+   }
+   assert.equal((await read()).combos.lastCombo,'B01','real touch must complete Double Bun')
+   await page.locator('#leavePractice').tap()
+   assert.equal((await read()).state,'book')
+   await page.locator('#closeBook').tap()
+   assert.equal((await read()).state,'menu')
    assert.deepEqual(errors,[])
    count++
    console.log('MOBILE PASS '+(useWebKit?'WebKit':'Chromium')+' '+viewport.width+'x'+viewport.height)
@@ -173,4 +201,9 @@ try {
  }
 }finally{await browser.close()}
 assert.equal(count,4)
+if(process.env.GROWBUNGA_MAC_CELL==='1'){
+  const engine=useWebKit?'webkit':'chromium'
+  const observation={schema:1,...runContext(process.env),nodeVersion:process.version,engine,version:browserVersion,layouts:count,sha256:sha256(readFileSync('dist/Growbunga.html'))}
+  writeFileSync(useWebKit?'observed-webkit.json':'observed-chromium.json',JSON.stringify(observation)+'\n',{flag:'wx'})
+}
 console.log('MOBILE SUMMARY: '+count+' / 4 layouts passed (emulated; not physical device certification)')

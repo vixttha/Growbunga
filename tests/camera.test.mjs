@@ -46,7 +46,7 @@ function fitTestCamera(p, aspect, overview = false) {
 test('GB-06/Phase D: head and feet stay inside frustum from 0 to 1000 kills across aspects', () => {
   const killCounts = [0, 10, 20, 30, 100, 200, 400, 1000]
   const aspects = [16 / 9, 4 / 3, 1, 9 / 16]
-  for (const model of [0, 1, 2]) {
+  for (const model of [0, 1, 2, 3]) {
     for (const kills of killCounts) {
       const f = new Fighter(0, model, 0, 0)
       f.kills = kills

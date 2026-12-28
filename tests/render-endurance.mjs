@@ -27,7 +27,9 @@ export async function renderedEndurance(browser,url) {
     const r=document.querySelector('canvas').getBoundingClientRect()
     input(r.left+(point.x+1)*r.width/2,r.top+(1-point.y)*r.height/2)
     control('keydown','Space');control('keyup','Space')
-    window.advanceTime(300)
+    window.advanceTime(700)
+    s=read();point=s.enemies[0].groundNdc;input(r.left+(point.x+1)*r.width/2,r.top+(1-point.y)*r.height/2)
+    control('keydown','KeyJ');control('keyup','KeyJ');window.advanceTime(170)
     s=read()
     let maxParticles=s.performance.particles,maxAllocated=s.performance.particleObjects,peakActors=s.performance.actors
     // Repeated actual renders while the exact engine progresses; vary the mode.
@@ -62,12 +64,11 @@ export async function renderedEndurance(browser,url) {
    assert.deepEqual([r.menu.state,r.menu.actors,r.menu.particles,r.menu.effects,r.menu.instances],['menu',3,0,0,0])
   }
   assert.ok(result.some(r=>r.maxParticles>0),'must observe live rendered particles')
-  // Allow the first six matches to warm caches. The next six must return
-  // to stable renderer resource counts and bounded allocated pool size.
-  for(const r of result.slice(6)){
-   assert.equal(r.menu.geometries,result[6].menu.geometries)
-   assert.equal(r.menu.textures,result[6].menu.textures)
-   assert.equal(r.menu.allocated,result[6].menu.allocated)
+  // Warm every mode × quality combination before comparing the repeated high-quality cycle.
+  for(const r of result.slice(9)){
+   assert.equal(r.menu.geometries,result[9].menu.geometries)
+   assert.equal(r.menu.textures,result[9].menu.textures)
+   assert.equal(r.menu.allocated,result[9].menu.allocated)
   }
   return {matches:result.length,simulatedSeconds:result.reduce((n,r)=>n+r.clock,0),kills:result.reduce((n,r)=>n+r.kills,0),maxParticles:Math.max(...result.map(r=>r.maxParticles)),maxAllocated:Math.max(...result.map(r=>r.maxAllocated)),menus:result.map(r=>[r.menu.geometries,r.menu.textures,r.menu.allocated])}
  }finally{await context.close()}

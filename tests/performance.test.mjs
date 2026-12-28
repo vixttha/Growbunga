@@ -94,11 +94,11 @@ test('fast exact identity checks all words and odd tail bytes without hash colli
 import { AttackInputs } from '../src/ui/touch-input.ts'
 test('held attacks preserve activation ordering and independent ownership across keyboard, mouse and touch',()=>{
  const h=new AttackInputs()
- assert.equal(h.press('key:E',3),true)
+ assert.equal(h.press('key:KeyE',3),true)
  assert.equal(h.press('mouse:0',0),true)
  assert.equal(h.press('touch:7',3),false)
  assert.deepEqual([...h.parts()],[3,0])
- h.release('key:E');assert.deepEqual([...h.parts()],[3,0])
+ h.release('key:KeyE');assert.deepEqual([...h.parts()],[3,0])
  h.release('touch:7');assert.deepEqual([...h.parts()],[0])
- h.press('key:E',3);assert.deepEqual([...h.parts()],[0,3]);h.clear();assert.deepEqual([...h.parts()],[])
+ h.press('key:KeyE',3);assert.deepEqual([...h.parts()],[0,3]);h.clear();assert.deepEqual([...h.parts()],[])
 })

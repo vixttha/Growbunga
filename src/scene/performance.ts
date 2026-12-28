@@ -12,7 +12,8 @@ export class QualityPolicy {
   private slow = 0
   private fast = 0
   private recovery = 0
-  resetSamples() { this.frames = this.slow = this.fast = this.recovery = 0 }
+  private severe = 0
+  resetSamples() { this.frames = this.slow = this.fast = this.recovery = this.severe = 0 }
   setQuality(mode: QualityMode) {
     this.mode = mode
     this.level = mode === 'auto' ? 'high' : mode
@@ -21,7 +22,12 @@ export class QualityPolicy {
   }
   setRate(rate: RenderRate) { this.rate = rate; this.fps = rate; this.resetSamples() }
   observe(ms: number) {
-    if (this.mode !== 'auto' || !Number.isFinite(ms) || ms <= 0 || ms > 1000) return
+    if (this.mode !== 'auto' || !Number.isFinite(ms) || ms <= 0) {this.severe=0;return}
+    if(ms>1000){
+      if(++this.severe>=3){const tier=tiers.indexOf(this.level);if(tier>0)this.level=tiers[tier-1];else if(this.rate===60)this.fps=30;this.resetSamples()}
+      return
+    }
+    this.severe=0
     if (this.fps === 30 && this.rate === 60) {
       // Trial 60 again only after 20 seconds of sustained stable fallback.
       this.recovery = ms <= 38 ? this.recovery + 1 : 0

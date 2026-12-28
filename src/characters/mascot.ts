@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { Fighter, MAX_STAT_LEVEL } from '../game/arena.ts'
+import { Fighter, MAX_STAT_LEVEL, difference } from '../game/arena.ts'
 
 export interface Costume {
   root: T.Group
@@ -15,7 +15,7 @@ export interface Costume {
 export function visualHeight(f: Fighter): number {
   const legLevel = Math.max(f.levels[2], f.levels[3])
   const neckLevel = f.levels[4]
-  const accessory = f.model === 2 ? 0.27 : f.model === 0 ? 0.04 : 0.03
+  const accessory = f.model === 2 ? 0.27 : f.model === 3 ? 0.15 : f.model === 0 ? 0.04 : 0.03
   const geomHeight = 1.8 + legLevel * 0.21 + neckLevel * 0.21 + (f.boss ? 2.8 : 0)
   return Math.max(geomHeight, 1.8 + (f.boss ? 2.8 : 0)) + accessory
 }
@@ -216,6 +216,43 @@ function mascot(head: T.Group, body: T.Group, model: number) {
       oval(head, white, i * 0.114, 0.265 - Math.abs(i) * 0.035, 0.255, 0.039, 0.019, 0.016).rotation.z =
         i * 0.49
     face(head, 0.43)
+  } else if (model === 3) {
+    // Original crocodile/typewriter: a frustrated writer finding his own voice.
+    // Every decorative part stays attached to the existing torso/head pose contract.
+    const ink = 0x233633, jade = 0x3b9363, moss = 0x236348, paper = 0xffe9b7
+    const cabinet = mesh(body, round, ink, 0, 0.20, 0, 0.79, 0.49, 0.63, 0.018)
+    cabinet.name = 'Clackodile_Typewriter'
+    mesh(body, round, 0x64756a, 0, 0.37, 0.15, 0.75, 0.16, 0.55, 0.012).rotation.x = -0.25
+    mesh(body, round, moss, 0, 0.48, -0.13, 0.48, 0.09, 0.46)
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) {
+      mesh(body, round, paper, (col - 2) * 0.127, 0.36 - row * 0.092, 0.445 + row * 0.006, 0.099, 0.072, 0.038, 0.004)
+    }
+    mesh(body, round, paper, 0, 0.062, 0.45, 0.38, 0.052, 0.045)
+    mesh(body, cylinder, black, 0, 0.52, -0.22, 0.067, 0.72, 0.067).rotation.z = Math.PI / 2
+    const sheet = mesh(body, cube, paper, 0, 0.63, -0.26, 0.43, 0.23, 0.025)
+    sheet.name = 'Clackodile_Paper'
+    sheet.rotation.x = -0.14
+    for (let i=0;i<3;i++) mesh(body,cube,ink,-0.025,0.69-i*0.053,-0.241,0.29-i*0.04,0.012,0.006)
+    const tail = oval(body, moss, 0, 0.14, -0.43, 0.135, 0.13, 0.37, 0.01)
+    tail.name = 'Clackodile_Tail'
+    tail.rotation.x = 0.32
+    oval(body, jade, 0, 0.23, -0.68, 0.096, 0.095, 0.18, 0.008).rotation.x = 0.5
+    oval(head, jade, 0, -0.035, -0.04, 0.407, 0.334, 0.34, 0.018)
+    const muzzle = oval(head, jade, 0, -0.085, 0.34, 0.366, 0.176, 0.43, 0.014)
+    muzzle.name = 'Clackodile_Muzzle'
+    oval(head, 0xb5bd72, 0, -0.238, 0.32, 0.341, 0.102, 0.39, 0.012)
+    mesh(head, round, ink, 0, -0.172, 0.44, 0.65, 0.046, 0.45)
+    for (const side of [-1,1]) {
+      for(let i=0;i<3;i++) {
+        mesh(head, round, paper, side*(0.27-i*0.027), -0.166, 0.42+i*0.1, 0.066, 0.086, 0.055)
+      }
+      oval(head, moss, side*0.15, 0.015, 0.68, 0.062, 0.035, 0.053)
+      oval(head, moss, side*0.217, 0.163, 0.157, 0.18, 0.18, 0.165, 0.012)
+      oval(head, paper, side*0.205, 0.15, 0.27, 0.115, 0.127, 0.077)
+      oval(head, ink, side*0.186, 0.141, 0.336, 0.045, 0.081, 0.025)
+      mesh(head, round, moss, side*0.207, 0.251, 0.288, 0.248, 0.065, 0.08).rotation.z=side*0.33
+    }
+    for(let i=0;i<3;i++) oval(head,moss,0,0.27-i*0.037,-0.08-i*0.12,0.089,0.071,0.081)
   } else {
     const geo = can
     mesh(body, geo, 0x19bbf1, 0, 0.29, 0, 1, 1, 1, 0.016)
@@ -234,8 +271,8 @@ export function createMascot(model: number, player: boolean): Costume {
   const body = group(root)
   const head = group(root)
   const accent = player ? 0xffeb37 : 0xff3e89
-  const skin = [0xffa053, 0xffc16a, 0x41daff][model]
-  const glove = [0xff285f, 0x8264ff, 0xff7b21][model]
+  const skin = [0xffa053, 0xffc16a, 0x41daff, 0x3b9363][model]
+  const glove = [0xff285f, 0x8264ff, 0xff7b21, 0x71533d][model]
   mascot(head, body, model)
   const neck = bar(root, skin, 0.18, 0.013)
   const limbs = [1, -1].map((s) => {
@@ -275,9 +312,10 @@ export function createMascot(model: number, player: boolean): Costume {
       const hip = 0.514 + legLevel * 0.21 + (f.boss ? 1.4 : 0) + bob
       // Head height depends strictly on hip + fixed torso + neck level (never arm kills).
       const headY = hip + 0.906 + neckLevel * 0.21 + (f.boss ? 1.4 : 0)
+      const attack = (part: number) => f.death ? undefined : f.attacks.find(a => a.part === part)
+      const yaw = (part: number) => { const a = attack(part); return a ? difference(a.angle, f.facing) : 0 }
       const phase = (part: number) => {
-        if (f.death) return 0
-        const a = f.attacks.find((a) => a.part === part)
+        const a = attack(part)
         if (!a) return 0
         return a.landed
           ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
@@ -288,19 +326,27 @@ export function createMascot(model: number, player: boolean): Costume {
       body.position.set(0, hip, 0)
       body.rotation.z = (f.death ? 0 : 0.042 * Math.sin(time * 3 + f.id)) - legTilt * 0.45
       head.scale.setScalar(base)
+      // D-F04: local limb motion is steered by its own captured world aim,
+      // not by the latest attack that happens to turn the shared body root.
+      const headYaw = yaw(4)
+      const headX = nod * Math.sin(nod * 4) * neckExtra * 0.4
+      const headZ = nod * (1.48 + neckExtra)
       head.position.set(
-        nod * Math.sin(nod * 4) * neckExtra * 0.4,
+        headX * Math.cos(headYaw) + headZ * Math.sin(headYaw),
         headY - Math.max(0, nod) * (headY - 0.82),
-        nod * (1.48 + neckExtra),
+        -headX * Math.sin(headYaw) + headZ * Math.cos(headYaw),
       )
       head.rotation.x = nod * 0.9
+      head.rotation.y = headYaw * Math.min(1, Math.abs(nod))
       tmpA.set(0, hip + 0.41 * base, 0)
       span(neck, tmpA, head.position)
       for (const [i, l] of limbs.entries()) {
         const s = l.s
         const kick = phase(i + 2)
         const jab = phase(i)
-        const swing = f.death ? undefined : f.attacks.find((a) => a.part === i)
+        const swing = attack(i)
+        const kickYaw = yaw(i + 2)
+        const jabYaw = yaw(i)
         const leg = f.levels[i + 2]
         const arm = f.levels[i]
         const shoeScale = base + Math.min(0.7, leg * 0.032)
@@ -310,12 +356,13 @@ export function createMascot(model: number, player: boolean): Costume {
         // Offset by boot outline thickness (0.015 * shoeScale) so soles stay planted at y >= 0.
         const outlineClearance = 0.015 * shoeScale
         tmpFoot.set(
-          s * 0.238 * base,
+          s * 0.238 * base + Math.sin(kickYaw) * kick * (1.76 + long),
           Math.max(0, step * 0.09) + lift + outlineClearance,
-          step * 0.15 + kick * (1.76 + long),
+          step * 0.15 + Math.cos(kickYaw) * kick * (1.76 + long),
         )
         l.shoe.position.copy(tmpFoot)
         l.shoe.rotation.x = -kick * 0.72
+        l.shoe.rotation.y = kickYaw * Math.min(1, Math.abs(kick))
         l.shoe.scale.setScalar(shoeScale)
         // Unequal leg height offset at the hip socket keeps shorter leg visibly bent/distinct.
         tmpTop.set(s * 0.22 * base, hip + 0.09 + s * legTilt * 0.22 * base, 0)
@@ -343,13 +390,15 @@ export function createMascot(model: number, player: boolean): Costume {
         if (jab !== 0) {
           const sweep = swing?.landed ? Math.min(1.6, Math.min(MAX_STAT_LEVEL, arm) * 0.14) * (1 - 2 * jab) : 0
           const dist = 1.93 + Math.min(3.4, length * 1.3)
-          tmpGlove.x += s * jab * (0.19 + Math.sin(sweep) * dist)
-          tmpGlove.z += jab * Math.cos(sweep) * dist
+          const strikeX = s * jab * (0.19 + Math.sin(sweep) * dist)
+          const strikeZ = jab * Math.cos(sweep) * dist
+          tmpGlove.x += strikeX * Math.cos(jabYaw) + strikeZ * Math.sin(jabYaw)
+          tmpGlove.z += -strikeX * Math.sin(jabYaw) + strikeZ * Math.cos(jabYaw)
           tmpGlove.y += jab * (0.65 - tmpGlove.y)
           tmpElbow.lerp(tmpGlove, 0.54 * jab)
         }
         l.fist.position.copy(tmpGlove)
-        l.fist.rotation.y = s * 0.24
+        l.fist.rotation.y = s * 0.24 + jabYaw * Math.min(1, Math.abs(jab))
         l.fist.scale.setScalar(fistScale)
         l.elbow.position.copy(tmpElbow)
         span(l.bicep, tmpShoulder, tmpElbow)

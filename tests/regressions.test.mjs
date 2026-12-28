@@ -38,7 +38,7 @@ test('MR-01: player death age advances over multiple frames during stepVisuals',
 })
 
 test('MR-05: arm-only kills do not stretch hip, head, or legs on built-in mascots', () => {
-  for (const model of [0, 1, 2]) {
+  for (const model of [0, 1, 2, 3]) {
     const c = createMascot(model, true)
     const f = new Fighter(0, model, 0, 0)
     c.pose(f, 0)
@@ -187,11 +187,12 @@ test('audio lifecycle: local narration waits for voices and terminal stop suspen
   }
 })
 
-test('simulation clock: hit-stop scales simulation delta but not elapsed race time', () => {
-  const g = new Arena('Height Race', 0)
-  const startX = g.player.x
-  g.step(0.039, 1, 0, Math.PI, 0.1)
-  assert.ok(Math.abs(g.time - 0.1) < 1e-9, 'race clock should track real elapsed time')
-  assert.ok(Math.abs((g.player.x - startX) - 5.45 * 0.039) < 1e-9,
-    'movement should use the slowed simulation delta')
+test('simulation clock: no independent hit-stop clock or movement dilation', () => {
+  const g = new Arena('Height Race',0),startX=g.player.x
+  g.step(0.039,1,0,Math.PI,0.1)
+  assert.equal(g.time,0,'reject split clock')
+  assert.equal(g.player.x,startX)
+  for(let i=0;i<6;i++)g.stepFixed(1,0,Math.PI)
+  assert.ok(Math.abs(g.time-.1)<1e-9)
+  assert.ok(Math.abs(g.player.x-startX-5.45*.1)<1e-9)
 })

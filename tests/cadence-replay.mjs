@@ -43,12 +43,13 @@ export async function cadenceReplay(browser, url) {
         const first = read()
         const firstDraws = window.draws
         event('keydown','KeyJ')
+        event('keyup','KeyJ');tick()
         const armed = read()
-        event('keyup','KeyJ')
         // Intentional camera and pose changes on equal simulation ticks.
         event('keydown','Equal'); event('keyup','Equal')
-        for(let i=0;i<6;i++)tick()
+        for(let i=0;i<14;i++)tick()
         point(.2,.6); event('keydown','KeyK'); event('keyup','KeyK')
+        for(let i=0;i<8;i++)tick()
         const second = read()
         for(let i=0;i<18;i++)tick()
         const final = read()

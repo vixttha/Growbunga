@@ -17,7 +17,8 @@
     "status": "tested",
     "outcome": "pass",
     "refs": [
-      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481",
+      "https://github.com/vixttha/Growbunga/actions/runs/52406534118"
     ]
   },
   "evidence": [
@@ -27,6 +28,13 @@
       "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
       "source_path": "tests/v016-combos.test.mjs",
       "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    },
+    {
+      "kind": "test",
+      "claim": "Exact merged main passed all nine public checks, independently verified six OS/Node receipts and artifact bytes; prior limitations remain, no published release asserted.",
+      "source_sha": "97b60d65bb4bff702a1ca4e72090b7165114c509",
+      "source_path": "tests/v016-combos.test.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52406534118"
     }
   ],
   "release_membership": "NOT_ASSERTED"

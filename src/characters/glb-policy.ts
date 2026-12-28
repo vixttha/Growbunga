@@ -201,7 +201,7 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
   const meshes = list(g, 'meshes', L.meshes)
   let primitiveCount = 0, vertices = 0, triangles = 0
   const meshCosts = meshes.map(m => {
-    let v = 0, t = 0
+    let v = 0, t = 0, hasCandidateTriangle = false
     if (m.weights !== undefined) fail('morph targets are unsupported.')
     const primitives = list(m, 'primitives', L.primitives)
     if (!primitives.length) fail('empty mesh.')
@@ -236,7 +236,17 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
         if (idx.n !== 1 || ![5121, 5123, 5125].includes(idx.ct) || idx.normalized === true) fail('invalid index accessor.')
         count = idx.count
         if (t + count / 3 > L.triangles) fail('triangle budget exceeded.')
-        for (let i = 0; i < count; i++) if (idx.read(i, 0) >= pos.count) fail('index out of vertex range.')
+        if (count % 3) fail('incomplete triangle.')
+        for (let i = 0; i < count; i += 3) {
+          const a = idx.read(i, 0), b = idx.read(i + 1, 0), c = idx.read(i + 2, 0)
+          if (a >= pos.count || b >= pos.count || c >= pos.count) fail('index out of vertex range.')
+          // A repeated vertex index is degenerate in every pose, even for
+          // skinned meshes. Do not reject a valid mesh for isolated degenerates.
+          if (a !== b && a !== c && b !== c) hasCandidateTriangle = true
+        }
+      } else {
+        // Nonindexed triangle lists have distinct vertex slots by construction.
+        hasCandidateTriangle = true
       }
       if (count % 3) fail('incomplete triangle.')
       t += count / 3
@@ -245,7 +255,7 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
     }
     vertices += v; triangles += t
     if (vertices > L.vertices || triangles > L.triangles) fail('geometry budget exceeded.')
-    return { v, t, primitives: primitives.length, skinAttributes }
+    return { v, t, primitives: primitives.length, skinAttributes, hasCandidateTriangle }
   })
   const nodes = list(g, 'nodes', L.nodes)
   const skins = list(g, 'skins', L.skins).map(s => {
@@ -284,7 +294,7 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
   if (g.animations !== undefined) arr(g.animations, 0)
   if (g.cameras !== undefined) arr(g.cameras, 0)
   const parents = Array<number>(nodes.length).fill(-1)
-  let instV = 0, instT = 0, instP = 0
+  let instV = 0, instT = 0, instP = 0, hasInstancedCandidateTriangle = false
   const children = nodes.map((n, i) => {
     for (const [key, len] of [['matrix', 16], ['translation', 3], ['rotation', 4], ['scale', 3]] as const)
       if (n[key] !== undefined) vector(n[key], len)
@@ -316,6 +326,7 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
     if (n.mesh !== undefined) {
       const c = ref(meshCosts, n.mesh)
       instV += c.v; instT += c.t; instP += c.primitives
+      hasInstancedCandidateTriangle ||= c.hasCandidateTriangle
       if (instV > L.vertices || instT > L.triangles || instP > L.primitives) fail('instanced geometry budget exceeded.')
       for (const { joints, weights } of c.skinAttributes) {
         if (skin !== undefined && (!joints || !weights)) fail('missing skinned vertex attributes.')
@@ -362,5 +373,6 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
     for (const child of children[n]) todo.push({ n: child, depth: depth + 1 })
   }
   if (seen.size !== nodes.length || !instV) fail('unreachable nodes or empty scene.')
+  if (!hasInstancedCandidateTriangle) fail('fighter needs a triangle with three distinct vertex indices.')
   return { vertices: instV, triangles: instT, viewBytes, accessorBytes, nodes: nodes.length, texturePixels: Math.max(pixels, texturePixels, materialPixels) }
 }

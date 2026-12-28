@@ -8,7 +8,7 @@
     "level": "realm",
     "container": "GB-REALM-0002"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "source_of_truth": true,
   "owner_domain": "worldbuilding",
   "dependencies": [
@@ -38,7 +38,7 @@ Gossip, overdramatic public debates and eccentric podcasts. Humor comes from dis
 Realistic city infrastructure with surreal local touches; exact streets, architecture and boundaries not yet decided.
 
 ## Population and current story use
-Mixed creature types; actual residents and club names remain to be designed. No character, map asset, ability or quest is created by this draft.
+Mixed creature types; actual residents remain to be designed. The neighborhood's working club owner is GB-FAC-0007. No character, map asset, ability or quest is created by this draft.
 
 ## Hard limits
 Preserve the approved cultural theme. Humor is original, deadpan Gen Z/internet absurdity; avoid copied viral characters or catchphrases.

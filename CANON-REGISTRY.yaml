@@ -205,7 +205,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -231,7 +231,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -256,7 +256,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -281,7 +281,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -306,7 +306,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -331,7 +331,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -356,7 +356,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -381,7 +381,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -406,7 +406,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -457,7 +457,7 @@
         "level": "realm",
         "container": "GB-REALM-0002"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source_of_truth": true,
       "owner_domain": "worldbuilding",
       "dependencies": [
@@ -472,6 +472,264 @@
       "tags": [],
       "last_reviewed": null,
       "owner_path": "03-worldbuilding/factions/citywide-fighting-league.md"
+    },
+    "GB-FAC-0002": {
+      "title": "Unpaid Champions",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001",
+        "GB-LOC-0002",
+        "GB-FAC-0001",
+        "GB-LAW-0004"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "sport-club"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/clubs/unpaid-champions.md"
+    },
+    "GB-FAC-0003": {
+      "title": "Pose Department",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001",
+        "GB-LOC-0003",
+        "GB-FAC-0001",
+        "GB-LAW-0004"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "sport-club"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/clubs/pose-department.md"
+    },
+    "GB-FAC-0004": {
+      "title": "Department of Gains",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001",
+        "GB-LOC-0004",
+        "GB-FAC-0001",
+        "GB-LAW-0004"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "sport-club"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/clubs/department-of-gains.md"
+    },
+    "GB-FAC-0005": {
+      "title": "Unbeaten in Theory",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001",
+        "GB-LOC-0005",
+        "GB-FAC-0001",
+        "GB-LAW-0004"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "sport-club"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/clubs/unbeaten-in-theory.md"
+    },
+    "GB-FAC-0006": {
+      "title": "Eventually United",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001",
+        "GB-LOC-0006",
+        "GB-FAC-0001",
+        "GB-LAW-0004"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "sport-club"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/clubs/eventually-united.md"
+    },
+    "GB-FAC-0007": {
+      "title": "Talking Hands",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001",
+        "GB-LOC-0007",
+        "GB-FAC-0001",
+        "GB-LAW-0004"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "sport-club"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/clubs/talking-hands.md"
+    },
+    "GB-FAC-0008": {
+      "title": "Accidental Professionals",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001",
+        "GB-LOC-0008",
+        "GB-FAC-0001",
+        "GB-LAW-0004"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "sport-club"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/clubs/accidental-professionals.md"
+    },
+    "GB-FAC-0009": {
+      "title": "Council of Excessively Large Trophies",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001",
+        "GB-LOC-0009",
+        "GB-FAC-0001",
+        "GB-LAW-0004"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "sport-club"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/clubs/council-of-excessively-large-trophies.md"
+    },
+    "GB-FAC-0010": {
+      "title": "Figay Bay civic administration",
+      "type": "faction",
+      "status": "WORKING",
+      "scope": {
+        "level": "realm",
+        "container": "GB-REALM-0002"
+      },
+      "version": "0.1.1",
+      "source_of_truth": true,
+      "owner_domain": "worldbuilding",
+      "dependencies": [
+        "GB-REALM-0002",
+        "GB-LOC-0001"
+      ],
+      "variant_of": null,
+      "supersedes": [],
+      "superseded_by": null,
+      "aliases": [],
+      "tags": [
+        "figay-bay",
+        "civic"
+      ],
+      "last_reviewed": null,
+      "owner_path": "03-worldbuilding/factions/figay-bay-civic-administration.md"
     }
   }
 }

@@ -256,6 +256,28 @@ export function checkGlbProfile(value: unknown, bin: Uint8Array | undefined) {
     if (s.inverseBindMatrices !== undefined) {
       const a = ref(accessors, s.inverseBindMatrices)
       if (a.type !== 'MAT4' || a.ct !== 5126 || a.count !== joints.length) fail('invalid inverse bind matrices.')
+      // glTF 2.0 requires an affine fourth row. Invalid inverse bind matrices
+      // can pass positive-weight checks but collapse a limb or disagree with
+      // GPU skinning/camera bounds. Preserve nonsingular shear, reflections,
+      // and nonuniform scales (inverse global transforms need not be TRS).
+      for (let i = 0; i < a.count; i++) {
+        if (a.read(i, 3) !== 0 || a.read(i, 7) !== 0 ||
+            a.read(i, 11) !== 0 || a.read(i, 15) !== 1)
+          fail('inverse bind matrix must be affine.')
+        const axes = [0, 4, 8].map(k => {
+          const axis = [a.read(i, k), a.read(i, k + 1), a.read(i, k + 2)]
+          const length = Math.hypot(...axis)
+          if (!length) fail('inverse bind matrix is singular.')
+          return axis.map(v => v / length)
+        })
+        const [x, y, z] = axes
+        // Dimensionless scalar triple product; unaffected by absolute axis
+        // scale. Near-zero volume is numerically singular for this profile.
+        const det = x[0] * (y[1] * z[2] - y[2] * z[1]) -
+                    x[1] * (y[0] * z[2] - y[2] * z[0]) +
+                    x[2] * (y[0] * z[1] - y[1] * z[0])
+        if (Math.abs(det) <= 1e-12) fail('inverse bind matrix is singular.')
+      }
     }
     return joints.length
   })

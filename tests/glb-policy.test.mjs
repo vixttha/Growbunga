@@ -290,3 +290,42 @@ test('R-03: a fully transparent fighter is rejected; opaque and mixed materials 
   t.dispose()
   assert.equal(t.assetPool.disposed, true)
 })
+
+test('R-07: non-affine and singular inverse bind matrices fail before decoding', async () => {
+  // LeftArm has positive skin weights in the original valid fixture.
+  const edits = [
+    (b, o) => b.writeFloatLE(0.125, o + 3 * 4),
+    (b, o) => b.writeFloatLE(0.125, o + 7 * 4),
+    (b, o) => b.writeFloatLE(0.125, o + 11 * 4),
+    (b, o) => b.writeFloatLE(2, o + 15 * 4),
+    (b, o) => b.writeFloatLE(0, o),
+    (b, o) => { b.writeFloatLE(1, o + 4 * 4); b.writeFloatLE(0, o + 5 * 4) },
+    (b, o) => { b.writeFloatLE(1, o + 4 * 4); b.writeFloatLE(1e-14, o + 5 * 4) },
+  ]
+  for (const edit of edits) {
+    const f = mutateGlb((g, bin) => {
+      const a = g.accessors[g.skins[0].inverseBindMatrices]
+      edit(bin, g.bufferViews[a.bufferView].byteOffset + 64)
+    })
+    assert.throws(() => validateGlb(ab(f)), /inverse bind matrix/)
+    await assert.rejects(importFighter(asFile(f)), /inverse bind matrix/)
+  }
+})
+
+test('R-07: nonsingular affine inverse bind matrices preserve valid imports', async () => {
+  for (const edit of [
+    () => {},
+    (b, o) => { b.writeFloatLE(-1, o); b.writeFloatLE(0.75, o + 5 * 4) },
+    (b, o) => b.writeFloatLE(0.2, o + 4 * 4),
+    (b, o) => b.writeFloatLE(1e-8, o),
+  ]) {
+    const f = mutateGlb((g, bin) => {
+      const a = g.accessors[g.skins[0].inverseBindMatrices]
+      edit(bin, g.bufferViews[a.bufferView].byteOffset + 64)
+    })
+    assert.doesNotThrow(() => validateGlb(ab(f)))
+    const template = await importFighter(asFile(f))
+    try { assert.equal(template.validate(guessJoints(template.names)), null) }
+    finally { template.dispose() }
+  }
+})

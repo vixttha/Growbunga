@@ -118,7 +118,8 @@ jobs:
           retention-days: 7
 
   verify-macos:
-    name: Verify macOS (Node 24 + 22)
+    # Preserve existing protected-branch context; this job executes BOTH real Mac cells.
+    name: Verify (macos-latest / Node 24)
     runs-on: macos-26
     timeout-minutes: 50
     steps:
@@ -298,7 +299,8 @@ jobs:
           retention-days: 7
 
   macos-receipts:
-    name: macOS receipt integrity
+    # Existing Node 22 protection context is satisfied only by verification of both real receipts.
+    name: Verify (macos-latest / Node 22)
     needs: [verify-macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

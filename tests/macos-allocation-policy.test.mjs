@@ -51,8 +51,9 @@ for(const [name,mutate] of [
 test('MAC-02 workflow has precisely one physical Mac, both independent test cells and receipt gate',()=>{
  const yaml=readFileSync(new URL('../.github/workflows/verify.yml',import.meta.url),'utf8')
  assert.equal((yaml.match(/runs-on: macos-26\b/g)||[]).length,1)
- assert.match(yaml,/name: Verify macOS \(Node 24 \+ 22\)/)
- assert.match(yaml,/name: macOS receipt integrity/)
+ assert.match(yaml,/verify-macos:\n(?:    #.*\n)?    name: Verify \(macos-latest \/ Node 24\)\n    runs-on: macos-26/)
+ assert.match(yaml,/macos-receipts:\n(?:    #.*\n)?    name: Verify \(macos-latest \/ Node 22\)\n    needs: \[verify-macos\]\n    runs-on: ubuntu-24\.04/)
+ assert.match(yaml,/run: node tests\/check-macos-receipts\.mjs/)
  assert.match(yaml,/path: macos-node24/)
  assert.match(yaml,/path: macos-node22/)
  assert.ok(yaml.indexOf('node-version: \'24.24.0\'',yaml.indexOf('verify-macos:'))<yaml.indexOf('node-version: \'22.24.0\'',yaml.indexOf('verify-macos:')))
@@ -111,3 +112,25 @@ test('MAC-04 independently executed receipt gate validates actual files, rejects
  rmSync(path)
  assert.notEqual(run().status,0)
 })
+
+// v2 retains the nine protected status-check names without reinstating two Mac allocations.
+function protectedRetrySnapshot(){
+ const s=retrySnapshot()
+ allocatedJob(s).name='Verify (macos-latest / Node 24)'
+ receiptJob(s).name='Verify (macos-latest / Node 22)'
+ s.live.contract='single-macos-v2'
+ return s
+}
+test('MAC-05 required legacy context names retain single allocation and receipt-dependent retry',()=>{
+ const s=protectedRetrySnapshot()
+ const mac=s.jobs.find(j=>j.name==='Verify (macos-latest / Node 24)')
+ assert.deepEqual(classifyRetry(s),{decision:'RETRY_FAILED_JOBS',key:s.run.id+':1',jobIds:[mac.id]})
+})
+for(const [name,mutate] of [
+ ['legacy contract',s=>delete s.live.contract],
+ ['v1 contract',s=>s.live.contract='single-macos-v1'],
+ ['old Node22 physical runner shape',s=>s.jobs.find(j=>j.name==='Verify (macos-latest / Node 22)').labels=['macos-latest']],
+ ['Node22 receipt failure',s=>s.jobs.find(j=>j.name==='Verify (macos-latest / Node 22)').conclusion='failure'],
+ ['Node22 receipt unexpectedly succeeds',s=>s.jobs.find(j=>j.name==='Verify (macos-latest / Node 22)').conclusion='success'],
+ ['missing Node22 protection context',s=>s.jobs=s.jobs.filter(j=>j.name!=='Verify (macos-latest / Node 22)')],
+])test('MAC-05 rejects '+name,()=>{const s=protectedRetrySnapshot();mutate(s);assert.equal(classifyRetry(s).decision,'HOLD')})

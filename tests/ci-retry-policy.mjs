@@ -9,6 +9,8 @@ const maxAttempts=3
 const hashJob='Cross-platform standalone build reproducibility'
 const macJob='Verify macOS (Node 24 + 22)'
 const macReceiptJob='macOS receipt integrity'
+const protectedMacJob='Verify (macos-latest / Node 24)'
+const protectedMacReceiptJob='Verify (macos-latest / Node 22)'
 const commonJobs=[
   ['Dependency & static security audit','ubuntu-24.04'],
   ['SAST (CodeQL javascript-typescript)','ubuntu-24.04'],
@@ -21,6 +23,10 @@ const legacy=new Map([
 const singleMac=new Map([
   ...cells.filter(c=>c.os!=='macos-26').map(c=>[`Verify (${c.os} / Node ${c.node})`,c.os]),
   [macJob,'macos-26'],[macReceiptJob,'ubuntu-24.04'],...commonJobs,
+])
+const protectedSingleMac=new Map([
+  ...cells.filter(c=>c.os!=='macos-26').map(c=>[`Verify (${c.os} / Node ${c.node})`,c.os]),
+  [protectedMacJob,'macos-26'],[protectedMacReceiptJob,'ubuntu-24.04'],...commonJobs,
 ])
 const hold=reason=>({decision:'HOLD',reason})
 const sha=v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v)
@@ -56,9 +62,12 @@ export function classifyRetry(snapshot){
   }else return hold('UNSUPPORTED_EVENT')
   // Legacy shape remains replayable for historical evidence only. An active
   // new contract must be explicitly selected by the trusted external caller.
-  if(live.contract!==undefined&&live.contract!=='single-macos-v1')return hold('UNKNOWN_CONTRACT')
-  const isSingle=live.contract==='single-macos-v1'
-  const required=isSingle?singleMac:legacy
+  if(live.contract!==undefined&&!['single-macos-v1','single-macos-v2'].includes(live.contract))return hold('UNKNOWN_CONTRACT')
+  const isProtectedSingle=live.contract==='single-macos-v2'
+  const isSingle=live.contract==='single-macos-v1'||isProtectedSingle
+  const required=isProtectedSingle?protectedSingleMac:isSingle?singleMac:legacy
+  const allocationJob=isProtectedSingle?protectedMacJob:macJob
+  const receiptGate=isProtectedSingle?protectedMacReceiptJob:macReceiptJob
   if(jobs.length!==required.size||new Set(jobs.map(j=>j.name)).size!==required.size||
     new Set(jobs.map(j=>j.id)).size!==required.size)return hold('INCOMPLETE_OR_DUPLICATE_MATRIX')
   if(jobs.some(j=>!positive(j.id)||!required.has(j.name)||j.run_id!==run.id||
@@ -72,12 +81,12 @@ export function classifyRetry(snapshot){
   if(run.run_attempt>=maxAttempts)return hold('ATTEMPT_LIMIT')
   const failed=[]
   for(const j of jobs){
-    if(j.name===hashJob||(isSingle&&j.name===macReceiptJob)){
+    if(j.name===hashJob||(isSingle&&j.name===receiptGate)){
       if(j.conclusion!=='skipped'||!Array.isArray(j.steps)||j.steps.length!==0||
         ![null,0].includes(j.runner_id)||![null,''].includes(j.runner_name))
         return hold('HASH_GATE_NOT_CLEANLY_DEPENDENCY_SKIPPED')
     }else if(j.conclusion==='success'&&allocated(j))continue
-    else if((isSingle?j.name===macJob:required.get(j.name)==='macos-latest')&&j.conclusion==='cancelled'&&unallocated(j))failed.push(j.id)
+    else if((isSingle?j.name===allocationJob:required.get(j.name)==='macos-latest')&&j.conclusion==='cancelled'&&unallocated(j))failed.push(j.id)
     else return hold('REAL_FAILURE_OR_UNVERIFIED_ALLOCATION')
   }
   if(!failed.length)return hold('NO_ALLOCATION_CANCELLATION')

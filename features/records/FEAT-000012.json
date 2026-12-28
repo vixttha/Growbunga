@@ -4,8 +4,8 @@
   "title": "Younger-player visual, comfort and privacy safeguards",
   "summary": "Qualify the curated built-in experience for younger players without claiming a formal age rating; preserve comic food combat and offline privacy.",
   "kind": "capability",
-  "lifecycle_status": "planned",
-  "implementation_status": "planned",
+  "lifecycle_status": "in_progress",
+  "implementation_status": "in_progress",
   "idea_ids": [
     "IDEA-000001",
     "IDEA-000003"
@@ -19,8 +19,19 @@
     "Review all three game modes, menu/feedback/audio, KO frames and extreme-growth camera behavior for youth-oriented readability and comfort; record actual screenshots, runtime tests and limitations. No formal rating or legal compliance claim without separate evidence."
   ],
   "testing": {
-    "status": "planned"
+    "status": "in_progress",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    ]
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "kind": "test",
+      "claim": "Cartoon knockout, reduced-motion, touch layouts, offline/privacy and no practice persistence; formal rating and human comfort review remain open.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/verify.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    }
+  ],
   "release_membership": "NOT_ASSERTED"
 }

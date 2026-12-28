@@ -4,7 +4,7 @@
   "title": "Shared fighter roster",
   "summary": "Let the player choose a built-in fighter. Use the same growth rules for each model, enemy and boss.",
   "kind": "capability",
-  "lifecycle_status": "implemented",
+  "lifecycle_status": "verified",
   "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001",
@@ -18,7 +18,8 @@
     "outcome": "pass",
     "refs": [
       "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
-      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md",
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
     ]
   },
   "evidence": [
@@ -35,6 +36,13 @@
       "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
       "source_path": "src/characters/mascot.ts",
       "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    },
+    {
+      "kind": "test",
+      "claim": "Original Clackodile added at stable ID 3; all four models share exact combat mechanics and recipe traces.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/v016-character.test.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
     }
   ],
   "release_membership": "NOT_ASSERTED"

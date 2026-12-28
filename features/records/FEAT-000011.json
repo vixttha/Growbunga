@@ -4,8 +4,8 @@
   "title": "Cross-platform desktop qualification",
   "summary": "Qualify the same offline Growbunga build and its controls on Windows, Linux and macOS; separate runtime compatibility from packaging and test-host availability.",
   "kind": "capability",
-  "lifecycle_status": "planned",
-  "implementation_status": "planned",
+  "lifecycle_status": "in_progress",
+  "implementation_status": "in_progress",
   "idea_ids": [
     "IDEA-000001",
     "IDEA-000002",
@@ -19,8 +19,19 @@
     "Fail gracefully if WebGL/audio is unavailable and document tested OS, browser and hardware limitations. Do not imply native app, mobile, all browsers or every operating-system version is supported."
   ],
   "testing": {
-    "status": "planned"
+    "status": "in_progress",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    ]
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "kind": "test",
+      "claim": "Exact six CI cells, Chromium desktop and phone/tablet emulation, WebKit macOS Node24; physical devices and universal browser compatibility not asserted.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/mobile-smoke.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    }
+  ],
   "release_membership": "NOT_ASSERTED"
 }

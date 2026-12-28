@@ -4,7 +4,7 @@
   "title": "Five attacks and mouse aim",
   "summary": "Move with WASD, punch with left and right clicks, kick with Q and E and headbutt with Space. Aim with the mouse and assist near misses at close range.",
   "kind": "capability",
-  "lifecycle_status": "implemented",
+  "lifecycle_status": "verified",
   "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001",
@@ -12,14 +12,15 @@
     "IDEA-000003"
   ],
   "acceptance_criteria": [
-    "Each input selects the matching part. A short jab can land during a long windup. Longer parts hit harder and farther with a slower windup."
+    "Each input maps to the correct limb and captures one immutable aim. One active player attack at a time; deliberate legal-start commands and held repeats obey global recovery. Longer limbs alter reach, windup and capped damage, subject to fatigue."
   ],
   "testing": {
     "status": "tested",
-    "outcome": "mixed",
+    "outcome": "pass",
     "refs": [
       "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
-      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md",
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
     ]
   },
   "evidence": [
@@ -36,6 +37,13 @@
       "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
       "source_path": "src/main.ts",
       "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    },
+    {
+      "kind": "test",
+      "claim": "Single authoritative fixed-step command supersedes simultaneous jab/long windup rule; immutable aim and five input slots.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/v016-combat-core.test.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
     }
   ],
   "release_membership": "NOT_ASSERTED"

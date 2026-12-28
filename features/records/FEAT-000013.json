@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000013",
+  "title": "Deterministic named combos and anti-spam",
+  "summary": "24 canonical recipes and shared deterministic fatigue and KO relay rules.",
+  "kind": "capability",
+  "lifecycle_status": "verified",
+  "implementation_status": "implemented",
+  "idea_ids": [
+    "IDEA-000004"
+  ],
+  "acceptance_criteria": [
+    "24 unique stable IDs in 12 mirror pairs. Deliberate valid landed inputs and own-KO relay only; no hold, miss, NPC KO, expired or cross-wave credit.",
+    "Same capped integer fatigue calculation and one action authority. Mixed strategy median exceeds head-only by 15% in the declared paired live-mode trial."
+  ],
+  "testing": {
+    "status": "tested",
+    "outcome": "pass",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    ]
+  },
+  "evidence": [
+    {
+      "kind": "test",
+      "claim": "Exact candidate native checks and actual runtime evidence; no release assertion.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/v016-combos.test.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    }
+  ],
+  "release_membership": "NOT_ASSERTED"
+}

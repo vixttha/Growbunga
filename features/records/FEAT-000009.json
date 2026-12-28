@@ -4,21 +4,22 @@
   "title": "Cartoon spectacle",
   "summary": "Combine neon streets, screaming food mascots, exaggerated muscles, reaction captions, dramatic narration and slow-motion explosions.",
   "kind": "capability",
-  "lifecycle_status": "implemented",
+  "lifecycle_status": "verified",
   "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001",
     "IDEA-000003"
   ],
   "acceptance_criteria": [
-    "A crowded fight stays readable with effects on. Captions leave the aim point visible and slow motion preserves elapsed race time."
+    "A crowded fight remains readable. Captions leave the aim point visible. Presentation-only effects never change the active tick, recovery or race clock."
   ],
   "testing": {
     "status": "tested",
-    "outcome": "mixed",
+    "outcome": "pass",
     "refs": [
       "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
-      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md",
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
     ]
   },
   "evidence": [
@@ -35,6 +36,13 @@
       "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
       "source_path": "src/main.ts",
       "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    },
+    {
+      "kind": "test",
+      "claim": "Presentation-only impact cues; all render-rate and reduced-motion game clocks match.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/cadence-replay.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
     }
   ],
   "release_membership": "NOT_ASSERTED"

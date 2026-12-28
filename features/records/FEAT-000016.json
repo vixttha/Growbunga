@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000016",
+  "title": "Original Clackodile fighter",
+  "summary": "Original crocodile/typewriter procedural model and deterministic standalone rigid GLB export.",
+  "kind": "capability",
+  "lifecycle_status": "verified",
+  "implementation_status": "implemented",
+  "idea_ids": [
+    "IDEA-000006"
+  ],
+  "acceptance_criteria": [
+    "Keep existing built-in IDs and high-detail originals; stable model3. Actual source-generated GLB admitted by unchanged production five-joint contract. No unique combat advantage. No formal name clearance claim."
+  ],
+  "testing": {
+    "status": "tested",
+    "outcome": "pass",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    ]
+  },
+  "evidence": [
+    {
+      "kind": "test",
+      "claim": "Exact candidate native checks and actual runtime evidence; no release assertion.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/v016-character.test.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    }
+  ],
+  "release_membership": "NOT_ASSERTED"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "IDEA-000006",
+  "title": "Original Clackodile roster addition",
+  "summary": "Original crocodile/typewriter procedural fighter with the shared five-part combat rules.",
+  "kind": "feature",
+  "origin": {
+    "created_by": "joint",
+    "source": "Owner-authorized Growbunga v0.1.6 combat pipeline, Dec 28 2026"
+  },
+  "lifecycle_status": "adopted",
+  "implementation_status": "implemented",
+  "testing": {
+    "status": "tested",
+    "outcome": "pass",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    ]
+  },
+  "importance": "high",
+  "complexity": "high",
+  "categories": [
+    "characters"
+  ],
+  "benefits": [
+    "Distinct original character and shared template."
+  ],
+  "risks": [
+    "Preliminary name research is not formal legal clearance. No high-detail animation claim."
+  ],
+  "related_ideas": [
+    "IDEA-000001"
+  ],
+  "evidence": [
+    {
+      "relation": "supports",
+      "claim": "Candidate implementation and exact public runner evidence, not final merge or release.",
+      "repository": "vixttha/Growbunga",
+      "commit": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "path": "docs/characters/clackodile.md"
+    }
+  ],
+  "decision": {
+    "decided_by": "owner",
+    "decided_at": "2026-12-28T20:27:08Z",
+    "reason": "Owner selected Clackodile for the authorized candidate"
+  }
+}

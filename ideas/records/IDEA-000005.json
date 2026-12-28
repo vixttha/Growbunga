@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "IDEA-000005",
+  "title": "Learnable Combo Book and isolated practice",
+  "summary": "Show every recipe and unlock from the start, and practice real controls without changing live records.",
+  "kind": "feature",
+  "origin": {
+    "created_by": "joint",
+    "source": "Owner-authorized Growbunga v0.1.6 combat pipeline, Dec 28 2026"
+  },
+  "lifecycle_status": "adopted",
+  "implementation_status": "implemented",
+  "testing": {
+    "status": "tested",
+    "outcome": "pass",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    ]
+  },
+  "importance": "high",
+  "complexity": "high",
+  "categories": [
+    "accessibility"
+  ],
+  "benefits": [
+    "Learn through deliberate input rather than secret sequences."
+  ],
+  "risks": [
+    "Practice cannot carry scores or abilities into live play."
+  ],
+  "related_ideas": [
+    "IDEA-000001"
+  ],
+  "evidence": [
+    {
+      "relation": "supports",
+      "claim": "Candidate implementation and exact public runner evidence, not final merge or release.",
+      "repository": "vixttha/Growbunga",
+      "commit": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "path": "src/ui/combo-book.ts"
+    }
+  ],
+  "decision": {
+    "decided_by": "owner",
+    "decided_at": "2026-12-28T20:07:31Z",
+    "reason": "Owner authorized the v0.1.6 combat and Combo Book implementation pipeline; candidate adoption only, not release approval."
+  }
+}

@@ -4,7 +4,7 @@
   "title": "Boss Fight",
   "summary": "Fight through waves to a giant boss. Enemies target the player.",
   "kind": "capability",
-  "lifecycle_status": "implemented",
+  "lifecycle_status": "verified",
   "implementation_status": "implemented",
   "idea_ids": [
     "IDEA-000001"
@@ -17,7 +17,8 @@
     "outcome": "pass",
     "refs": [
       "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md",
-      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md"
+      "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/issues/1.md",
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
     ]
   },
   "evidence": [
@@ -34,6 +35,13 @@
       "source_sha": "fd752b603e7b0b341709de622b073e0a6188f474",
       "source_path": "src/game/arena.ts",
       "receipt": "https://github.com/vixttha/Growbunga/blob/196bd6c0965dd382be852bd545e474ab13e23ce7/runs/fd752b6.md"
+    },
+    {
+      "kind": "test",
+      "claim": "Boss live-mode qualification includes single-limb and mixed policies and actual telegraph avoidance.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/combat-balance.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
     }
   ],
   "release_membership": "NOT_ASSERTED"

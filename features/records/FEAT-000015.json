@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000015",
+  "title": "Combo Book and separate practice",
+  "summary": "All 24 recipes and three abilities discoverable; real duel/KO relay and explicit trial presets isolated from active match and saved scores.",
+  "kind": "capability",
+  "lifecycle_status": "verified",
+  "implementation_status": "implemented",
+  "idea_ids": [
+    "IDEA-000004",
+    "IDEA-000005"
+  ],
+  "acceptance_criteria": [
+    "Actual browser input replay and touch layouts. Preserve pause snapshot, no practice storage or live state writes."
+  ],
+  "testing": {
+    "status": "tested",
+    "outcome": "pass",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    ]
+  },
+  "evidence": [
+    {
+      "kind": "test",
+      "claim": "Exact candidate native checks and actual runtime evidence; no release assertion.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/combo-book-browser.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    }
+  ],
+  "release_membership": "NOT_ASSERTED"
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "FEAT-000014",
+  "title": "Three bounded combo abilities",
+  "summary": "Match-local Momentum, Crowd Breaker and Big Finale unlocked by KOs and landed limb diversity.",
+  "kind": "capability",
+  "lifecycle_status": "verified",
+  "implementation_status": "implemented",
+  "idea_ids": [
+    "IDEA-000004"
+  ],
+  "acceptance_criteria": [
+    "Pre-impact thresholds 3/3, 6/4 and 10/5; exact independent inclusive cooldown. Effect only on eligible primary with no extra KO reward."
+  ],
+  "testing": {
+    "status": "tested",
+    "outcome": "pass",
+    "refs": [
+      "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    ]
+  },
+  "evidence": [
+    {
+      "kind": "test",
+      "claim": "Exact candidate native checks and actual runtime evidence; no release assertion.",
+      "source_sha": "36a2dbdd4be28b2fc0e0e6c489d3ea97316232f1",
+      "source_path": "tests/v016-combos.test.mjs",
+      "receipt": "https://github.com/vixttha/Growbunga/actions/runs/52391916481"
+    }
+  ],
+  "release_membership": "NOT_ASSERTED"
+}

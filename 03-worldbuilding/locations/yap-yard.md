@@ -1,0 +1,44 @@
+---
+{
+  "canon_id": "GB-LOC-0007",
+  "title": "Yap Yard",
+  "type": "location",
+  "status": "WORKING",
+  "scope": {
+    "level": "realm",
+    "container": "GB-REALM-0002"
+  },
+  "version": "0.1.0",
+  "source_of_truth": true,
+  "owner_domain": "worldbuilding",
+  "dependencies": [
+    "GB-REALM-0002",
+    "GB-LOC-0001"
+  ],
+  "variant_of": null,
+  "supersedes": [],
+  "superseded_by": null,
+  "aliases": [],
+  "tags": [
+    "figay-bay"
+  ],
+  "last_reviewed": null
+}
+---
+
+# Yap Yard
+
+## Identity
+Working district 6 of eight in Figay Bay (GB-LOC-0001). Name is provisional.
+
+## Culture and function
+Gossip, overdramatic public debates and eccentric podcasts. Humor comes from disproportionate arguments over small everyday issues.
+
+## Environment
+Realistic city infrastructure with surreal local touches; exact streets, architecture and boundaries not yet decided.
+
+## Population and current story use
+Mixed creature types; actual residents and club names remain to be designed. No character, map asset, ability or quest is created by this draft.
+
+## Hard limits
+Preserve the approved cultural theme. Humor is original, deadpan Gen Z/internet absurdity; avoid copied viral characters or catchphrases.

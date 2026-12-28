@@ -1,0 +1,44 @@
+---
+{
+  "canon_id": "GB-LOC-0003",
+  "title": "Aura Avenue",
+  "type": "location",
+  "status": "WORKING",
+  "scope": {
+    "level": "realm",
+    "container": "GB-REALM-0002"
+  },
+  "version": "0.1.0",
+  "source_of_truth": true,
+  "owner_domain": "worldbuilding",
+  "dependencies": [
+    "GB-REALM-0002",
+    "GB-LOC-0001"
+  ],
+  "variant_of": null,
+  "supersedes": [],
+  "superseded_by": null,
+  "aliases": [],
+  "tags": [
+    "figay-bay"
+  ],
+  "last_reviewed": null
+}
+---
+
+# Aura Avenue
+
+## Identity
+Working district 2 of eight in Figay Bay (GB-LOC-0001). Name is provisional.
+
+## Culture and function
+Residents compete for imaginary cool points and status, taking completely subjective prestige absurdly seriously.
+
+## Environment
+Realistic city infrastructure with surreal local touches; exact streets, architecture and boundaries not yet decided.
+
+## Population and current story use
+Mixed creature types; actual residents and club names remain to be designed. No character, map asset, ability or quest is created by this draft.
+
+## Hard limits
+Preserve the approved cultural theme. Humor is original, deadpan Gen Z/internet absurdity; avoid copied viral characters or catchphrases.

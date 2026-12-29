@@ -82,6 +82,7 @@ jobs:
         run: node tests/150-animation-render-harness.mjs
 
       - name: Re-verify source integrity and temporary-only output
+        if: always()
         shell: bash
         run: |
           set -euo pipefail

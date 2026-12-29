@@ -310,6 +310,7 @@ export class AssetManager {
     return {
       root: costume.root,
       pose: (f, time) => { if (active) costume.pose(f, time) },
+      poseMotion: costume.poseMotion ? (f, selection) => { if (active) costume.poseMotion?.(f, selection) } : undefined,
       dispose: () => {
         if (!active) return
         active = false

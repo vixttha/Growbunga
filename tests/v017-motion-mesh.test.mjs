@@ -14,3 +14,13 @@ for(const asset of ['assets/fighters/frank.glb','authoring/template/Growbunga-Ma
   }
  }assert.equal(count,365)}finally{c.dispose();a.dispose()}
 })
+test('production AssetManager preserves canonical motion capability through leased instances and disposal',async()=>{
+ const {AssetManager}=await import('../src/characters/assets.ts');const {makeGlbFixture}=await import('./fixtures/glb-builder.mjs');const m=new AssetManager()
+ const draft=await m.prepare(new File([readFileSync('authoring/template/Growbunga-Master-Rig.glb')],'canonical.glb'))
+ const registered=m.commit(draft,guessJoints([...draft.names]),'canonical');draft.release()
+ const c=m.create(registered.model),f=new Fighter(0,registered.model,0,0)
+ assert.equal(typeof c.poseMotion,'function','registry dropped canonical motion capability')
+ const bone=c.root.getObjectByName('LeftForearm');const base=bone.quaternion.clone();c.poseMotion(f,{id:'A01',phase:.5});assert.ok(bone.quaternion.angleTo(base)>.01)
+ c.dispose();const after=bone.quaternion.clone();c.poseMotion(f,{id:'A01',phase:.25});assert.ok(bone.quaternion.angleTo(after)<1e-6);assert.equal(m.snapshot().instances,0);m.remove(registered.model)
+ const legacy=await m.prepare(new File([makeGlbFixture('validWeighted').buffer],'legacy.glb'));const legacyRegistered=m.commit(legacy,guessJoints([...legacy.names]),'legacy');legacy.release();const l=m.create(legacyRegistered.model);assert.equal(l.poseMotion,undefined);l.dispose();m.remove(legacyRegistered.model)
+})

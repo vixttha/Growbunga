@@ -14,6 +14,7 @@ export const frankEmotes = [
  ['FRK05','Mustard Mix-Up','Frank signatures'],['FRK06','Glove Check','Frank signatures'],['FRK07','Bun Hug','Frank signatures'],['FRK08','Sauce Dilemma','Frank signatures'],
  ['FRK09','Sneaker Inspection','Frank signatures'],['FRK10','Grill Sizzle','Frank signatures'],['FRK11','Tiny Trophy Flex','Frank signatures'],['FRK12','Snack Break Mime','Frank signatures'],
  ['FRK17', 'Sneaker Lace Mime', 'Frank signatures'],['FRK18', 'Heavyweight Weighing', 'Frank signatures'],['FRK19', 'Glove Polishing', 'Frank signatures'],['FRK20', 'Hotdog Stretch', 'Frank signatures'],['FRK21', 'Condiment Conveyor', 'Frank signatures'],['FRK22', 'Bun Side Shuffle', 'Frank signatures'],['FRK23', 'Trophy Inspection', 'Frank signatures'],
+ ['FRK24', 'Snack Stand Salute', 'Frank signatures'],['FRK25', 'Grill Master Bow', 'Frank signatures'],['FRK26', 'Overcooked Surprise', 'Frank signatures'],['FRK27', 'Festival Footwork', 'Frank signatures'],['FRK28', 'Perfect Toast Pose', 'Frank signatures'],['FRK29', 'Picnic Parade', 'Frank signatures'],['FRK30', 'Champion Reflection', 'Frank signatures'],
 ] as const
 const quick = new Set(['E01','E03','E05','E09','E11','E13','E16','E24'])
 export function renderEmotes(favorites:HTMLElement,list:HTMLElement,query:string,select:(id:string)=>void,frank=false){

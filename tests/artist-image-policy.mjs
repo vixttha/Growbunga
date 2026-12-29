@@ -2,7 +2,7 @@
 // model admission or runtime authority. Keep the stage count equal to the
 // implemented Frank signature registry; tests bind it to actual source IDs.
 import assert from 'node:assert/strict'
-export const artistSignatureCount=23
+export const artistSignatureCount=30
 const orientations=['front','side','back']
 const ids=(prefix,start,count)=>Array.from({length:count},(_,i)=>prefix+String(start+i).padStart(2,'0'))
 const always=['M01','A01','S03']

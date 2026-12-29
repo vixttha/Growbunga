@@ -6,10 +6,10 @@ import {createHash} from 'node:crypto';
 import {decodeFighter,guessJoints} from '../src/characters/import.ts';
 import {motionRoles,motionSources,sampleMotion} from '../src/characters/motion-foundation.ts';
 const rows=readFileSync(new URL('../authoring/template/role-registry.csv',import.meta.url),'utf8').split(/\r?\n/).map(x=>x.split(','));
-const ids=rows.filter(x=>/^FRK(?:0[1-9]|1[0-9]|2[0-3])$/.test(x[0])).map(x=>x[0]);
+const ids=rows.filter(x=>/^FRK(?:0[1-9]|1[0-9]|2[0-9]|30)$/.test(x[0])).map(x=>x[0]);
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
 const root=new URL('../',import.meta.url);
-test('A06 implements exactly 23 Frank signature roles and preserves all shared roles',()=>{
+test('A06 implements exactly 30 Frank signature roles and preserves all shared roles',()=>{
  const shared=rows.filter(x=>x[1]==='shared'&&(x[2]==='100'||/^M(?:1[6-9]|2[01])$/.test(x[0])||/^H(?:0[89]|1[0-3])$/.test(x[0])||/^S(?:08|09|10|11)$/.test(x[0])||/^U0[1-4]$/.test(x[0])||/^E[23]\d$/.test(x[0]))).map(x=>x[0]);
  assert.deepEqual(Object.keys(motionRoles).sort(),[...shared,...ids].sort());
  const seen=new Set();
@@ -20,7 +20,7 @@ test('A06 implements exactly 23 Frank signature roles and preserves all shared r
   assert.ok(new Set(samples.map(s=>JSON.stringify(s))).size>1,id);
   const trace=JSON.stringify(samples);assert.ok(!seen.has(trace),id);seen.add(trace);
  }
- assert.equal(seen.size,23);
+ assert.equal(seen.size,30);
 });
 test('A06 exact Frank identity and master identity are distinct, independently of display name',async()=>{
  for(const [filename,profile] of [['assets/fighters/frank.glb','frank'],['authoring/template/Growbunga-Master-Rig.glb','shared']]){
@@ -128,7 +128,7 @@ test('A06 digest-proven identity uses a stable snapshot of the exact bytes, not 
 })
 
 test('A13 preserves exact prior 132 role and 104 source payloads and prohibits contextual overlay injection',async()=>{
- const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!/^FRK(?:1[3-9]|2[0-3])$/.test(id))),used=new Set(Object.values(roles).map(x=>x.source))
+ const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!/^FRK(?:1[3-9]|2[0-9]|30)$/.test(id))),used=new Set(Object.values(roles).map(x=>x.source))
  const sources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>used.has(id)))
  assert.equal(Object.keys(roles).length,132);assert.equal(Object.keys(sources).length,104)
  assert.equal(createHash('sha256').update(JSON.stringify({roles,sources})).digest('hex'),'bb45c4199ed6c3db68cdc9beb0eacd528f1680f4178a645bf6344eaa675354a9')

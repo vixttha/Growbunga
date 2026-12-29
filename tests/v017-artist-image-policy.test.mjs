@@ -31,7 +31,7 @@ test('fail closed on missing, duplicate, future, invalid camera and traversal ke
  for(const poison of ['FRK00-front','FRK31-front','FRK17-top','../../escape-front','FRK99-back','H01+H12-front']){
   assert.throws(()=>verifyArtistImageKeys('Frank',[...keys.slice(1),poison]),/Missing or unexpected/)
  }
- assert.throws(()=>verifyArtistImageKeys('Frank',[...keys,'FRK24-front'],23),/Missing or unexpected/)
+ assert.throws(()=>verifyArtistImageKeys('Frank',[...expectedArtistImageKeys('Frank',23),'FRK24-front'],23),/Missing or unexpected/)
  const neutral=expectedArtistImageKeys('GB-T01')
  assert.throws(()=>verifyArtistImageKeys('GB-T01',[...neutral.slice(1),'FRK01-front']),/Missing or unexpected/)
  assert.throws(()=>expectedArtistImageKeys('../Frank'),/Unknown/)

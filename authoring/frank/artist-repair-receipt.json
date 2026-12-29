@@ -1,0 +1,33 @@
+{
+  "sourceSha256": "2159f6177731d5064271501ba2c8a1bdeba55e616853141e2ec0e9bda747c4c6",
+  "runtimeSha256": "6e0726501a1a994b3bb629cfb0278bb8e8f1e1ef5fa1bad64bc1da26b606968b",
+  "bytes": 5756128,
+  "sourceVerticesModified": 2417,
+  "nonSkinBytesIdentical": true,
+  "skinBufferRanges": [
+    [
+      970096,
+      1090432
+    ],
+    [
+      1090432,
+      1571776
+    ],
+    [
+      3609756,
+      3624576
+    ],
+    [
+      3624576,
+      3683856
+    ]
+  ],
+  "nonSkinSha256": "92583eb86a154417500e04efa7a48afaf8fee48b0542cb48b2ddfdfe7d8967a9",
+  "source": "Frank-v0.1.7-artist-repaired.blend",
+  "originalSha256": "751879d6db34b37cb0d9ece69f7d152c3e4b42d7288b291a67d6b649010f89b5",
+  "geometryAndBindHash": "1960380afebbc080c97d88a634bfcc387c821ae6347e87475a337681896d9a4f",
+  "restMaxError": 7.487740830422111e-08,
+  "verticesModified": 2417,
+  "vertices": 8048,
+  "skinOnly": true
+}

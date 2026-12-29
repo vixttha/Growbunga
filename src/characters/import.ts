@@ -563,9 +563,11 @@ export async function decodeFighter(data: ArrayBuffer) {
                 bone.scale.copy(r.scale)
                 bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
               }
-              tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * 1.35 : -progress * 1.7)
+              // Canonical presentation uses bounded, anatomical swing excursion.
+              // Legacy assets retain their prior pose. Aim and hit authority are unchanged.
+              tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * (canonical ? 0.72 : 1.35) : -progress * (canonical ? 1.05 : 1.7))
               if (i < 2) {
-                tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
+                tmpSubRot.setFromAxisAngle(yAxis, side * progress * (canonical ? 0.46 : 0.7))
                 tmpRot.multiply(tmpSubRot)
               }
               // D-F04: steer only the attack rotation delta, not the rest

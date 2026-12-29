@@ -2,16 +2,16 @@
   "schema": "growbunga-creator-template-v0.1.0",
   "characterId": "frank-the-tank",
   "displayName": "Frank the Tank",
-  "sourceVersion": "v0.1.7-scoped-canonical-derivative",
+  "sourceVersion": "v0.1.7-artist-repair-r1",
   "originalSource": {
     "blendSha256": "111603bb16246fd84fdcb114b260a9b6174c828c0d7de1ccc1d89734de39be68",
     "glbSha256": "ceacd995fe4a3c29e0a2494108edc3a62f79cc07a51866112834555b81ae86ae",
     "decision": "Owner-selected second-generation v0.0.5 visual model, preserve original bytes."
   },
-  "sourceFile": "Frank-v0.1.7-rigged.blend (owner-retained source; not included in public branch)",
-  "sourceSha256": "751879d6db34b37cb0d9ece69f7d152c3e4b42d7288b291a67d6b649010f89b5",
+  "sourceFile": "Frank-v0.1.7-artist-repaired.blend (owner-retained source; not included in public branch)",
+  "sourceSha256": "2159f6177731d5064271501ba2c8a1bdeba55e616853141e2ec0e9bda747c4c6",
   "runtimeFile": "assets/fighters/frank.glb",
-  "runtimeSha256": "74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44",
+  "runtimeSha256": "6e0726501a1a994b3bb629cfb0278bb8e8f1e1ef5fa1bad64bc1da26b606968b",
   "rigProfile": "canonical-17-plus-4-v1",
   "capabilities": {
     "sharedRoleTarget": 120,
@@ -20,5 +20,7 @@
     "secondaryLayer": false
   },
   "qualification": "UNQUALIFIED",
-  "notes": "Source/structure and scoped five-region motion evidence are separate. Full 100/150-role motion qualification not completed. Original asset provenance is owner-design approval, not trademark or commercial rights clearance."
+  "notes": "Artist repair to derivative, previous locked source preserved. Runtime geometry, bind, UV and textures byte-identical; modified skin weights and separate motion presentation. Full 150-role and product qualification remain unverified.",
+  "previousRiggedSourceSha256": "751879d6db34b37cb0d9ece69f7d152c3e4b42d7288b291a67d6b649010f89b5",
+  "previousRuntimeSha256": "74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44"
 }

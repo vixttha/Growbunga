@@ -1,0 +1,284 @@
+{
+  "controlSourceSha256": "ed5892088b98a0b269296aca2b92601fce8bfe2d381e7b40a346a71fb9dd78cf",
+  "masterStaticExportSha256": "e02fb2e5c36c6e731a082e9cc07e3a878eabf5acbb4772840e8a70808f0b8727",
+  "masterControlWitness": [
+    {
+      "limb": "LeftArm",
+      "neutralError": 1.3657139822709083e-07,
+      "targetError": 9.06402249678704e-08,
+      "floorError": null
+    },
+    {
+      "limb": "LeftLeg",
+      "neutralError": 2.1504673418859447e-07,
+      "targetError": 5.8733369171897025e-06,
+      "floorError": -0.0010000020265579224
+    },
+    {
+      "limb": "RightArm",
+      "neutralError": 1.2489448945403256e-07,
+      "targetError": 4.2146848510894035e-08,
+      "floorError": null
+    },
+    {
+      "limb": "RightLeg",
+      "neutralError": 2.2153649160256975e-07,
+      "targetError": 5.868352742604851e-06,
+      "floorError": -0.0010000020265579224
+    }
+  ],
+  "skinTemplates": [
+    {
+      "vertices": 7616,
+      "triangles": 15228,
+      "components": 1,
+      "multiInfluenceVertices": 5037,
+      "uniqueUvTriangles": 15228,
+      "uvOverlapSamples": 0,
+      "minUvArea": 7.323598687491994e-07,
+      "directRoles": 21,
+      "source_sha256": "09c23fb12e4b6ec7a400c027e334e7df0431c74c2a6b248fe4636cf8f7ad23b7",
+      "runtime_sha256": "76efc23f961acbebaff9e6abc28086fbde02b48f76d3fb411415d11a33b3f64d",
+      "productAdmission": "UNQUALIFIED",
+      "id": "GB-T01",
+      "khronosErrors": 0,
+      "controlWitness": [
+        {
+          "limb": "LeftArm",
+          "neutralError": 6.664001874625056e-08,
+          "targetError": 3.332000937312528e-08,
+          "floorError": null
+        },
+        {
+          "limb": "LeftLeg",
+          "neutralError": 1.9696794741587164e-07,
+          "targetError": 5.816226917884869e-06,
+          "floorError": -0.0010000020265579224
+        },
+        {
+          "limb": "RightArm",
+          "neutralError": 5.960464477539063e-08,
+          "targetError": 2.9802322387695312e-08,
+          "floorError": null
+        },
+        {
+          "limb": "RightLeg",
+          "neutralError": 1.8632565931101785e-07,
+          "targetError": 5.810574012717738e-06,
+          "floorError": -0.0010000020265579224
+        }
+      ]
+    },
+    {
+      "vertices": 12458,
+      "triangles": 24912,
+      "components": 1,
+      "multiInfluenceVertices": 10732,
+      "uniqueUvTriangles": 24912,
+      "uvOverlapSamples": 0,
+      "minUvArea": 1.976048080720716e-07,
+      "directRoles": 21,
+      "source_sha256": "e1addfdb46f5bf7f41aee8d7b014ade4e6cc01d720c9608822bd388da02dc457",
+      "runtime_sha256": "80960252eb9746315eb4d267d46a8655000ff696d4f133543879ddeb82787aca",
+      "productAdmission": "UNQUALIFIED",
+      "id": "GB-T02",
+      "khronosErrors": 0,
+      "controlWitness": [
+        {
+          "limb": "LeftArm",
+          "neutralError": 1.3514129182113002e-07,
+          "targetError": 1.7943374184954607e-07,
+          "floorError": null
+        },
+        {
+          "limb": "LeftLeg",
+          "neutralError": 1.6009800094705562e-06,
+          "targetError": 5.022289599261642e-06,
+          "floorError": -0.0010000020265579224
+        },
+        {
+          "limb": "RightArm",
+          "neutralError": 8.72068100476237e-08,
+          "targetError": 1.7943374184954607e-07,
+          "floorError": null
+        },
+        {
+          "limb": "RightLeg",
+          "neutralError": 1.6009655350661364e-06,
+          "targetError": 5.047955302791854e-06,
+          "floorError": -0.0010000020265579224
+        }
+      ]
+    },
+    {
+      "vertices": 10650,
+      "triangles": 21296,
+      "components": 1,
+      "multiInfluenceVertices": 9473,
+      "uniqueUvTriangles": 21296,
+      "uvOverlapSamples": 0,
+      "minUvArea": 4.424294761662395e-07,
+      "directRoles": 21,
+      "source_sha256": "616123d14c1d7aae7e05993275b65c2cedf123d7c4ece52fb6cf1da7e14bd876",
+      "runtime_sha256": "a49addc9b512aeb3f7ea4552576f13138f9c53500883912494739aa93e0759c6",
+      "productAdmission": "UNQUALIFIED",
+      "id": "GB-T03",
+      "khronosErrors": 0,
+      "controlWitness": [
+        {
+          "limb": "LeftArm",
+          "neutralError": 9.215859231988326e-08,
+          "targetError": 5.960464477539063e-08,
+          "floorError": null
+        },
+        {
+          "limb": "LeftLeg",
+          "neutralError": 7.634388842677203e-07,
+          "targetError": 4.035684542509005e-06,
+          "floorError": -0.0010000020265579224
+        },
+        {
+          "limb": "RightArm",
+          "neutralError": 9.541398640621973e-08,
+          "targetError": 2.9802322387695312e-08,
+          "floorError": null
+        },
+        {
+          "limb": "RightLeg",
+          "neutralError": 7.634399277486837e-07,
+          "targetError": 4.035796300961389e-06,
+          "floorError": -0.0010000020265579224
+        }
+      ]
+    },
+    {
+      "vertices": 6032,
+      "triangles": 12060,
+      "components": 1,
+      "multiInfluenceVertices": 3083,
+      "uniqueUvTriangles": 12060,
+      "uvOverlapSamples": 0,
+      "minUvArea": 9.62524492109651e-07,
+      "directRoles": 21,
+      "source_sha256": "4dcd9a7573af25fa276d660f010fe95ee7f01dfa2c445c01f7709db967e65ea6",
+      "runtime_sha256": "4740f2f363f7ce72d922c2a959b6c00de365774a5f676e86e6998965a10996cb",
+      "productAdmission": "UNQUALIFIED",
+      "id": "GB-T04",
+      "khronosErrors": 0,
+      "controlWitness": [
+        {
+          "limb": "LeftArm",
+          "neutralError": 2.0553341841896955e-07,
+          "targetError": 3.1680303253932744e-07,
+          "floorError": null
+        },
+        {
+          "limb": "LeftLeg",
+          "neutralError": 6.006850290951153e-08,
+          "targetError": 1.2882010760160776e-05,
+          "floorError": -0.0010000020265579224
+        },
+        {
+          "limb": "RightArm",
+          "neutralError": 1.999200562387517e-07,
+          "targetError": 3.097148193542142e-07,
+          "floorError": null
+        },
+        {
+          "limb": "RightLeg",
+          "neutralError": 1.1920929310349488e-07,
+          "targetError": 1.2911992137175753e-05,
+          "floorError": -0.0010000020265579224
+        }
+      ]
+    },
+    {
+      "vertices": 8480,
+      "triangles": 16956,
+      "components": 1,
+      "multiInfluenceVertices": 6634,
+      "uniqueUvTriangles": 16956,
+      "uvOverlapSamples": 0,
+      "minUvArea": 5.161137144327199e-07,
+      "directRoles": 21,
+      "source_sha256": "98233d6b98a2a9df6d066b50e01e02e7c2516bfbd44e3767da4f7450ebcfb11d",
+      "runtime_sha256": "20f091e3a9ca3548bacf4928e78717c8f9ad6ff980bf73cf34a54c5fd8454734",
+      "productAdmission": "UNQUALIFIED",
+      "id": "GB-T05",
+      "khronosErrors": 0,
+      "controlWitness": [
+        {
+          "limb": "LeftArm",
+          "neutralError": 1.399837004248495e-07,
+          "targetError": 1.1250129990683123e-07,
+          "floorError": null
+        },
+        {
+          "limb": "LeftLeg",
+          "neutralError": 5.560975233398796e-07,
+          "targetError": 4.362994091993392e-06,
+          "floorError": -0.0010000020265579224
+        },
+        {
+          "limb": "RightArm",
+          "neutralError": 1.399837004248495e-07,
+          "targetError": 1.341104507446289e-07,
+          "floorError": null
+        },
+        {
+          "limb": "RightLeg",
+          "neutralError": 5.56102739422675e-07,
+          "targetError": 4.362804830612998e-06,
+          "floorError": -0.0010000020265579224
+        }
+      ]
+    },
+    {
+      "vertices": 9642,
+      "triangles": 19280,
+      "components": 1,
+      "multiInfluenceVertices": 7209,
+      "uniqueUvTriangles": 19280,
+      "uvOverlapSamples": 0,
+      "minUvArea": 5.528976765312166e-08,
+      "directRoles": 21,
+      "source_sha256": "e7e64e6165651bfef4945316a8ee9fb68bb06f6e1606bc38c04442a961a233c5",
+      "runtime_sha256": "2f767e21a523230870b92285225dc4a472eab46e9442fea40c2b85c935e505e2",
+      "productAdmission": "UNQUALIFIED",
+      "id": "GB-T06",
+      "khronosErrors": 0,
+      "controlWitness": [
+        {
+          "limb": "LeftArm",
+          "neutralError": 2.384185791015625e-07,
+          "targetError": 1.812804499357408e-07,
+          "floorError": null
+        },
+        {
+          "limb": "LeftLeg",
+          "neutralError": 9.078897927474354e-08,
+          "targetError": 4.388501072536947e-06,
+          "floorError": -0.0010000020265579224
+        },
+        {
+          "limb": "RightArm",
+          "neutralError": 2.4027400458748785e-07,
+          "targetError": 1.812804499357408e-07,
+          "floorError": null
+        },
+        {
+          "limb": "RightLeg",
+          "neutralError": 1.0006641092337413e-07,
+          "targetError": 4.391940314932313e-06,
+          "floorError": -0.0010000020265579224
+        }
+      ]
+    }
+  ],
+  "nativeActions": {
+    "authored_actions": 40,
+    "native_keyframe_quaternion_checks": 958,
+    "maximum_error": 1.6083592413451697e-07
+  },
+  "fullProductQualification": "UNQUALIFIED"
+}

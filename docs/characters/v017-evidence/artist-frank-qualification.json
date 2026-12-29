@@ -1,0 +1,230 @@
+{
+  "scope": "exact repaired local Frank derivative / repaired role sources, CPU geometry and native source; browser pending",
+  "directRoleSamples": 290,
+  "directMaxStretch": 3.2985672178672503,
+  "directEdgesGt2": 327,
+  "directEdgesLtHalf": 468,
+  "attackSamples": 25,
+  "attackMaxStretch": 3.621931493753946,
+  "attackEdgesGt2": 182,
+  "attackEdgesLtHalf": 172,
+  "nativeSamples": 290,
+  "nativeMaxStretch": 3.298563,
+  "nativeEdgesGt2": 173,
+  "nativeEdgesLtHalf": 272,
+  "nativeOverlapCandidates": 245,
+  "nativeOverlapByPose": [
+    {
+      "pose": "REST",
+      "candidate_pairs": 0,
+      "top_regions": []
+    },
+    {
+      "pose": "M01@0",
+      "candidate_pairs": 0,
+      "top_regions": []
+    },
+    {
+      "pose": "A01@0.5",
+      "candidate_pairs": 69,
+      "top_regions": [
+        [
+          "Chest / LeftUpperArm",
+          43
+        ],
+        [
+          "LeftUpperArm / LeftUpperArm",
+          19
+        ],
+        [
+          "Chest / Chest",
+          5
+        ],
+        [
+          "LeftForearm / LeftUpperArm",
+          2
+        ]
+      ]
+    },
+    {
+      "pose": "A02@0.5",
+      "candidate_pairs": 45,
+      "top_regions": [
+        [
+          "Chest / RightUpperArm",
+          26
+        ],
+        [
+          "RightUpperArm / RightUpperArm",
+          14
+        ],
+        [
+          "Chest / Chest",
+          5
+        ]
+      ]
+    },
+    {
+      "pose": "A03@0.5",
+      "candidate_pairs": 0,
+      "top_regions": []
+    },
+    {
+      "pose": "A05@0.5",
+      "candidate_pairs": 4,
+      "top_regions": [
+        [
+          "Chest / Chest",
+          4
+        ]
+      ]
+    },
+    {
+      "pose": "A06@0.5",
+      "candidate_pairs": 4,
+      "top_regions": [
+        [
+          "Chest / Chest",
+          2
+        ],
+        [
+          "Chest / RightUpperArm",
+          2
+        ]
+      ]
+    },
+    {
+      "pose": "S03@0.5",
+      "candidate_pairs": 46,
+      "top_regions": [
+        [
+          "Chest / LeftUpperArm",
+          22
+        ],
+        [
+          "RightUpperArm / RightUpperArm",
+          9
+        ],
+        [
+          "LeftUpperArm / LeftUpperArm",
+          7
+        ],
+        [
+          "Chest / RightUpperArm",
+          7
+        ],
+        [
+          "Chest / Chest",
+          1
+        ]
+      ]
+    },
+    {
+      "pose": "K04@0.5",
+      "candidate_pairs": 2,
+      "top_regions": [
+        [
+          "Chest / Chest",
+          2
+        ]
+      ]
+    },
+    {
+      "pose": "K06@1",
+      "candidate_pairs": 22,
+      "top_regions": [
+        [
+          "Chest / LeftUpperArm",
+          22
+        ]
+      ]
+    },
+    {
+      "pose": "B02@0.5",
+      "candidate_pairs": 25,
+      "top_regions": [
+        [
+          "Chest / LeftUpperArm",
+          9
+        ],
+        [
+          "Chest / RightUpperArm",
+          7
+        ],
+        [
+          "LeftUpperArm / LeftUpperArm",
+          7
+        ],
+        [
+          "Chest / Chest",
+          1
+        ],
+        [
+          "RightUpperArm / RightUpperArm",
+          1
+        ]
+      ]
+    },
+    {
+      "pose": "B03@0.5",
+      "candidate_pairs": 28,
+      "top_regions": [
+        [
+          "Chest / RightUpperArm",
+          8
+        ],
+        [
+          "LeftUpperArm / LeftUpperArm",
+          6
+        ],
+        [
+          "Chest / LeftUpperArm",
+          5
+        ],
+        [
+          "RightUpperArm / RightUpperArm",
+          5
+        ],
+        [
+          "Chest / Chest",
+          4
+        ]
+      ]
+    }
+  ],
+  "sourceGeometryReceipt": {
+    "source": "Frank-v0.1.7-artist-repaired.blend",
+    "originalSha256": "751879d6db34b37cb0d9ece69f7d152c3e4b42d7288b291a67d6b649010f89b5",
+    "sourceSha256": "2159f6177731d5064271501ba2c8a1bdeba55e616853141e2ec0e9bda747c4c6",
+    "geometryAndBindHash": "1960380afebbc080c97d88a634bfcc387c821ae6347e87475a337681896d9a4f",
+    "restMaxError": 7.487740830422111e-08,
+    "verticesModified": 2417,
+    "vertices": 8048,
+    "skinOnly": true
+  },
+  "runtimeReceipt": {
+    "sourceSha256": "74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44",
+    "runtimeSha256": "6e0726501a1a994b3bb629cfb0278bb8e8f1e1ef5fa1bad64bc1da26b606968b",
+    "bytes": 5756128,
+    "sourceVerticesModified": 2417,
+    "nonSkinBytesIdentical": true,
+    "skinBufferRanges": [
+      [
+        970096,
+        1090432
+      ],
+      [
+        1090432,
+        1571776
+      ],
+      [
+        3609756,
+        3624576
+      ],
+      [
+        3624576,
+        3683856
+      ]
+    ]
+  }
+}

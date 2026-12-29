@@ -6,7 +6,7 @@ import {createSkinFloorProbe} from './skin-floor.ts'
  * Other custom imports retain the existing five-region fallback.
  */
 const scopedAssets = new Map<number,string>([
-  [5756128,'74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44'],
+  [5756128,'6e0726501a1a994b3bb629cfb0278bb8e8f1e1ef5fa1bad64bc1da26b606968b'],
   [421208,'e02fb2e5c36c6e731a082e9cc07e3a878eabf5acbb4772840e8a70808f0b8727'],
 ])
 export const mayUseCanonicalPose=(length:number)=>scopedAssets.has(length)

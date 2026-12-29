@@ -1,13 +1,13 @@
 import type {Fighter} from '../game/arena.ts'
 import {classifyCombo,COMBOS,type Ability} from '../game/combos.ts'
 import {FOLLOWUP_CT} from '../game/combat.ts'
-import {selectMotion,type MotionSelection,type MotionSnapshot} from './motion-foundation.ts'
-import {selectLink} from './motion-expansion.ts'
+import {selectMotion,type MotionSelection,type MotionSnapshot,type MotionPose} from './motion-foundation.ts'
+import {selectLink,composeMotion} from './motion-expansion.ts'
 type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
 type Accent={id:string;at:number;duration:number;attackId?:number}
 type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
-type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent}
+type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string}
 export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
 const letters='JKQEH'
 const roleByAbility:Record<Ability,string>={MOMENTUM:'B01',CROWD_BREAKER:'B02',BIG_FINALE:'B03'}
@@ -82,7 +82,17 @@ export class MotionTimeline {
    const active=(x:Accent|undefined)=>!!x&&now-x.at<x.duration
    if(!active(e.ability))e.ability=undefined;if(!active(e.combo))e.combo=undefined;if(!active(e.link)||a?.id!==e.link?.attackId)e.link=undefined
    const accent=e.ability??e.combo??e.link
-   e.selection=accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
+   const target=accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
+   const token=target.id+':'+(target.holdSource??'')+':'+(target.overlay?.id??'')
+   // One bounded visual fade, rebase interrupted transitions on the exact
+   // previously composed pose. New attacks finish fading before impact.
+   if(e.token!==undefined&&token!==e.token){
+    const duration=a&&!a.landed?Math.min(.075,Math.max(0,a.windup-a.elapsed)*.5):.075
+    e.fade=duration>0?{from:composeMotion(e.selection),at:now,duration}:undefined
+   }
+   e.token=token
+   if(e.fade&&now-e.fade.at>=e.fade.duration)e.fade=undefined
+   e.selection=e.fade?{...target,blend:{from:e.fade.from,weight:Math.max(0,Math.min(1,(now-e.fade.at)/e.fade.duration))}}:target
   }
   if(context){this.previousWave=context.wave;this.previousPracticeTarget=context.practiceTarget;this.previousComboCount=context.combo.comboCount}
  }

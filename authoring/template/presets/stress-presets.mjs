@@ -10,9 +10,9 @@ const {createCanonicalPose}=await import(file('src/characters/canonical-pose.ts'
 const {createMotionRetarget}=await import(file('src/characters/motion-retarget.ts'))
 const {motionRoles,sampleMotion}=await import(file('src/characters/motion-foundation.ts'))
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}})
-const rows=[]
+const rows=[],skin=process.argv.includes('--skin')
 for(const preset of ['GB-T01','GB-T02','GB-T03','GB-T04','GB-T05','GB-T06']){
- const asset=await decodeFighter(Uint8Array.from(readFileSync(`templates/${preset}/Template.glb`)).buffer),costume=asset.create(guessJoints(asset.names)),f=new Fighter(0,0,0,0);f.facing=0
+ const asset=await decodeFighter(Uint8Array.from(readFileSync(skin?`skin/${preset}/Skin.glb`:`templates/${preset}/Template.glb`)).buffer),costume=asset.create(guessJoints(asset.names)),f=new Fighter(0,0,0,0);f.facing=0
  assert.equal(costume.poseMotion,undefined,'Preset must not silently gain trusted runtime capability')
  costume.pose(f,0);costume.root.updateMatrixWorld(true)
  const root=costume.root,rig=root.children[0],model=rig.children[0],joints=[];root.traverse(o=>{if(o instanceof T.Bone)joints.push(o)})
@@ -35,4 +35,4 @@ for(const preset of ['GB-T01','GB-T02','GB-T03','GB-T04','GB-T05','GB-T06']){
  }assert.equal(count,Object.keys(motionRoles).length*10-25)}finally{costume.dispose?.();asset.dispose()}
  const summary={preset,count,minY,failures:fail.length,examples:fail.slice(0,20),productAdmission:'UNQUALIFIED',method:'test-only direct trusted canonical adapter on actual static GLB geometry, no texture/render proof'};rows.push(summary);console.log(JSON.stringify(summary))
 }
-writeFileSync('template-adapter-stress.json',JSON.stringify(rows,null,2)+'\n');if(rows.some(r=>r.failures))process.exitCode=1
+writeFileSync(skin?'skin-adapter-stress.json':'template-adapter-stress.json',JSON.stringify(rows,null,2)+'\n');if(rows.some(r=>r.failures))process.exitCode=1

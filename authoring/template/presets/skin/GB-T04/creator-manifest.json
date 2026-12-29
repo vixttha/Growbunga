@@ -1,0 +1,24 @@
+{
+  "schema": "growbunga-creator-template-v0.1.0",
+  "characterId": "gb-t04-skin",
+  "displayName": "Tall Slender Continuous Skin",
+  "sourceVersion": "0.0.2",
+  "sourceFile": "Skin.blend",
+  "sourceSha256": "4dcd9a7573af25fa276d660f010fe95ee7f01dfa2c445c01f7709db967e65ea6",
+  "runtimeFile": "Skin.glb",
+  "runtimeSha256": "4740f2f363f7ce72d922c2a959b6c00de365774a5f676e86e6998965a10996cb",
+  "rigProfile": "canonical-17-plus-4-v1",
+  "provenance": {
+    "creator": "Growbunga template authoring",
+    "artRightsReceipt": "Original editable neutral skin, mechanically derived from approved guide",
+    "referenceReceipt": "3b0029bf191835aceffd667c822d98611edd588ca9acd2453083f33cac7befad"
+  },
+  "capabilities": {
+    "sharedRoleTarget": 120,
+    "signatureRoleTarget": 30,
+    "facialLayer": false,
+    "secondaryLayer": false
+  },
+  "qualification": "UNQUALIFIED",
+  "notes": "Continuous heat-bound starter. Static preflight and visual checks separate from player admission."
+}

@@ -64,6 +64,9 @@ jobs:
       - name: Actual Frank and neutral 64-role motion witnesses
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs
+      - name: Artist fixed-camera seven-model render and contact witnesses
+        timeout-minutes: 8
+        run: node tests/v017-artist-witness.mjs
       - name: Offline desktop browser smoke tests
         timeout-minutes: 5
         run: npm run test:browser
@@ -195,6 +198,10 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs
+      - name: Mac Node 24 artist render and contact witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-artist-witness.mjs
       - name: Mac Node 24 offline desktop browser smoke tests
         working-directory: macos-node24
         timeout-minutes: 5
@@ -224,6 +231,10 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs --webkit
+      - name: Mac WebKit artist render and contact witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-artist-witness.mjs --webkit
       - name: Bind actual Mac Node 24 artifact and browser observations
         working-directory: macos-node24
         run: node tests/write-build-receipt.mjs macos-26 24
@@ -293,6 +304,10 @@ jobs:
         working-directory: macos-node22
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs
+      - name: Mac Node 22 artist render and contact witnesses
+        working-directory: macos-node22
+        timeout-minutes: 8
+        run: node tests/v017-artist-witness.mjs
       - name: Mac Node 22 offline desktop browser smoke tests
         working-directory: macos-node22
         timeout-minutes: 5

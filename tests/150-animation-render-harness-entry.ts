@@ -20,7 +20,7 @@ declare global {
  */
 window.motionAuditRender=async(raw,manifestRoles)=>{
   const asset=await decodeFighter(Uint8Array.from(raw).buffer)
-  if(asset.motionProfile!=='frank')throw new Error('Audit asset is not the qualified Frank motion profile')
+  if(costume.motionProfile!=='frank')throw new Error('Audit asset is not the qualified Frank motion profile')
   const costume=asset.create(guessJoints(asset.names))
   const f=new Fighter(0,0,0,0);f.facing=0
   const bones:T.Bone[]=[]

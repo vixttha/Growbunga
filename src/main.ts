@@ -459,15 +459,19 @@ function closeEmotes(restore=true){
   el('emotePanel').hidden=true;el('openEmotes').setAttribute('aria-expanded','false')
   if(restore)el('openEmotes').focus()
 }
+function frankEmotesAvailable(){return state==='menu'?view.gallerySignatureSupported(model):view.frankSignatureSupported(game?.player)}
 function openEmotes(){
   if(state!=='game'&&state!=='menu')return
   if(!el('emotePanel').hidden){closeEmotes();return}
   const support=state==='menu'?view.galleryEmoteSupported(model):view.emoteSupported(game?.player)
   const available=support&&!isReducedMotion()
-  el('emoteAvailability').textContent=isReducedMotion()?'Emotes are disabled by your reduced-motion preference.':support?'Choose a shared visual emote, no combat advantage.':'This fighter does not have a qualified shared-motion rig yet.'
+  el('emoteAvailability').textContent=isReducedMotion()?'Emotes are disabled by your reduced-motion preference.':support?'Choose a visual emote, no combat advantage.':'This fighter does not have a qualified shared-motion rig yet.'
   el('emoteChoices').hidden=!available
+  const frank=frankEmotesAvailable()
+  el('signatureContextLabel').hidden=state!=='menu'||!frank
+  ;(el('signatureContext') as HTMLInputElement).checked=view.signatureContextEnabled()
   ;(el('emoteSearch') as HTMLInputElement).value=''
-  renderEmotes(el('emoteQuick'),el('emoteList'),'',selectEmote)
+  renderEmotes(el('emoteQuick'),el('emoteList'),'',selectEmote,frank)
   el('emotePanel').hidden=false;el('openEmotes').setAttribute('aria-expanded','true')
   el(available?'emoteSearch':'closeEmotes').focus()
 }
@@ -478,7 +482,8 @@ function selectEmote(id:string){
 }
 el('openEmotes').onclick=openEmotes
 el('closeEmotes').onclick=()=>{view.cancelEmotes();closeEmotes()}
-el('emoteSearch').addEventListener('input',()=>renderEmotes(el('emoteQuick'),el('emoteList'),(el('emoteSearch') as HTMLInputElement).value,selectEmote))
+el('emoteSearch').addEventListener('input',()=>renderEmotes(el('emoteQuick'),el('emoteList'),(el('emoteSearch') as HTMLInputElement).value,selectEmote,frankEmotesAvailable()))
+;(el('signatureContext') as HTMLInputElement).onchange=()=>{if(state==='menu'&&frankEmotesAvailable())view.setSignatureContext((el('signatureContext') as HTMLInputElement).checked)}
 window.addEventListener('blur',()=>{closeEmotes(false);view.cancelEmotes();pause()})
 window.addEventListener('resize', reconcileViewport)
 touchMedia.addEventListener('change', () => { touchEnabled = touchMedia.matches; clearTouches(); syncTouchLayout() })
@@ -728,6 +733,7 @@ window.render_game_to_text = () =>
     performance: {...view.performanceState(), mode:quality.mode, rate:quality.rate, target:quality.fps, contextLost},
     touch: {enabled:touchEnabled,vector:touch.vector,attacks:[...touch.attacks]},
     preview: preview ? info(preview) : undefined,
+    signatureContext: view.signatureContextEnabled(),
     galleryEmote: state==='menu'?view.galleryEmoteRole(model,elapsed):undefined,
   })
 let last = performance.now()

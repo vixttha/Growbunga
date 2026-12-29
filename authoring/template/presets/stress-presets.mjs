@@ -19,7 +19,7 @@ for(const preset of ['GB-T01','GB-T02','GB-T03','GB-T04','GB-T05','GB-T06']){
  const selected=['LeftUpperArm','RightUpperArm','LeftUpperLeg','RightUpperLeg','Neck'].map(name=>joints.find(b=>b.name===name));assert.ok(selected.every(Boolean))
  const canonical=createCanonicalPose(root,rig,model,selected,joints,rig.scale.x);assert.ok(canonical)
  const retarget=createMotionRetarget(joints),box=new T.Box3();let count=0,minY=Infinity,fail=[];const floor=()=>{root.updateMatrixWorld(true);return box.setFromObject(model,true).min.y}
- try{for(const id of Object.keys(motionRoles)){
+ try{for(const id of Object.keys(motionRoles).filter(id=>!id.startsWith('FRK'))){
   const g=id.startsWith('G')?Number(id.slice(1))-1:-1
   for(const levels of (g>=0?[[0,0,0,0,0]]:[[0,0,0,0,0],[12,4,8,12,4]])){
    let hashes=[]
@@ -32,7 +32,7 @@ for(const preset of ['GB-T01','GB-T02','GB-T03','GB-T04','GB-T05','GB-T06']){
    }
    if(id==='S02'||id==='S04'){if(new Set(hashes).size!==1)fail.push({id,levels,reason:'hold changed'})}else if(new Set(hashes).size===1)fail.push({id,levels,reason:'frozen pose'})
   }
- }assert.equal(count,Object.keys(motionRoles).length*10-25)}finally{costume.dispose?.();asset.dispose()}
+ }assert.equal(count,Object.keys(motionRoles).filter(id=>!id.startsWith('FRK')).length*10-25)}finally{costume.dispose?.();asset.dispose()}
  const summary={preset,count,minY,failures:fail.length,examples:fail.slice(0,20),productAdmission:'UNQUALIFIED',method:'test-only direct trusted canonical adapter on actual static GLB geometry, no texture/render proof'};rows.push(summary);console.log(JSON.stringify(summary))
 }
 writeFileSync(skin?'skin-adapter-stress.json':'template-adapter-stress.json',JSON.stringify(rows,null,2)+'\n');if(rows.some(r=>r.failures))process.exitCode=1

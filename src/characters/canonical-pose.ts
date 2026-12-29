@@ -5,19 +5,21 @@ import {createSkinFloorProbe} from './skin-floor.ts'
  * first canonical pose adapter. Structural validity is not a motion receipt.
  * Other custom imports retain the existing five-region fallback.
  */
-const scopedAssets = new Map<number,string>([
-  [5756128,'6e0726501a1a994b3bb629cfb0278bb8e8f1e1ef5fa1bad64bc1da26b606968b'],
-  [421208,'e02fb2e5c36c6e731a082e9cc07e3a878eabf5acbb4772840e8a70808f0b8727'],
+import type {MotionProfile} from './signature-sources.ts'
+const scopedAssets = new Map<number,{sha:string;profile:MotionProfile}>([
+  [5756128,{sha:'6e0726501a1a994b3bb629cfb0278bb8e8f1e1ef5fa1bad64bc1da26b606968b',profile:'frank'}],
+  [421208,{sha:'e02fb2e5c36c6e731a082e9cc07e3a878eabf5acbb4772840e8a70808f0b8727',profile:'shared'}],
 ])
 export const mayUseCanonicalPose=(length:number)=>scopedAssets.has(length)
-export async function isCanonicalFixture(data:ArrayBuffer) {
+export async function canonicalMotionProfile(data:ArrayBuffer):Promise<MotionProfile|undefined> {
   const expected=scopedAssets.get(data.byteLength)
-  if(!expected||!globalThis.crypto?.subtle)return false
+  if(!expected||!globalThis.crypto?.subtle)return undefined
   try {
     const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
-    return Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')===expected
-  } catch { return false }
+    return Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')===expected.sha?expected.profile:undefined
+  } catch { return undefined }
 }
+export const isCanonicalFixture=async(data:ArrayBuffer)=>!!await canonicalMotionProfile(data)
 const rootNames=['LeftUpperArm','RightUpperArm','LeftUpperLeg','RightUpperLeg','Neck']
 const xAxis=new T.Vector3(1,0,0), zAxis=new T.Vector3(0,0,1), up=new T.Vector3(0,1,0)
 const LIMIT=-0.005

@@ -29,7 +29,7 @@ window.artistWitness=async(raw,saveImages)=>{
   for(const levels of [[0,0,0,0,0],[12,4,8,12,4]]){
    const grown=levels.some(n=>n>0),span=grown?6.6:3.2,cy=grown?1.4:1.0
    camera.left=-span/2;camera.right=span/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix()
-   for(const [id,phase] of [['M01',0],['M03',.5],['A01',.5],['A02',.5],['A05',.5],['S03',.5],['B03',.5],['K06',1],...Array.from({length:24},(_,i)=>['E'+String(i+1).padStart(2,'0'),.5] as const)] as const){
+   for(const [id,phase] of [['M01',0],['M03',.5],['A01',.5],['A02',.5],['A05',.5],['S03',.5],['B03',.5],['K06',1],...Array.from({length:24},(_,i)=>['E'+String(i+1).padStart(2,'0'),.5] as const),...(costume.motionProfile==='frank'?Array.from({length:12},(_,i)=>['FRK'+String(i+1).padStart(2,'0'),.5] as const):[])] as const){
     f.levels=[...levels];f.moving=id==='M03';f.walk=phase*Math.PI*2;f.attacks=[]
     if(production&&id.startsWith('A')){const part=Number(id.slice(1))-1,stat=moveStats(part,levels[part]);f.attacks=[{...stat,part,angle:0,elapsed:stat.windup,landed:true}]}
     if(costume.poseMotion)costume.poseMotion(f,{id,phase})
@@ -39,7 +39,7 @@ window.artistWitness=async(raw,saveImages)=>{
     }
     root.updateMatrixWorld(true);const ground=box.setFromObject(root,true).min.y,soles=footMin()
     if(!Number.isFinite(ground)||ground<-.01||soles.some(y=>!Number.isFinite(y)))throw Error('artist floor '+id+' '+ground)
-    if((id==='M01'||id==='M03'||id.startsWith('E'))&&Math.min(...soles)>.03)throw Error('no supporting foot '+id+' '+soles)
+    if((id==='M01'||id==='M03'||id.startsWith('E')||(/^FRK(?:01|0[5-9]|1[0-2])$/.test(id)))&&Math.min(...soles)>.03)throw Error('no supporting foot '+id+' '+soles)
     for(const [orient,dir] of [['front',[0,0,1]],['side',[1,0,0]],['back',[0,0,-1]]] as const){
      camera.position.set(dir[0]*5,cy+.25,dir[2]*5);camera.lookAt(0,cy,0);camera.updateMatrixWorld(true)
      renderer.render(scene,camera);const data=new Uint8Array(256*256*4);renderer.getContext().readPixels(0,0,256,256,renderer.getContext().RGBA,renderer.getContext().UNSIGNED_BYTE,data)
@@ -47,7 +47,7 @@ window.artistWitness=async(raw,saveImages)=>{
      for(let i=0;i<data.length;i+=4){if(data[i]===data[0]&&data[i+1]===data[1]&&data[i+2]===data[2])continue;const x=(i/4)%256,y=Math.floor(i/4/256);count++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}
      if(count<100||minX<2||minY<2||maxX>253||maxY>253)throw Error('fixed artist framing '+id+' '+orient+' '+JSON.stringify({count,minX,minY,maxX,maxY}))
      rows.push({id,phase,grown,orient,ground,soles,count,bounds:[minX,minY,maxX,maxY]})
-     if(saveImages&&!grown&&(['M01','A01','S03'].includes(id)||(id.startsWith('E')&&(production||orient==='front'))))images[id+'-'+orient]=renderer.domElement.toDataURL('image/png')
+     if(saveImages&&!grown&&(['M01','A01','S03'].includes(id)||(id.startsWith('E')&&(production||orient==='front'))||id.startsWith('FRK')))images[id+'-'+orient]=renderer.domElement.toDataURL('image/png')
     }
    }
   }

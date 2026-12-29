@@ -622,3 +622,6 @@ button:focus-visible {outline:3px solid #63ffe2;outline-offset:3px;}
 /* The practice exit and emote opener share one wrapping row. No independent overlay can cover either control. */
 #cameraTools {align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:min(400px,calc(100vw - 16px));}
 #cameraTools #leavePractice {position:static;min-height:44px;min-width:44px;white-space:nowrap;}
+
+#signatureContextLabel:not([hidden]) {display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0;font-size:13px;line-height:1.4;}
+#signatureContext {flex:none;width:24px;height:24px;}

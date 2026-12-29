@@ -1,5 +1,6 @@
 import { Euler, Quaternion } from 'three'
 import {emoteSources,emoteRoleSources} from './emote-sources.ts'
+import {signatureSources,signatureRoleSources} from './signature-sources.ts'
 
 // Original authored choreography, in actor-relative glTF axes (+X left,
 // +Y up, +Z forward). Each key is an absolute rest-relative angle in degrees.
@@ -53,7 +54,7 @@ const motionData = {
  wave_ready:[[0,rest],[.25,{Chest:[-4,0,0],LeftForearm:[-35,0,0],RightForearm:[-35,0,0],Head:[-6,0,0]}],[.6,{LeftUpperArm:[6,0,9],RightUpperArm:[6,0,-9],LeftForearm:[-22,0,0],RightForearm:[-22,0,0],Head:[2,0,0]}],[1,rest]],
  practice_reset:[[0,rest],[.25,{Head:[0,12,0],RightUpperArm:[-26,0,-8],RightForearm:[-28,0,0]}],[.54,{Head:[0,-5,0],RightUpperArm:[-10,0,-4],RightForearm:[-15,0,0],LeftForearm:[-8,0,0]}],[1,rest]],
 } satisfies Record<string,Source>
-export const motionSources = Object.freeze(Object.fromEntries(Object.entries({...motionData,...emoteSources}).map(([id,keys])=>[id,freezeSource(keys)])))
+export const motionSources = Object.freeze(Object.fromEntries(Object.entries({...motionData,...emoteSources,...signatureSources}).map(([id,keys])=>[id,freezeSource(keys)])))
 type Method='authored'|'mirror'|'shared'|'procedural'
 type Mode='L'|'O'|'H'|'P'
 type Role={readonly source:string;readonly method:Method;readonly mode:Mode}
@@ -68,7 +69,8 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
  M10:role('diagonal_fwd_l','authored','L'),M11:role('diagonal_fwd_l','mirror','L'),M12:role('diagonal_back_l','authored','L'),M13:role('diagonal_back_l','mirror','L'),M14:role('lobby_relax','authored','L'),M15:role('curious_glance'),
  T01:role('link_arm_l_r'),T02:role('link_arm_l_r','mirror'),T03:role('link_arm_foot_l'),T04:role('link_arm_foot_l','mirror'),T05:role('link_foot_arm_l'),T06:role('link_foot_arm_l','mirror'),T07:role('link_foot_l_r'),T08:role('link_foot_l_r','mirror'),T09:role('link_into_head'),T10:role('link_from_head'),
  B01:role('ability_momentum'),B02:role('ability_crowd_breaker'),B03:role('ability_big_finale'),C01:role('combo_two'),C02:role('combo_three'),C03:role('combo_four'),S05:role('boss_entrance'),S06:role('wave_ready'),S07:role('practice_reset'),
- ...Object.fromEntries(Object.entries(emoteRoleSources).map(([id,source])=>[id,role(source)]))
+ ...Object.fromEntries(Object.entries(emoteRoleSources).map(([id,source])=>[id,role(source)])),
+ ...Object.fromEntries(Object.entries(signatureRoleSources).map(([id,source])=>[id,role(source,'authored',id==='FRK01'?'L':'O')]))
 })
 const rad=Math.PI/180
 const toQuat=(a:Angles|undefined)=>a?new Quaternion().setFromEuler(new Euler(a[0]*rad,a[1]*rad,a[2]*rad,'XYZ')):new Quaternion()

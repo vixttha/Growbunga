@@ -3,6 +3,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium,webkit} from 'playwright'
 const roleIDs=Array.from({length:24},(_,i)=>'E'+String(i+1).padStart(2,'0'))
+const signatures=Array.from({length:8},(_,i)=>'FRK'+String(i+5).padStart(2,'0'))
 export async function actualEmoteProof(browser,url){
  const reports=[]
  for(const viewport of [{width:1280,height:720},{width:390,height:844},{width:844,height:390}]){
@@ -17,7 +18,8 @@ export async function actualEmoteProof(browser,url){
    await close()
    await page.setInputFiles('#file',resolve('assets/fighters/frank.glb'));await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).state==='setup',{},{timeout:60000});assert.ok(await page.locator('#use').isEnabled());await page.locator('#use').click();await advance(100)
    assert.equal((await read()).model,'frank')
-   await open();assert.equal(await page.locator('#emoteList [data-emote]').count(),24)
+   await open();assert.equal(await page.locator('#emoteList [data-emote^=E]').count(),24);assert.equal(await page.locator('#emoteList [data-emote^=FRK]').count(),8)
+   assert.equal(await page.locator('#signatureContext').isChecked(),false);await page.locator('#signatureContext').check();assert.equal((await read()).signatureContext,true)
    assert.equal(await page.locator('#emoteQuick [data-emote]').count(),8)
    const panel=await page.locator('#emotePanel').boundingBox();assert.ok(panel.x>=0&&panel.y>=0&&panel.x+panel.width<=viewport.width+1&&panel.y+panel.height<=viewport.height+1,'panel escapes viewport')
    const box=await page.locator('#emoteQuick button').first().boundingBox();assert.ok(box.height>=43&&box.width>=43)
@@ -27,7 +29,7 @@ export async function actualEmoteProof(browser,url){
    await page.emulateMedia({reducedMotion:'reduce'});await open();assert.equal(await page.locator('#emoteChoices').isVisible(),false)
    assert.match(await page.locator('#emoteAvailability').textContent(),/reduced.motion/i);await close();await page.emulateMedia({reducedMotion:'no-preference'})
    const before=(await read()).record;await page.locator('#openBook').click();await page.locator('[data-recipe="B01"] button').first().click();await advance(600)
-   assert.equal((await read()).session,'practice')
+   assert.equal((await read()).session,'practice');assert.equal((await read()).player.motionRole,'FRK01','enabled context uses Frank idle')
    assert.equal(await page.locator('#cameraTools #openEmotes').count(),1,'emote button must not widen top status controls')
    assert.equal(await page.locator('#cameraTools #leavePractice').count(),1,'practice controls must share the wrapping row')
    // Every visible tool must own its center hit target and stay inside the actual viewport.
@@ -36,7 +38,7 @@ export async function actualEmoteProof(browser,url){
 
    const toolsOverlap=await page.evaluate(()=>{const a=document.querySelector('.stats').getBoundingClientRect(),b=document.querySelector('#tools').getBoundingClientRect();return a.right>b.left&&a.bottom>b.top})
    assert.equal(toolsOverlap,false,'status and tools overlap')
-   const chosen=mobile?['E01','E05','E09','E11','E16','E24']:roleIDs
+   const chosen=mobile?['E01','E05','E09','E11','E16','E24','FRK05','FRK09','FRK12']:[...roleIDs,...signatures]
    for(const id of chosen){
     const prior=await read();await open();await select(id);await advance(150);const s=await read()
     assert.equal(s.state,'game');assert.equal(s.player.motionRole,id,JSON.stringify(s.player))
@@ -44,13 +46,15 @@ export async function actualEmoteProof(browser,url){
     assert.ok(s.combatTick>prior.combatTick,'menu halted simulation')
     await advance(2600);assert.notEqual((await read()).player.motionRole,id,'emote failed to finish')
    }
-   await open();await select('E01');await advance(80);assert.equal((await read()).player.motionRole,'E01')
+   await open();await select('FRK06');await advance(80);assert.equal((await read()).player.motionRole,'FRK06')
    await page.keyboard.press('KeyJ');await advance(34);assert.equal((await read()).player.motionRole,'A01','attack must immediately preempt emote')
    await advance(1000)
+   await open();await select('E01');await advance(80);assert.equal((await read()).player.motionRole,'E01');await page.keyboard.press('KeyJ');await advance(34);assert.equal((await read()).player.motionRole,'A01');await advance(1000)
    await open();const opened=await read();await advance(100);assert.ok((await read()).combatTick>opened.combatTick,'open panel paused simulation')
    await page.keyboard.press('Escape');assert.equal((await read()).state,'game');assert.equal(await page.locator('#emotePanel').isVisible(),false)
    await page.locator('#leavePractice').click();assert.equal((await read()).state,'book');await page.locator('#closeBook').click()
    assert.equal((await read()).record,before)
+   if(!mobile){await page.setInputFiles('#file',resolve('authoring/template/Growbunga-Master-Rig.glb'));await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).state==='setup',{},{timeout:60000});await page.locator('#use').click();await advance(100);await open();assert.equal(await page.locator('#emoteList [data-emote^=E]').count(),24);assert.equal(await page.locator('#emoteList [data-emote^=FRK]').count(),0);assert.equal(await page.locator('#signatureContextLabel').isVisible(),false);await close()}
    assert.deepEqual(errors,[]);assert.deepEqual(requests,[])
    reports.push({viewport,actualStarted:chosen.length,gallery:true,legacyDenied:true,reducedMotion:true,attackInterrupt:true,continuesSimulation:true,recordUnchanged:true})
   }finally{await context.close()}

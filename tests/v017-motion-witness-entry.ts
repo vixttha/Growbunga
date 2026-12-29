@@ -11,7 +11,7 @@ window.motionWitness=async raw=>{
  renderer.setSize(192,192);renderer.setPixelRatio(1);scene.add(costume.root,new T.HemisphereLight(0xffffff,0x777777,2.5));scene.background=new T.Color(0x172135);camera.position.set(2.2,1.7,4.6);camera.lookAt(0,.9,0)
  try{
   if(!costume.poseMotion)throw new Error('Canonical runtime motion adapter absent')
-  for(const id of Object.keys(motionRoles)){
+  for(const id of Object.keys(motionRoles).filter(id=>costume.motionProfile==='frank'||!id.startsWith('FRK'))){
    const growth=id.startsWith('G')?Number(id.slice(1))-1:-1
    const cases=growth>=0?[[0,0,0,0,0]]:[[0,0,0,0,0],[12,4,8,12,4]]
    for(const levels of cases){

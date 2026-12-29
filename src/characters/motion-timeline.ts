@@ -4,16 +4,18 @@ import {FOLLOWUP_CT} from '../game/combat.ts'
 import {selectMotion,type MotionSelection,type MotionSnapshot,type MotionPose} from './motion-foundation.ts'
 import {selectLink,composeMotion} from './motion-expansion.ts'
 import {emoteRoleSources} from './emote-sources.ts'
+import {isSignatureEmote,selectSignatureMotion,type MotionProfile} from './signature-sources.ts'
 type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
 type Accent={id:string;at:number;duration:number;attackId?:number}
 type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
 type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent}
-export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
+export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
 const letters='JKQEH'
-const quietRoles=new Set(['M01','M07','M08','M14','M15','S02'])
-export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9})
+const quietRoles=new Set(['M01','M07','M08','M14','M15','S02','FRK01'])
+export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9,FRK05:2.0,FRK06:2.0,FRK07:1.8,FRK08:2.0,FRK09:1.9,FRK10:1.8,FRK11:1.9,FRK12:2.1})
 const emoteEligible=(f:Fighter,c:MotionContext|undefined)=>!!c&&c.playerReady===true&&c.emoteAllowed===true&&f.player&&f.alive&&!f.moving&&!f.attacks.length&&!f.death&&f.stun<=0
+const profileOf=(f:Fighter,c?:MotionContext)=>c?.profileFor?c.profileFor(f):f.player?c?.motionProfile:undefined
 const roleByAbility:Record<Ability,string>={MOMENTUM:'B01',CROWD_BREAKER:'B02',BIG_FINALE:'B03'}
 export function localDirection(dx:number,dz:number,facing:number):Direction{
  const forward=dx*Math.sin(facing)+dz*Math.cos(facing),side=dx*Math.cos(facing)-dz*Math.sin(facing)
@@ -38,7 +40,7 @@ export class MotionTimeline {
  }
  selection(f:Fighter){return this.entries.get(f)?.selection}
  requestEmote(f:Fighter,id:string,context:MotionContext){
-  const e=this.entries.get(f);if(!e||!Object.hasOwn(emoteRoleSources,id)||!emoteEligible(f,context)||this.hits.has(f.id)||e.wonAt!==undefined||e.emote||!quietRoles.has(e.selection.id)||e.selection.overlay)return false
+  const e=this.entries.get(f);if(!e||!(Object.hasOwn(emoteRoleSources,id)||(isSignatureEmote(id)&&profileOf(f,context)==='frank'))||!emoteEligible(f,context)||this.hits.has(f.id)||e.wonAt!==undefined||e.emote||!quietRoles.has(e.selection.id)||e.selection.overlay)return false
   e.emote={id,at:this.time,duration:emoteDuration[id]};return true
  }
  cancelEmote(f?:Fighter){if(f){const e=this.entries.get(f);if(e)e.emote=undefined}else for(const e of this.entries.values())e.emote=undefined}
@@ -87,11 +89,12 @@ export class MotionTimeline {
    const duration=e.transition==='spawn'?.25:e.transition==='boss'?.65:e.transition==='wave'||e.transition==='practice'?.42:.22
    const phase=(now-e.start)/duration,quiet=now-e.idleAt,curious=quiet>=4?(quiet-4)%8:Infinity
    let primary=selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:e.wonAt===undefined?now:now-e.wonAt,direction:e.direction,attacks:f.attacks,death:f.death,win:winner===f,hit:hit?{part:hit.part,stomp:hit.stomp,phase:(now-hit.at)/.25}:undefined,transition:{kind:e.transition,phase},curiousPhase:curious<.65?curious/.65:undefined})
+   primary=selectSignatureMotion(primary,profileOf(f,context),context?.signatureContext===true)
    if(f.death||winner===f||primary.id.startsWith('H')){e.link=undefined;e.ability=undefined;e.combo=undefined}
    const active=(x:Accent|undefined)=>!!x&&now-x.at<x.duration
    if(!active(e.ability))e.ability=undefined;if(!active(e.combo))e.combo=undefined;if(!active(e.link)||a?.id!==e.link?.attackId)e.link=undefined
    const accent=e.ability??e.combo??e.link
-   if(e.emote){const m=e.emote;if(!emoteEligible(f,context)||hit||winner===f||waveChanged||practiceReset||accent||!quietRoles.has(primary.id)||now-m.at>=m.duration)e.emote=undefined
+   if(e.emote){const m=e.emote;if(!emoteEligible(f,context)||(isSignatureEmote(m.id)&&profileOf(f,context)!=='frank')||hit||winner===f||waveChanged||practiceReset||accent||!quietRoles.has(primary.id)||now-m.at>=m.duration)e.emote=undefined
     else primary={id:m.id,phase:Math.max(0,(now-m.at)/m.duration)}
    }
    const target=accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary

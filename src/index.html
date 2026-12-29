@@ -90,9 +90,10 @@
       <header><h2 id="emoteTitle">Emotes</h2><button id="closeEmotes" type="button">Close</button></header>
       <p id="emoteAvailability" role="status"></p>
       <div id="emoteChoices" hidden>
+        <label id="signatureContextLabel" hidden><input id="signatureContext" type="checkbox"> Use Frank’s signature idle, intro, victory and knockout poses in the next match</label>
         <label for="emoteSearch">Find a move</label><input id="emoteSearch" type="search" placeholder="Wave, dance, celebrate…" autocomplete="off" maxlength="64">
         <p id="emoteQuickLabel">Quick picks</p><div id="emoteQuick" aria-labelledby="emoteQuickLabel"></div>
-        <div id="emoteList" aria-label="All shared emotes"></div>
+        <div id="emoteList" aria-label="Available emotes"></div>
         <p class="emoteNote">Visual only. Movement, combat or getting hit cancels an emote. The match keeps running.</p>
       </div>
     </section>

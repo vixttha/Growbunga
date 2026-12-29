@@ -5,9 +5,10 @@ import type { Costume } from './mascot.ts'
 import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
-import { mayUseCanonicalPose, createCanonicalPose, isCanonicalFixture } from './canonical-pose.ts'
+import { mayUseCanonicalPose, createCanonicalPose, canonicalMotionProfile } from './canonical-pose.ts'
 import {motionRoles,type MotionSelection} from './motion-foundation.ts'
 import {composeMotion} from './motion-expansion.ts'
+import {requireMotionProfile} from './signature-sources.ts'
 import {createMotionRetarget} from './motion-retarget.ts'
 
 const labels = ['Left arm', 'Right arm', 'Left leg', 'Right leg', 'Neck']
@@ -350,8 +351,11 @@ export async function importFighter(file: File) {
 }
 
 export async function decodeFighter(data: ArrayBuffer) {
+  // Snapshot eligible bytes before the asynchronous digest so the reviewed
+  // identity and decoded payload cannot diverge through caller mutation.
+  if(mayUseCanonicalPose(data.byteLength))data=data.slice(0)
   validateGlb(data)
-  const canonicalFixture = await isCanonicalFixture(data)
+  const canonicalFixture = await canonicalMotionProfile(data)
   const manager = new T.LoadingManager()
   const resources = resourceSet()
   const urls = new Set<string>()
@@ -540,6 +544,7 @@ export async function decodeFighter(data: ArrayBuffer) {
         const baseGrounded=()=>!!canonical&&canonical.minimumGroundY()>=-0.009
         function pose(f:Parameters<Costume['pose']>[0], _time:number, motion?:MotionSelection) {
             if (disposed) return
+            if(motion)requireMotionProfile(motion,canonical?canonicalFixture:undefined)
             // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
             // stretch only the mapped limb bone rather than uniformly scaling the whole model.
             rig.scale.set(baseScale, baseScale, baseScale)
@@ -608,6 +613,7 @@ export async function decodeFighter(data: ArrayBuffer) {
         return {
           root,
           pose,
+          motionProfile:canonical?canonicalFixture:undefined,
           poseMotion:canonical?(f,selection)=>pose(f,0,selection):undefined,
           dispose() {
             if (disposed) return

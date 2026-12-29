@@ -1,0 +1,113 @@
+name: 150-animation v0.0.1 — Manifest and Render Preflight
+
+on:
+  push:
+    branches: [audit/150-animation-v0.0.1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 150-animation-v0.0.1-preflight
+  cancel-in-progress: false
+
+jobs:
+  manifest-and-render:
+    name: Reconcile 150 roles and render isolated evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exact audit commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Select pinned Node runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+
+      - name: Capture source integrity baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          mkdir -p "$RUNNER_TEMP/150-animation-audit"
+          git rev-parse HEAD > "$RUNNER_TEMP/150-animation-audit/source-commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/150-animation-audit/source-tree.txt"
+          git ls-files | wc -l | tr -d ' ' > "$RUNNER_TEMP/150-animation-audit/tracked-file-count-before.txt"
+          git ls-files -z | xargs -0 sha256sum | LC_ALL=C sort -k2 > "$RUNNER_TEMP/150-animation-audit/tracked-sha256-before.txt"
+          find authoring/motion -type f -printf '%P\t%s\t%T@\n' | LC_ALL=C sort > "$RUNNER_TEMP/150-animation-audit/motion-directory-before.tsv"
+          find authoring/motion -type f | wc -l | tr -d ' ' > "$RUNNER_TEMP/150-animation-audit/motion-file-count-before.txt"
+          git status --porcelain=v1 --untracked-files=all > "$RUNNER_TEMP/150-animation-audit/git-status-before.txt"
+
+      - name: Create isolated temporary source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="$RUNNER_TEMP/150-animation-source"
+          mkdir -p "$SOURCE"
+          git archive "$GITHUB_SHA" | tar -x -C "$SOURCE"
+          test -f "$SOURCE/assets/fighters/frank.glb"
+          test -f "$SOURCE/authoring/template/role-registry.csv"
+          test -f "$SOURCE/authoring/motion/Growbunga-150-Frank-Source-Actions.blend"
+
+      - name: Install dependencies in temporary source snapshot
+        working-directory: ${{ runner.temp }}/150-animation-source
+        run: npm ci --ignore-scripts
+
+      - name: Install isolated Chromium
+        working-directory: ${{ runner.temp }}/150-animation-source
+        run: npx playwright install --with-deps chromium
+
+      - name: Build application in temporary source snapshot
+        working-directory: ${{ runner.temp }}/150-animation-source
+        run: npm run build
+
+      - name: Reconcile registry, runtime roles and canonical sources
+        working-directory: ${{ runner.temp }}/150-animation-source
+        env:
+          AUDIT_OUTPUT_DIR: ${{ runner.temp }}/150-animation-audit
+        run: node --experimental-transform-types scripts/150-animation-manifest.mjs
+
+      - name: Render all 150 Frank roles into RUNNER_TEMP
+        working-directory: ${{ runner.temp }}/150-animation-source
+        env:
+          AUDIT_OUTPUT_DIR: ${{ runner.temp }}/150-animation-audit
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node tests/150-animation-render-harness.mjs
+
+      - name: Re-verify source integrity and temporary-only output
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD > "$RUNNER_TEMP/150-animation-audit/source-commit-after.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/150-animation-audit/source-tree-after.txt"
+          git ls-files | wc -l | tr -d ' ' > "$RUNNER_TEMP/150-animation-audit/tracked-file-count-after.txt"
+          git ls-files -z | xargs -0 sha256sum | LC_ALL=C sort -k2 > "$RUNNER_TEMP/150-animation-audit/tracked-sha256-after.txt"
+          find authoring/motion -type f -printf '%P\t%s\t%T@\n' | LC_ALL=C sort > "$RUNNER_TEMP/150-animation-audit/motion-directory-after.tsv"
+          find authoring/motion -type f | wc -l | tr -d ' ' > "$RUNNER_TEMP/150-animation-audit/motion-file-count-after.txt"
+          git status --porcelain=v1 --untracked-files=all > "$RUNNER_TEMP/150-animation-audit/git-status-after.txt"
+          cmp "$RUNNER_TEMP/150-animation-audit/source-commit.txt" "$RUNNER_TEMP/150-animation-audit/source-commit-after.txt"
+          cmp "$RUNNER_TEMP/150-animation-audit/source-tree.txt" "$RUNNER_TEMP/150-animation-audit/source-tree-after.txt"
+          cmp "$RUNNER_TEMP/150-animation-audit/tracked-file-count-before.txt" "$RUNNER_TEMP/150-animation-audit/tracked-file-count-after.txt"
+          cmp "$RUNNER_TEMP/150-animation-audit/tracked-sha256-before.txt" "$RUNNER_TEMP/150-animation-audit/tracked-sha256-after.txt"
+          cmp "$RUNNER_TEMP/150-animation-audit/motion-directory-before.tsv" "$RUNNER_TEMP/150-animation-audit/motion-directory-after.tsv"
+          cmp "$RUNNER_TEMP/150-animation-audit/motion-file-count-before.txt" "$RUNNER_TEMP/150-animation-audit/motion-file-count-after.txt"
+          cmp "$RUNNER_TEMP/150-animation-audit/git-status-before.txt" "$RUNNER_TEMP/150-animation-audit/git-status-after.txt"
+          test ! -d dist
+          test ! -d node_modules
+          printf 'PASS — checkout source tree, tracked hashes, file counts, timestamps and Git status unchanged.\n' > "$RUNNER_TEMP/150-animation-audit/source-integrity-proof.txt"
+
+      - name: Upload preflight manifest and rendered evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 150-animation-v0.0.1-preflight-${{ github.run_id }}
+          path: ${{ runner.temp }}/150-animation-audit/
+          if-no-files-found: error
+          retention-days: 7

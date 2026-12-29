@@ -9,7 +9,7 @@ const ids=rows.filter(x=>x[0].startsWith('FRK')&&x[2]==='100').map(x=>x[0]);
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
 const root=new URL('../',import.meta.url);
 test('A06 implements exactly 12 Frank signature roles and preserves all shared roles',()=>{
- const shared=rows.filter(x=>x[1]==='shared'&&(x[2]==='100'||/^M(?:1[6-9]|2[01])$/.test(x[0])||/^E[23]\d$/.test(x[0]))).map(x=>x[0]);
+ const shared=rows.filter(x=>x[1]==='shared'&&(x[2]==='100'||/^M(?:1[6-9]|2[01])$/.test(x[0])||/^H(?:0[89]|1[0-3])$/.test(x[0])||/^E[23]\d$/.test(x[0]))).map(x=>x[0]);
  assert.deepEqual(Object.keys(motionRoles).sort(),[...shared,...ids].sort());
  const seen=new Set();
  for(const id of ids){

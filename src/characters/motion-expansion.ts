@@ -26,7 +26,9 @@ function composeTarget(selection:MotionSelection):MotionPose{
  if(!source)throw new Error('No terminal motion source')
  const base=sampleMotion(source,selection.phase)
  const overlay=selection.overlay
- if(!overlay||!/^([TBC])\d\d$/.test(overlay.id)||selection.id.startsWith('K')||selection.id.startsWith('H')||selection.id==='S04'||selection.id==='S03'||selection.id==='FRK03'||selection.id==='FRK04')return base
+ if(!overlay)return base
+ const directional=/^H(?:08|09|10|11)$/.test(overlay.id)&&/^H0[1-7]$/.test(selection.id)
+ if(!directional&&(!/^([TBC])\d\d$/.test(overlay.id)||selection.id.startsWith('K')||selection.id.startsWith('H')||selection.id==='S04'||selection.id==='S03'||selection.id==='FRK03'||selection.id==='FRK04'))return base
  const reserved=reservedBones(selection.id,base)
  const extra=sampleMotion(overlay.id,overlay.phase),out={...base}
  for(const [n,q] of Object.entries(extra))if(!reserved.has(n))out[n]=q

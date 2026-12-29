@@ -10,14 +10,14 @@ import {inspectCreatorGlb} from '../scripts/validate-animation-template.mjs'
 import {verifyTemplateWitness} from './template-motion-policy.mjs'
 
 const useWebKit=process.argv.includes('--webkit'),save=process.argv.includes('--save')||(process.env.RUNNER_OS==='Linux'&&process.version.startsWith('v22.'))
-const ids=readFileSync('authoring/template/role-registry.csv','utf8').split(/\r?\n/).map(x=>x.split(',')).filter(r=>r[1]==='shared'&&(r[2]==='100'||/^M(?:1[6-9]|2[01])$/.test(r[0])||/^E[23]\d$/.test(r[0]))).map(r=>r[0])
+const ids=readFileSync('authoring/template/role-registry.csv','utf8').split(/\r?\n/).map(x=>x.split(',')).filter(r=>r[1]==='shared'&&(r[2]==='100'||/^M(?:1[6-9]|2[01])$/.test(r[0])||/^H(?:0[89]|1[0-3])$/.test(r[0])||/^E[23]\d$/.test(r[0]))).map(r=>r[0])
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const fileHash=path=>hash(readFileSync(path))
 const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>ids.includes(id)))
 const sources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>!id.startsWith('frank_')))
 const sharedPackSha256=hash(JSON.stringify({roles,sources}))
-assert.equal(ids.length,106);assert.equal(Object.keys(roles).length,106);assert.equal(Object.keys(sources).length,79)
-assert.equal(sharedPackSha256,'efac419acae21031e75b6955a21415790ac71f5910d89f1f68ecb68dff2226ad')
+assert.equal(ids.length,112);assert.equal(Object.keys(roles).length,112);assert.equal(Object.keys(sources).length,84)
+assert.equal(sharedPackSha256,'9bc72b42ccc90b3ccf425f8c2ce2660b8a08fd119e47b7fec12bc4eac9b616f2')
 const contract={
  rigSchemaSha256:fileHash('authoring/template/rig-schema.json'),
  registrySha256:fileHash('authoring/template/role-registry.csv'),
@@ -50,8 +50,8 @@ try{
    console.log('TEMPLATE_SHARED_RENDER_PASS',id,result.samples,'samples',result.roles,'roles; production admission UNQUALIFIED')
   }finally{await context.close()}
  }
- assert.equal(report.length,6);assert.equal(report.reduce((sum,r)=>sum+r.result.samples,0),6210)
- const receipt={schema:'growbunga-template-shared-motion-evidence-v1',purpose:'exact neutral creator fixture verification; NOT production admission',runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,checkout:process.env.GITHUB_SHA??null,engine:browser.browserType().name(),browserVersion:browser.version(),node:process.version,platform:process.platform,contract,report,totalSamples:6210,totalModelRolePairs:636}
+ assert.equal(report.length,6);assert.equal(report.reduce((sum,r)=>sum+r.result.samples,0),6570)
+ const receipt={schema:'growbunga-template-shared-motion-evidence-v1',purpose:'exact neutral creator fixture verification; NOT production admission',runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,checkout:process.env.GITHUB_SHA??null,engine:browser.browserType().name(),browserVersion:browser.version(),node:process.version,platform:process.platform,contract,report,totalSamples:6570,totalModelRolePairs:672}
  if(save){mkdirSync('qualification/template-motion',{recursive:true});writeFileSync('qualification/template-motion/receipt.json',JSON.stringify(receipt,null,2))}
  console.log('TEMPLATE_SHARED_MATRIX_PASS',receipt.totalSamples,'samples,',receipt.totalModelRolePairs,'actual model-role pairs')
 }finally{await browser.close()}

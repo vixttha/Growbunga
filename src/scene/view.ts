@@ -358,7 +358,7 @@ export class View {
     this.renderer.render(this.scene, this.camera)
   }
   burst(e: Impact) {
-    if(!e.killed)this.motionTimeline.hit(e.target.id,e.part,e.stomp)
+    this.motionTimeline.observeImpact(e)
     const reduced = this.reducedMotion()
     if (e.firstInSwing) {
       const shake = e.swingKills > 0 ? (e.target.boss ? 0.32 : 0.19) : 0.055

@@ -98,8 +98,8 @@ function roomAlong(f: Fighter, x: number, z: number) {
   ))
 }
 
-export type FighterSnapshot = Readonly<{id:number;model:number;x:number;z:number;hp:number;maxHP:number;boss:boolean;player:boolean;kills:number;size:number;levels:readonly number[]}>
-function snapshot(f:Fighter):FighterSnapshot{return Object.freeze({id:f.id,model:f.model,x:f.x,z:f.z,hp:f.hp,maxHP:f.maxHP,boss:f.boss,player:f.player,kills:f.kills,size:f.size,levels:Object.freeze([...f.levels])})}
+export type FighterSnapshot = Readonly<{id:number;model:number;x:number;z:number;facing:number;hp:number;maxHP:number;boss:boolean;player:boolean;kills:number;size:number;levels:readonly number[]}>
+function snapshot(f:Fighter):FighterSnapshot{return Object.freeze({id:f.id,model:f.model,x:f.x,z:f.z,facing:f.facing,hp:f.hp,maxHP:f.maxHP,boss:f.boss,player:f.player,kills:f.kills,size:f.size,levels:Object.freeze([...f.levels])})}
 export type Impact = Readonly<{
   attacker: FighterSnapshot
   target: FighterSnapshot

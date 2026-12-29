@@ -1,4 +1,4 @@
-import type {Fighter} from '../game/arena.ts'
+import type {Fighter,Impact} from '../game/arena.ts'
 import {classifyCombo,COMBOS,type Ability} from '../game/combos.ts'
 import {FOLLOWUP_CT} from '../game/combat.ts'
 import {selectMotion,type MotionSelection,type MotionSnapshot,type MotionPose} from './motion-foundation.ts'
@@ -9,12 +9,12 @@ type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
 type Accent={id:string;at:number;duration:number;attackId?:number}
 type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
-type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number}
+type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number}
 export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
 const letters='JKQEH'
 const directionTransitions=new Set<Transition>(['forwardToLeft','forwardToRight','backToLeft','backToRight'])
 const guardTransitions=new Set<Transition>(['guardLeft','guardRight'])
-const quietRoles=new Set(['M01','M07','M08','M14','M15','S02','FRK01'])
+const quietRoles=new Set(['M01','M07','M08','M14','M15','S02','FRK01','H13'])
 export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9,E25:1.8,E26:2.1,E27:2.2,E28:2.0,E29:2.2,E30:2.0,E31:2.1,E32:2.2,E33:2.0,E34:2.2,E35:2.1,E36:2.4,FRK05:2.0,FRK06:2.0,FRK07:1.8,FRK08:2.0,FRK09:1.9,FRK10:1.8,FRK11:1.9,FRK12:2.1})
 const emoteEligible=(f:Fighter,c:MotionContext|undefined)=>!!c&&c.playerReady===true&&c.emoteAllowed===true&&f.player&&f.alive&&!f.moving&&!f.attacks.length&&!f.death&&f.stun<=0
 const profileOf=(f:Fighter,c?:MotionContext)=>c?.profileFor?c.profileFor(f):f.player?c?.motionProfile:undefined
@@ -31,7 +31,7 @@ export function localDirection(dx:number,dz:number,facing:number):Direction{
 export class MotionTimeline {
  private time=0
  private entries=new Map<Fighter,Entry>()
- private hits=new Map<number,{part:number;stomp:boolean;at:number}>()
+ private hits=new Map<number,{part:number;stomp:boolean;at:number;directional?:string}>()
  private previousWave?:number
  private previousPracticeTarget?:number
  private previousComboCount=0
@@ -39,6 +39,17 @@ export class MotionTimeline {
  hit(id:number,part:number,stomp:boolean){
   if(!Number.isInteger(id)||!Number.isInteger(part)||part<0||part>4)return
   this.hits.set(id,{part,stomp,at:this.time})
+ }
+ observeImpact(e:Impact){
+  if(e.killed)return
+  this.hit(e.target.id,e.part,e.stomp)
+  const h=this.hits.get(e.target.id)
+  if(!h||!Number.isFinite(e.target.facing))return
+  let dx=e.attacker.x-e.target.x,dz=e.attacker.z-e.target.z
+  if(Math.hypot(dx,dz)<1e-7){dx=-Math.sin(e.angle);dz=-Math.cos(e.angle)}
+  if(!Number.isFinite(dx)||!Number.isFinite(dz))return
+  const forward=dx*Math.sin(e.target.facing)+dz*Math.cos(e.target.facing),side=dx*Math.cos(e.target.facing)-dz*Math.sin(e.target.facing)
+  h.directional=Math.abs(side)>Math.abs(forward)?side>0?'H10':'H11':forward>=0?'H08':'H09'
  }
  selection(f:Fighter){return this.entries.get(f)?.selection}
  requestEmote(f:Fighter,id:string,context:MotionContext){
@@ -82,6 +93,12 @@ export class MotionTimeline {
    if(winner===f&&e.wonAt===undefined)e.wonAt=now
    const hit=this.hits.get(f.id),a=f.attacks[0]
    if(dt>0){
+    if(a||f.moving||f.death||winner===f||!f.alive||waveChanged||practiceReset){e.releasePending=false;e.releaseAt=undefined}
+    else if(f.stun>0){e.releasePending=false;e.releaseAt=undefined}
+    else if((e.previousStun??0)>0){e.releasePending=true;e.releaseAt=undefined}
+    if(hit&&now-hit.at<dt+1e-7&&(e.previousStun??0)<=0){e.releasePending=false;e.releaseAt=undefined}
+    if(e.releasePending&&!hit&&!a&&!f.moving&&!f.death&&winner!==f&&f.alive&&f.stun<=0){e.releasePending=false;e.releaseAt=now}
+    e.previousStun=f.stun
     // Attack identity comes from the accepted simulation, not the requested key.
     // Interruption discards recovery; no queued cosmetic event survives a KO/hit.
     if(hit||f.death||winner===f||f.stun>0||!f.alive||waveChanged||practiceReset){
@@ -122,15 +139,19 @@ export class MotionTimeline {
    const duration=e.transition==='spawn'?.25:e.transition==='boss'?.65:e.transition==='wave'||e.transition==='practice'?.42:.22
    const phase=(now-e.start)/duration,quiet=now-e.idleAt,curious=quiet>=4?(quiet-4)%8:Infinity
    let primary=selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:e.wonAt===undefined?now:now-e.wonAt,direction:e.direction,attacks:f.attacks,death:f.death,win:winner===f,hit:hit?{part:hit.part,stomp:hit.stomp,phase:(now-hit.at)/.25}:undefined,transition:{kind:e.transition,phase},curiousPhase:curious<.65?curious/.65:undefined})
+   if(!a&&!hit&&!f.moving&&!f.death&&winner!==f&&f.alive&&f.stun<=0){
+    if(e.releaseAt!==undefined&&now-e.releaseAt<.35)primary={id:'H12',phase:Math.max(0,(now-e.releaseAt)/.35)}
+    else if(quietRoles.has(primary.id)&&f.maxHP>0&&f.hp/f.maxHP<=.25)primary={id:'H13',phase:now/1.8}
+   }
    primary=selectSignatureMotion(primary,profileOf(f,context),context?.signatureContext===true)
-   if(f.death||winner===f||primary.id.startsWith('H')){e.link=undefined;e.ability=undefined;e.combo=undefined}
+   if(f.death||winner===f||(/^H(?:0[1-9]|1[012])$/.test(primary.id))){e.link=undefined;e.ability=undefined;e.combo=undefined}
    const active=(x:Accent|undefined)=>!!x&&now-x.at<x.duration
    if(!active(e.ability))e.ability=undefined;if(!active(e.combo))e.combo=undefined;if(!active(e.link)||a?.id!==e.link?.attackId)e.link=undefined
    const accent=e.ability??e.combo??e.link
    if(e.emote){const m=e.emote;if(!emoteEligible(f,context)||(isSignatureEmote(m.id)&&profileOf(f,context)!=='frank')||hit||winner===f||waveChanged||practiceReset||accent||!quietRoles.has(primary.id)||now-m.at>=m.duration)e.emote=undefined
     else primary={id:m.id,phase:Math.max(0,(now-m.at)/m.duration)}
    }
-   const target=accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
+   const target=hit?.directional&&/^H0[1-7]$/.test(primary.id)?{...primary,overlay:{id:hit.directional,phase:primary.phase}}:accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
    const token=target.id+':'+(target.holdSource??'')+':'+(target.overlay?.id??'')
    // One bounded visual fade, rebase interrupted transitions on the exact
    // previously composed pose. New attacks finish fading before impact.

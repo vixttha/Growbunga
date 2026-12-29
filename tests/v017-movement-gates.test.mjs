@@ -44,7 +44,7 @@ test('no guard switch after interrupted recovery or same-side attacks',()=>{
 test('all 100 earlier shared role definitions and all 76 source curves remain byte-identical',async()=>{
  const {motionRoles,motionSources}=await import('../src/characters/motion-foundation.ts')
  const {createHash}=await import('node:crypto')
- const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!id.startsWith('FRK')&&!/^M(?:1[6-9]|2[01])$/.test(id)))
+ const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!id.startsWith('FRK')&&!/^M(?:1[6-9]|2[01])$/.test(id)&&!/^H(?:0[89]|1[0-3])$/.test(id)))
  const names=new Set(Object.values(roles).map(r=>r.source)),sources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>names.has(id)))
  assert.equal(Object.keys(roles).length,100);assert.equal(Object.keys(sources).length,76)
  assert.equal(createHash('sha256').update(JSON.stringify({roles,sources})).digest('hex'),'3bc678f52740a3419ccdbfe1a350f4585f16ad4ec2793dc2340b8657ff882f47')

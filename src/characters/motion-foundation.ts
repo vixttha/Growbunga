@@ -57,6 +57,13 @@ const motionData = {
  guard_switch_l:[[0,guard],[.25,{...guard,LeftUpperArm:[4,0,12],RightUpperArm:[18,0,-9],LeftForearm:[-28,0,0],RightForearm:[-51,0,0],Chest:[-3,-7,2]}],[.62,{...guard,LeftForearm:[-55,0,0],RightForearm:[-39,0,0],Chest:[-3,6,-2],LeftUpperLeg:[-5,0,0]}],[1,guard]],
  forward_to_l:[[0,{LeftUpperLeg:[-9,0,0],RightUpperLeg:[9,0,0],Chest:[-3,0,0]}],[.3,{LeftUpperLeg:[-7,0,12],LeftLowerLeg:[19,0,0],RightUpperLeg:[5,0,-5],Chest:[-2,4,-5],RightUpperArm:[5,0,-4]}],[.65,{LeftUpperLeg:[0,0,15],RightUpperLeg:[-3,0,-9],RightLowerLeg:[9,0,0],Chest:[0,-2,-6]}],[1,{LeftUpperLeg:[0,0,8],RightUpperLeg:[0,0,-4],Chest:[0,0,-4]}]],
  backward_to_l:[[0,{LeftUpperLeg:[8,0,0],RightUpperLeg:[-8,0,0],Chest:[5,0,0]}],[.3,{LeftUpperLeg:[5,0,14],LeftLowerLeg:[17,0,0],RightUpperLeg:[-4,0,-6],Chest:[4,-4,-6],LeftForearm:[-12,0,0]}],[.65,{LeftUpperLeg:[0,0,12],RightUpperLeg:[2,0,-10],RightLowerLeg:[8,0,0],Chest:[2,2,-5]}],[1,{LeftUpperLeg:[0,0,8],RightUpperLeg:[0,0,-4],Chest:[0,0,-4]}]],
+ // Directional supplementary bracing: restrained, independent joint tracks.
+ brace_front:[[0,rest],[.22,{LeftUpperArm:[10,0,8],RightUpperArm:[10,0,-8],LeftForearm:[-36,0,0],RightForearm:[-36,0,0],LeftLowerLeg:[13,0,0],RightLowerLeg:[13,0,0]}],[.56,{LeftForearm:[-24,0,0],RightForearm:[-24,0,0],LeftLowerLeg:[6,0,0],RightLowerLeg:[6,0,0]}],[1,rest]],
+ brace_back:[[0,rest],[.24,{LeftUpperArm:[-13,0,11],RightUpperArm:[-13,0,-11],LeftForearm:[-17,0,0],RightForearm:[-17,0,0],LeftUpperLeg:[-7,0,0],RightLowerLeg:[17,0,0]}],[.57,{LeftUpperArm:[-5,0,5],RightUpperArm:[-5,0,-5],LeftUpperLeg:[-3,0,0],RightLowerLeg:[8,0,0]}],[1,rest]],
+ brace_side_l:[[0,rest],[.23,{LeftUpperArm:[9,0,14],LeftForearm:[-39,0,0],RightUpperArm:[-6,0,-9],RightLowerLeg:[14,0,0],LeftUpperLeg:[0,0,7]}],[.61,{LeftForearm:[-19,0,0],RightUpperArm:[-3,0,-5],RightLowerLeg:[7,0,0],LeftUpperLeg:[0,0,3]}],[1,rest]],
+ stun_settle:[[0,{Chest:[5,0,0],LeftForearm:[-20,0,0],RightForearm:[-20,0,0]}],[.26,{Chest:[3,0,2],Head:[3,5,0],LeftLowerLeg:[11,0,0],LeftForearm:[-28,0,0],RightForearm:[-32,0,0]}],[.65,{Chest:[-2,0,-1],Head:[0,-3,0],LeftForearm:[-40,0,0],RightForearm:[-40,0,0]}],[1,guard]],
+ low_health_guard:[[0,{...guard,Chest:[7,0,0],Head:[5,0,0],LeftForearm:[-37,0,0],RightForearm:[-37,0,0]}],[.25,{...guard,Chest:[10,0,1],Head:[6,0,0],LeftForearm:[-33,0,0],RightForearm:[-39,0,0]}],[.5,{...guard,Chest:[7,0,0],Head:[5,0,0],LeftForearm:[-37,0,0],RightForearm:[-37,0,0]}],[.75,{...guard,Chest:[3,0,-1],Head:[3,0,0],LeftForearm:[-41,0,0],RightForearm:[-33,0,0]}],[1,{...guard,Chest:[7,0,0],Head:[5,0,0],LeftForearm:[-37,0,0],RightForearm:[-37,0,0]}]],
+
 } satisfies Record<string,Source>
 export const motionSources = Object.freeze(Object.fromEntries(Object.entries({...motionData,...emoteSources,...signatureSources}).map(([id,keys])=>[id,freezeSource(keys)])))
 type Method='authored'|'mirror'|'shared'|'procedural'
@@ -75,7 +82,8 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
  B01:role('ability_momentum'),B02:role('ability_crowd_breaker'),B03:role('ability_big_finale'),C01:role('combo_two'),C02:role('combo_three'),C03:role('combo_four'),S05:role('boss_entrance'),S06:role('wave_ready'),S07:role('practice_reset'),
  ...Object.fromEntries(Object.entries(emoteRoleSources).map(([id,source])=>[id,role(source)])),
  ...Object.fromEntries(Object.entries(signatureRoleSources).map(([id,source])=>[id,role(source,'authored',id==='FRK01'?'L':'O')])),
- M16:role('guard_switch_l'),M17:role('guard_switch_l','mirror'),M18:role('forward_to_l'),M19:role('forward_to_l','mirror'),M20:role('backward_to_l'),M21:role('backward_to_l','mirror')
+ M16:role('guard_switch_l'),M17:role('guard_switch_l','mirror'),M18:role('forward_to_l'),M19:role('forward_to_l','mirror'),M20:role('backward_to_l'),M21:role('backward_to_l','mirror'),
+ H08:role('brace_front'),H09:role('brace_back'),H10:role('brace_side_l'),H11:role('brace_side_l','mirror'),H12:role('stun_settle'),H13:role('low_health_guard','authored','L')
 })
 const rad=Math.PI/180
 const toQuat=(a:Angles|undefined)=>a?new Quaternion().setFromEuler(new Euler(a[0]*rad,a[1]*rad,a[2]*rad,'XYZ')):new Quaternion()

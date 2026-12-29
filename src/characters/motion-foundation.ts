@@ -64,6 +64,10 @@ const motionData = {
  stun_settle:[[0,{Chest:[5,0,0],LeftForearm:[-20,0,0],RightForearm:[-20,0,0]}],[.26,{Chest:[3,0,2],Head:[3,5,0],LeftLowerLeg:[11,0,0],LeftForearm:[-28,0,0],RightForearm:[-32,0,0]}],[.65,{Chest:[-2,0,-1],Head:[0,-3,0],LeftForearm:[-40,0,0],RightForearm:[-40,0,0]}],[1,guard]],
  low_health_guard:[[0,{...guard,Chest:[7,0,0],Head:[5,0,0],LeftForearm:[-37,0,0],RightForearm:[-37,0,0]}],[.25,{...guard,Chest:[10,0,1],Head:[6,0,0],LeftForearm:[-33,0,0],RightForearm:[-39,0,0]}],[.5,{...guard,Chest:[7,0,0],Head:[5,0,0],LeftForearm:[-37,0,0],RightForearm:[-37,0,0]}],[.75,{...guard,Chest:[3,0,-1],Head:[3,0,0],LeftForearm:[-41,0,0],RightForearm:[-33,0,0]}],[1,{...guard,Chest:[7,0,0],Head:[5,0,0],LeftForearm:[-37,0,0],RightForearm:[-37,0,0]}]],
 
+ boss_salute:[[0,rest],[.24,{RightUpperArm:[-35,0,-14],RightForearm:[-36,0,0],Head:[-4,-6,0]}],[.52,{RightUpperArm:[-54,0,-18],RightForearm:[-55,0,0],Chest:[-4,5,0],Head:[-7,0,0]}],[.78,{RightUpperArm:[-22,0,-10],RightForearm:[-22,0,0],Chest:[-2,0,0]}],[1,rest]],
+ race_finale:[[0,rest],[.22,{LeftUpperArm:[-28,0,18],RightUpperArm:[-28,0,-18],LeftForearm:[-18,0,0],RightForearm:[-18,0,0],Chest:[-3,0,0]}],[.5,{LeftUpperArm:[-43,0,25],RightUpperArm:[-35,0,-24],LeftForearm:[-35,0,0],RightForearm:[-25,0,0],Head:[-8,4,0]}],[.76,{LeftUpperArm:[-16,0,8],RightUpperArm:[-23,0,-12],Head:[0,-4,0]}],[1,rest]],
+ survival_nod:[[0,rest],[.23,{Neck:[-5,0,0],Head:[-6,0,0]}],[.5,{Neck:[6,0,0],Head:[9,0,0]}],[.78,{Neck:[-3,0,0],Head:[-4,0,0]}],[1,rest]],
+ retry_ready:[[0,rest],[.28,{LeftUpperArm:[-25,0,9],LeftForearm:[-32,0,0],Head:[0,5,0]}],[.55,{LeftUpperArm:[-13,0,10],LeftForearm:[-43,0,0],Head:[-5,0,0]}],[.8,{LeftUpperArm:[-8,0,3],LeftForearm:[-14,0,0],Head:[2,0,0]}],[1,rest]],
 } satisfies Record<string,Source>
 export const motionSources = Object.freeze(Object.fromEntries(Object.entries({...motionData,...emoteSources,...signatureSources}).map(([id,keys])=>[id,freezeSource(keys)])))
 type Method='authored'|'mirror'|'shared'|'procedural'
@@ -83,7 +87,8 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
  ...Object.fromEntries(Object.entries(emoteRoleSources).map(([id,source])=>[id,role(source)])),
  ...Object.fromEntries(Object.entries(signatureRoleSources).map(([id,source])=>[id,role(source,'authored',id==='FRK01'?'L':'O')])),
  M16:role('guard_switch_l'),M17:role('guard_switch_l','mirror'),M18:role('forward_to_l'),M19:role('forward_to_l','mirror'),M20:role('backward_to_l'),M21:role('backward_to_l','mirror'),
- H08:role('brace_front'),H09:role('brace_back'),H10:role('brace_side_l'),H11:role('brace_side_l','mirror'),H12:role('stun_settle'),H13:role('low_health_guard','authored','L')
+ H08:role('brace_front'),H09:role('brace_back'),H10:role('brace_side_l'),H11:role('brace_side_l','mirror'),H12:role('stun_settle'),H13:role('low_health_guard','authored','L'),
+ S08:role('boss_salute'),S09:role('race_finale'),S10:role('survival_nod'),S11:role('retry_ready')
 })
 const rad=Math.PI/180
 const toQuat=(a:Angles|undefined)=>a?new Quaternion().setFromEuler(new Euler(a[0]*rad,a[1]*rad,a[2]*rad,'XYZ')):new Quaternion()

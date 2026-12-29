@@ -273,6 +273,9 @@ el('resume').onclick = () => {
   change('game')
   view.renderer.domElement.focus()
 }
+function previewRetry(){if(state==='end'&&game)view.requestRetryGesture(game)}
+el('retry').addEventListener('focus',previewRetry)
+el('retry').addEventListener('pointerenter',previewRetry)
 el('retry').onclick = () => {
   if(game?.session.kind==='practice')returnToBook()
   else if (game) start(game.mode)

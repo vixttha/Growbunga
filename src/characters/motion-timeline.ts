@@ -1,4 +1,4 @@
-import type {Fighter,Impact} from '../game/arena.ts'
+import type {Fighter,Impact,Mode} from '../game/arena.ts'
 import {classifyCombo,COMBOS,type Ability} from '../game/combos.ts'
 import {FOLLOWUP_CT} from '../game/combat.ts'
 import {selectMotion,type MotionSelection,type MotionSnapshot,type MotionPose} from './motion-foundation.ts'
@@ -9,8 +9,8 @@ type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
 type Accent={id:string;at:number;duration:number;attackId?:number}
 type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
-type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number}
-export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
+type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number;milestoneAt?:number;milestonePending?:boolean;retryAt?:number}
+export type MotionContext=Readonly<{mode?:Mode;result?:'win'|'loss'|null;wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;presentationAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
 const letters='JKQEH'
 const directionTransitions=new Set<Transition>(['forwardToLeft','forwardToRight','backToLeft','backToRight'])
 const guardTransitions=new Set<Transition>(['guardLeft','guardRight'])
@@ -33,9 +33,11 @@ export class MotionTimeline {
  private entries=new Map<Fighter,Entry>()
  private hits=new Map<number,{part:number;stomp:boolean;at:number;directional?:string}>()
  private previousWave?:number
+ private previousSession?:MotionContext['session']
+ private previousMode?:Mode
  private previousPracticeTarget?:number
  private previousComboCount=0
- clear(){this.time=0;this.entries.clear();this.hits.clear();this.previousWave=undefined;this.previousPracticeTarget=undefined;this.previousComboCount=0}
+ clear(){this.time=0;this.entries.clear();this.hits.clear();this.previousWave=undefined;this.previousSession=undefined;this.previousMode=undefined;this.previousPracticeTarget=undefined;this.previousComboCount=0}
  hit(id:number,part:number,stomp:boolean){
   if(!Number.isInteger(id)||!Number.isInteger(part)||part<0||part>4)return
   this.hits.set(id,{part,stomp,at:this.time})
@@ -56,6 +58,11 @@ export class MotionTimeline {
   const e=this.entries.get(f);if(!e||!(Object.hasOwn(emoteRoleSources,id)||(isSignatureEmote(id)&&profileOf(f,context)==='frank'))||!emoteEligible(f,context)||this.hits.has(f.id)||e.wonAt!==undefined||e.emote||!quietRoles.has(e.selection.id)||e.selection.overlay)return false
   e.emote={id,at:this.time,duration:emoteDuration[id]};return true
  }
+ requestRetryGesture(f:Fighter,context:MotionContext){
+  const e=this.entries.get(f)
+  if(!e||!f.player||!f.alive||f.death||context.session!=='live'||context.result!=='win'||context.presentationAllowed===false||context.emoteAllowed!==true||e.wonAt===undefined||e.retryAt!==undefined)return false
+  e.retryAt=this.time;return true
+ }
  cancelEmote(f?:Fighter){if(f){const e=this.entries.get(f);if(e)e.emote=undefined}else for(const e of this.entries.values())e.emote=undefined}
  update(fighters:readonly Fighter[],dt:number,winner?:Fighter,context?:MotionContext){
   if(!Number.isFinite(dt)||dt<0)return
@@ -63,7 +70,8 @@ export class MotionTimeline {
   const now=this.time,live=new Set(fighters),ids=new Set(fighters.map(f=>f.id))
   for(const f of this.entries.keys())if(!live.has(f))this.entries.delete(f)
   for(const [id,h] of this.hits)if(!ids.has(id)||now-h.at>=.25)this.hits.delete(id)
-  const waveChanged=context?.session==='live'&&this.previousWave!==undefined&&context.wave>this.previousWave
+  const sameSession=context?.session===this.previousSession&&context?.mode===this.previousMode
+  const waveChanged=context?.session==='live'&&sameSession&&this.previousWave!==undefined&&context.wave>this.previousWave
   const practiceReset=context?.session==='practice'&&this.previousPracticeTarget!==undefined&&context.practiceTarget!==undefined&&context.practiceTarget!==this.previousPracticeTarget
   const comboEdge=context&&context.combo.comboCount>this.previousComboCount&&context.combo.lastComboAt<=context.combatCt
   for(const f of fighters){
@@ -88,10 +96,12 @@ export class MotionTimeline {
     if(!f.moving&&Math.abs(yaw)>.15&&now-e.start>=.22){e.transition=yaw<0?'turnLeft':'turnRight';e.start=now;e.idleAt=now}
     e.x=f.x;e.z=f.z;e.facing=f.facing;e.moving=f.moving
    }
-   if(f.player&&waveChanged){e.transition='wave';e.start=now;e.eligible=undefined;e.link=undefined}
+   if(f.player&&waveChanged){e.transition='wave';e.start=now;e.eligible=undefined;e.link=undefined;e.milestoneAt=undefined;e.milestonePending=context?.mode==='Survival'&&context.wave%5===0}
    if(f.player&&practiceReset){e.transition='practice';e.start=now;e.eligible=undefined;e.link=undefined}
    if(winner===f&&e.wonAt===undefined)e.wonAt=now
    const hit=this.hits.get(f.id),a=f.attacks[0]
+   if(!sameSession||context?.session!=='live'||context.mode!=='Survival'||context.presentationAllowed===false||context.result||a||hit||f.moving||!f.alive||f.death||f.stun>0||winner===f||e.emote){e.milestoneAt=undefined;e.milestonePending=false}
+   if(e.milestonePending&&now-e.start>=.42&&e.transition==='wave'){e.milestonePending=false;e.milestoneAt=now}
    if(dt>0){
     if(a||f.moving||f.death||winner===f||!f.alive||waveChanged||practiceReset){e.releasePending=false;e.releaseAt=undefined}
     else if(f.stun>0){e.releasePending=false;e.releaseAt=undefined}
@@ -144,6 +154,12 @@ export class MotionTimeline {
     else if(quietRoles.has(primary.id)&&f.maxHP>0&&f.hp/f.maxHP<=.25)primary={id:'H13',phase:now/1.8}
    }
    primary=selectSignatureMotion(primary,profileOf(f,context),context?.signatureContext===true)
+   if(winner===f&&f.alive&&!f.death&&context?.session==='live'&&context.result==='win'&&context.presentationAllowed!==false&&e.wonAt!==undefined&&(primary.id==='S03'||primary.id==='FRK03')){
+    const delay=profileOf(f,context)==='frank'&&context.signatureContext===true?1.2:0
+    const id=context.mode==='Boss Fight'?'S08':context.mode==='Height Race'?'S09':undefined
+    if(id&&now-e.wonAt>=delay)primary={id,phase:Math.min(1,(now-e.wonAt-delay)/1.2)}
+    if(e.retryAt!==undefined&&context.emoteAllowed===true&&now-e.retryAt<.85)primary={id:'S11',phase:Math.max(0,(now-e.retryAt)/.85)}
+   }
    if(f.death||winner===f||(/^H(?:0[1-9]|1[012])$/.test(primary.id))){e.link=undefined;e.ability=undefined;e.combo=undefined}
    const active=(x:Accent|undefined)=>!!x&&now-x.at<x.duration
    if(!active(e.ability))e.ability=undefined;if(!active(e.combo))e.combo=undefined;if(!active(e.link)||a?.id!==e.link?.attackId)e.link=undefined
@@ -151,7 +167,9 @@ export class MotionTimeline {
    if(e.emote){const m=e.emote;if(!emoteEligible(f,context)||(isSignatureEmote(m.id)&&profileOf(f,context)!=='frank')||hit||winner===f||waveChanged||practiceReset||accent||!quietRoles.has(primary.id)||now-m.at>=m.duration)e.emote=undefined
     else primary={id:m.id,phase:Math.max(0,(now-m.at)/m.duration)}
    }
-   const target=hit?.directional&&/^H0[1-7]$/.test(primary.id)?{...primary,overlay:{id:hit.directional,phase:primary.phase}}:accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
+   const milestone=e.milestoneAt!==undefined&&now-e.milestoneAt<.65&&!accent&&!e.emote&&quietRoles.has(primary.id)
+   if(milestone)primary={id:'M01',phase:now/1.8}
+   const target=milestone?{...primary,overlay:{id:'S10',phase:Math.max(0,(now-e.milestoneAt!)/.65)}}:hit?.directional&&/^H0[1-7]$/.test(primary.id)?{...primary,overlay:{id:hit.directional,phase:primary.phase}}:accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
    const token=target.id+':'+(target.holdSource??'')+':'+(target.overlay?.id??'')
    // One bounded visual fade, rebase interrupted transitions on the exact
    // previously composed pose. New attacks finish fading before impact.
@@ -163,6 +181,6 @@ export class MotionTimeline {
    if(e.fade&&now-e.fade.at>=e.fade.duration)e.fade=undefined
    e.selection=e.fade?{...target,blend:{from:e.fade.from,weight:Math.max(0,Math.min(1,(now-e.fade.at)/e.fade.duration))}}:target
   }
-  if(context){this.previousWave=context.wave;this.previousPracticeTarget=context.practiceTarget;this.previousComboCount=context.combo.comboCount}
+  if(context){this.previousWave=context.wave;this.previousSession=context.session;this.previousMode=context.mode;this.previousPracticeTarget=context.practiceTarget;this.previousComboCount=context.combo.comboCount}
  }
 }

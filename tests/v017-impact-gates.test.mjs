@@ -23,7 +23,7 @@ test('low-health quiet loop derives from HP and never overrides an actual attack
 })
 test('A09 role and original source pack are unchanged',async()=>{
  const {motionRoles,motionSources}=await import('../src/characters/motion-foundation.ts'),{createHash}=await import('node:crypto')
- const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!id.startsWith('FRK')&&!/^H(?:0[89]|1[0-3])$/.test(id))),names=new Set(Object.values(roles).map(r=>r.source)),sources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>names.has(id)))
+ const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!id.startsWith('FRK')&&!/^H(?:0[89]|1[0-3])$/.test(id)&&!/^S(?:08|09|10|11)$/.test(id))),names=new Set(Object.values(roles).map(r=>r.source)),sources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>names.has(id)))
  assert.equal(Object.keys(roles).length,106);assert.equal(Object.keys(sources).length,79);assert.equal(createHash('sha256').update(JSON.stringify({roles,sources})).digest('hex'),'efac419acae21031e75b6955a21415790ac71f5910d89f1f68ecb68dff2226ad')
 })
 test('directional additions are forbidden over attacks, KO, and non-hit roles',()=>{

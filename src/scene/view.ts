@@ -208,11 +208,12 @@ export class View {
     this.galleryEmote={model,id,at:time,duration:emoteDuration[id]};return true
   }
   private context(g:Arena,emoteAllowed=true):MotionContext {
-    return {wave:g.wave,session:g.session.kind,combatCt:g.combatCt,practiceTarget:g.session.kind==='practice'?g.enemies[0]?.id:undefined,combo:g.combos.snapshot(g.combatCt,g.player.kills),playerReady:g.playerReady,emoteAllowed:emoteAllowed&&!this.reducedMotion(),signatureContext:this.signatureContext&&!this.reducedMotion(),profileFor:f=>this.actors.get(f)?.costume.motionProfile}
+    return {mode:g.mode,result:g.result,wave:g.wave,session:g.session.kind,combatCt:g.combatCt,practiceTarget:g.session.kind==='practice'?g.enemies[0]?.id:undefined,combo:g.combos.snapshot(g.combatCt,g.player.kills),playerReady:g.playerReady,emoteAllowed:emoteAllowed&&!this.reducedMotion(),presentationAllowed:!this.reducedMotion(),signatureContext:this.signatureContext&&!this.reducedMotion(),profileFor:f=>this.actors.get(f)?.costume.motionProfile}
   }
   requestGameEmote(g:Arena,id:string,allowed:boolean){
     return this.emoteSupported(g.player)&&this.motionTimeline.requestEmote(g.player,id,this.context(g,allowed))
   }
+  requestRetryGesture(g:Arena){return this.emoteSupported(g.player)&&this.motionTimeline.requestRetryGesture(g.player,this.context(g))}
   cancelEmotes(){this.galleryEmote=undefined;this.motionTimeline.cancelEmote()}
   cameraState() {
     return {

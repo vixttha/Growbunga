@@ -5,16 +5,29 @@ import {build} from 'esbuild'
 export async function frankPoseProof(browser,url,assetPath='assets/fighters/frank.glb'){
  const bundle=(await build({entryPoints:['tests/v017-frank-pose-entry.ts'],bundle:true,write:false,format:'iife'})).outputFiles[0].text
  const context=await browser.newContext({offline:browser.browserType().name()!=='webkit',viewport:{width:800,height:600}})
- const unexpected=[]
- await context.route(/^https?:\/\//,async route=>{unexpected.push(route.request().url());await route.abort('internetdisconnected')})
+ const unexpected=[], errors=[]
+ const started=performance.now()
+ let phase='route'
  try {
+  await context.route(/^https?:\/\//,async route=>{unexpected.push(route.request().url());await route.abort('internetdisconnected')})
+  phase='new-page'
   const page=await context.newPage()
-  await page.goto(url,{waitUntil:'domcontentloaded'})
+  page.on('pageerror',error=>errors.push(error.message))
+  phase='navigation'
+  const navigationStarted=performance.now()
+  console.error(`FRANK-POSE NAVIGATION START ${assetPath} (${browser.browserType().name()})`)
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000})
+  console.error(`FRANK-POSE NAVIGATION END ${assetPath} ${Math.round(performance.now()-navigationStarted)}ms`)
+  phase='ready'
+  await page.waitForFunction(()=>typeof window.advanceTime==='function'&&typeof window.render_game_to_text==='function')
   await page.evaluate(()=>window.advanceTime(0))
+  phase='witness'
   await page.evaluate(bundle)
   const encoded=readFileSync(assetPath).toString('base64')
   const receipt=await page.evaluate(async data=>await window.probeFrank(Array.from(Uint8Array.from(atob(data),c=>c.charCodeAt(0)))),encoded)
+  phase='assertions'
   assert.deepEqual(unexpected,[])
+  assert.deepEqual(errors,[])
   const result=receipt.rows
   assert.equal(result.length,1690)
   assert.equal(receipt.lifecycleCycles,100)
@@ -37,6 +50,9 @@ export async function frankPoseProof(browser,url,assetPath='assets/fighters/fran
   assert.equal(motion.length,1560)
   for(const row of motion) assert.ok(row.angle>=0.01,'Frozen existing attack pose: '+JSON.stringify(row))
   return {cases:result.length,neutral:neutral.length,moving:result.length-neutral.length-motion.length,attack:motion.length,lifecycleCycles:receipt.lifecycleCycles,minimumGroundY:Math.min(...result.map(x=>x.min[1])),minAttackAngle:Math.min(...motion.map(x=>x.angle)),rows:result}
+ }catch(error){
+  console.error(`FRANK-POSE FAILURE ${assetPath} phase=${phase} elapsed=${Math.round(performance.now()-started)}ms contextCount=${browser.contexts().length} pageErrors=${errors.length}`)
+  throw error
  }finally{await context.close()}
 }
 

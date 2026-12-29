@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { cadenceReplay } from './cadence-replay.mjs'
 import { renderedEndurance } from './render-endurance.mjs'
+import { frankPoseProof, actualFrankImportProof } from './v017-frank-proof.mjs'
 import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
@@ -1125,6 +1126,16 @@ if (browser) {
     await probe('P15-01-CADENCE-PARITY', () => cadenceReplay(browser,url))
     await probe('P15-02-RENDERED-LIFECYCLE-ENDURANCE', async () =>
       JSON.stringify(await renderedEndurance(browser,url)))
+    await probe('P17-02-FRANK-CANONICAL-GROWTH-CONTACT', async () => {
+      const {rows, ...summary} = await frankPoseProof(browser,url)
+      return JSON.stringify(summary)
+    })
+    await probe('CT04-NEUTRAL-TEMPLATE-CANONICAL-POSE', async () => {
+      const {rows, ...summary} = await frankPoseProof(browser,url,'authoring/template/Growbunga-Master-Rig.glb')
+      return JSON.stringify(summary)
+    })
+    await probe('P17-02-PRODUCTION-FRANK-IMPORT',async () =>
+      JSON.stringify(await actualFrankImportProof(browser,url)))
   } finally {
     await browser.close()
   }

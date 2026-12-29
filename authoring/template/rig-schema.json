@@ -1,0 +1,85 @@
+{
+  "schema": "growbunga-canonical-rig-v1",
+  "requiredParents": {
+    "Hips": null,
+    "Spine": "Hips",
+    "Chest": "Spine",
+    "Neck": "Chest",
+    "Head": "Neck",
+    "LeftUpperArm": "Chest",
+    "LeftForearm": "LeftUpperArm",
+    "LeftHand": "LeftForearm",
+    "RightUpperArm": "Chest",
+    "RightForearm": "RightUpperArm",
+    "RightHand": "RightForearm",
+    "LeftUpperLeg": "Hips",
+    "LeftLowerLeg": "LeftUpperLeg",
+    "LeftFoot": "LeftLowerLeg",
+    "RightUpperLeg": "Hips",
+    "RightLowerLeg": "RightUpperLeg",
+    "RightFoot": "RightLowerLeg"
+  },
+  "optionalParents": {
+    "LeftShoulder": "Chest",
+    "RightShoulder": "Chest",
+    "LeftToe": "LeftFoot",
+    "RightToe": "RightFoot"
+  },
+  "gameRoot": {
+    "name": "GAME_ROOT",
+    "skinJoint": false
+  },
+  "coordinateSystem": {
+    "blender": {
+      "up": "+Z",
+      "forward": "-Y"
+    },
+    "gltf": {
+      "up": "+Y",
+      "forward": "+Z"
+    },
+    "left": "actor-relative +X"
+  },
+  "growthRegions": [
+    "LeftUpperArm",
+    "RightUpperArm",
+    "LeftUpperLeg",
+    "RightUpperLeg",
+    "Neck"
+  ],
+  "glbLimits": {
+    "fileBytes": 33554432,
+    "jsonBytes": 2097152,
+    "nodes": 1024,
+    "depth": 64,
+    "accessors": 1024,
+    "bufferViews": 1024,
+    "meshes": 256,
+    "primitives": 512,
+    "materials": 128,
+    "textures": 32,
+    "images": 32,
+    "skins": 32,
+    "joints": 256,
+    "vertices": 250000,
+    "triangles": 500000,
+    "accessorBytes": 67108864,
+    "textureSide": 4096,
+    "texturePixels": 16777216,
+    "restHeight": 1.8,
+    "restHorizontalExtent": 7.2
+  },
+  "resourceLimits": {
+    "characters": 4,
+    "sources": 8,
+    "sourceBytes": 134217728,
+    "resourceBytes": 268435456
+  },
+  "roleTargets": {
+    "firstShared": 88,
+    "firstSignature": 12,
+    "fullShared": 120,
+    "fullSignature": 30
+  },
+  "animationTracksInPublicGlb": false
+}

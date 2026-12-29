@@ -30,7 +30,7 @@ export function validateMasterRig(data:ArrayBuffer) {
   for(const i of skin.joints){
     const name=g.nodes[i].name
     if(!name||!roleNames.has(name))fail('unknown canonical skin joint')
-    if(roles.has(name!))fail('duplicate role '+name)
+    if(roles.has(name!)||g.nodes.filter(n=>n.name===name).length!==1)fail('duplicate role '+name)
     roles.set(name!,i)
   }
   for(const [role,expected] of Object.entries(REQUIRED_PARENTS)){
@@ -72,8 +72,24 @@ export function validateMasterRig(data:ArrayBuffer) {
     const p=parent.get(i)
     if(p!==undefined)matrix.premultiply(world(p))
     if(!matrix.elements.every(Number.isFinite)||matrix.determinant()<=0)fail('canonical rest transform must be finite and right-handed')
+    const axes=[0,1,2].map(k=>new Vector3().setFromMatrixColumn(matrix,k))
+    const lengths=axes.map(a=>a.length()),min=Math.min(...lengths),max=Math.max(...lengths)
+    if(min<=1e-9||max/min>1.0001)fail('nonuniform or near-zero canonical rest scale')
+    axes.forEach(a=>a.normalize())
+    if(Math.abs(axes[0].dot(axes[1]))>1e-4||Math.abs(axes[0].dot(axes[2]))>1e-4||Math.abs(axes[1].dot(axes[2]))>1e-4)fail('non-orthogonal canonical rest basis')
     worldCache.set(i,matrix)
     return matrix
+  }
+  const point=(name:string)=>new Vector3().setFromMatrixPosition(world(roles.get(name)!))
+  const hips=point('Hips'),head=point('Head'),height=head.y-hips.y
+  if(height<=1e-7)fail('head must lie above hips in glTF +Y-up rest')
+  // Exact canonical names must match actual actor-relative sides, not merely
+  // a pair of mirrored strings. Normalize the threshold to the torso span.
+  for(const [side,sign] of [['Left',1],['Right',-1]] as const) {
+    for(const region of ['UpperArm','UpperLeg','Foot']) {
+      if(sign*(point(side+region).x-hips.x)<=height*1e-5)fail('wrong anatomical side for '+side+region)
+    }
+    if(point(side+'Foot').y>=hips.y)fail('foot must be below hips')
   }
   const acc=g.accessors[skin.inverseBindMatrices!],ibv=g.bufferViews[acc.bufferView]
   const start=binStart+(ibv.byteOffset??0)+(acc.byteOffset??0)
@@ -84,7 +100,8 @@ export function validateMasterRig(data:ArrayBuffer) {
   const weighted=new Set<number>()
   let meshCount=0
   for(const [index,n] of g.nodes.entries()){
-    if(n.skin!==0||n.mesh===undefined)continue
+    if(n.mesh===undefined)continue
+    if(n.skin!==0)fail('unskinned canonical mesh; attachments require separate validation')
     const expected=world(index).elements
     for(const bind of binds)if(bind.elements.some((v,i)=>!Number.isFinite(v)||Math.abs(v-expected[i])>1e-5*Math.max(1,Math.abs(expected[i]))))fail('inverse bind disagrees with mesh rest transform')
     meshCount++

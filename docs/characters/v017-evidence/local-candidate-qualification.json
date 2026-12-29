@@ -1,0 +1,20 @@
+{
+  "scope": "P17-00–02 and CT-00–04 scoped canonical Frank and neutral creator preflight",
+  "status": "local candidate verified; public CI pending",
+  "node": "24.24.0",
+  "unitTests": 272,
+  "unitPassed": 272,
+  "mechanicalAndBrowserProbes": 52,
+  "probesPassed": 52,
+  "staticFindings": 0,
+  "doubleBuildSha256": "2b29b046d228cb85bbbc743028fad3ae541d64486baf413d3958adc0830ed89c",
+  "poseRows": 3380,
+  "nonFrozenAttackRows": 3120,
+  "cloneLifecycleCycles": 200,
+  "actualFrankLayouts": [{"width":1280,"height":720},{"width":390,"height":844},{"width":844,"height":390}],
+  "khronosValidatorVersion": "2.0.0-dev.3.10",
+  "khronosFrank":{"errors":0,"warnings":2,"infos":1},
+  "khronosNeutral":{"errors":0,"warnings":1,"infos":1},
+  "fullAuthoredMotionRoles":0,
+  "note":"This receipt does not certify a completed 150-role pack, physical mobile FPS, or changing arbitrary custom rigs. Native public runner and WebKit evidence pending."
+}

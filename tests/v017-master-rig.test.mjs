@@ -74,3 +74,26 @@ test('full tier rejects positive weights only on the parent (not Head itself)',(
  assert.ok(validateGlb(b))
  assert.throws(()=>validateMasterRig(b),/no direct positive weights on Head/)
 })
+test('full tier rejects swapped left/right semantic labels despite valid hierarchy',()=>{
+ const b=mutate(frank,j=>{for(const n of j.nodes){if(n.name?.startsWith('Left'))n.name=n.name.replace('Left','Right');else if(n.name?.startsWith('Right'))n.name=n.name.replace('Right','Left')}})
+ assert.ok(validateGlb(b))
+ assert.throws(()=>validateMasterRig(b),/wrong anatomical side/)
+})
+test('full tier rejects non-skin scene node masquerading as a required joint',()=>{
+ const b=mutate(frank,j=>{const i=j.nodes.findIndex(n=>n.mesh!==undefined);j.nodes[i].name='Hips'})
+ assert.ok(validateGlb(b))
+ assert.throws(()=>validateMasterRig(b),/duplicate role Hips/)
+})
+test('full tier rejects a differently scaled canonical rest axis',()=>{
+ const b=mutate(frank,j=>{j.nodes.find(n=>n.name==='Chest').scale=[1,1.2,1]})
+ assert.ok(validateGlb(b))
+ assert.throws(()=>validateMasterRig(b),/nonuniform or near-zero canonical rest scale/)
+})
+test('full tier rejects detached optional shoulder role',()=>{
+ const b=mutate(template,j=>{
+  const shoulder=j.nodes.findIndex(n=>n.name==='LeftShoulder'),arm=j.nodes.findIndex(n=>n.name==='LeftUpperArm'),chest=j.nodes.findIndex(n=>n.name==='Chest')
+  j.nodes[shoulder].children=j.nodes[shoulder].children.filter(x=>x!==arm);j.nodes[chest].children.push(arm)
+ })
+ assert.ok(validateGlb(b))
+ assert.throws(()=>validateMasterRig(b),/unused shoulder/)
+})

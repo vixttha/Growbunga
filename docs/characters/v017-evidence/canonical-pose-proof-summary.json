@@ -1,0 +1,28 @@
+{
+  "frank": {
+    "cases": 1690,
+    "neutral": 26,
+    "moving": 104,
+    "attack": 1560,
+    "lifecycleCycles": 100,
+    "minimumGroundY": -0.004989972061290704,
+    "minAttackAngle": 0.02389583222272003,
+    "full_receipt_sha256": "4cdb69b9cf0d7c70ca171eca604ca8312707aa384f0a485db6b851e31c63c04f",
+    "pose_ms_cloud_p95": 7.43499999998312,
+    "performance_note": "Pose-only cloud Chromium time, not physical device FPS.",
+    "rest_visual_contact_sheet": "pose-final-frank-contact-sheet.png"
+  },
+  "neutral": {
+    "cases": 1690,
+    "neutral": 26,
+    "moving": 104,
+    "attack": 1560,
+    "lifecycleCycles": 100,
+    "minimumGroundY": -0.004920174661681265,
+    "minAttackAngle": 0.28049932871980243,
+    "full_receipt_sha256": "5e1b21047dd21c5fc1f6b7402dd4c608b6d87ae1edde010a4e0b9cc91ca2f510",
+    "pose_ms_cloud_p95": 1.2999999999825378,
+    "performance_note": "Pose-only cloud Chromium time, not physical device FPS.",
+    "rest_visual_contact_sheet": "pose-final-template-contact-sheet.png"
+  }
+}

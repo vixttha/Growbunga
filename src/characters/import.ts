@@ -5,6 +5,7 @@ import type { Costume } from './mascot.ts'
 import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
+import { mayUseCanonicalPose, createCanonicalPose, isCanonicalFixture } from './canonical-pose.ts'
 
 const labels = ['Left arm', 'Right arm', 'Left leg', 'Right leg', 'Neck']
 const xAxis = new T.Vector3(1, 0, 0)
@@ -204,7 +205,10 @@ export function estimateGlb(data: ArrayBuffer) {
   return {
     templateBytes: data.byteLength + profile.viewBytes + profile.accessorBytes +
       profile.texturePixels * 12 + profile.nodes * 4096,
-    instanceBytes: Math.max(4096, profile.nodes * 4096),
+    instanceBytes: Math.max(4096, profile.nodes * 4096) +
+      // Conservative accounting for four influence-region vertex lists and
+      // 32 bounded stance cache entries, even before the asset digest is read.
+      (mayUseCanonicalPose(data.byteLength) ? profile.vertices * 64 + 131072 : 0),
   }
 }
 
@@ -343,6 +347,7 @@ export async function importFighter(file: File) {
 
 export async function decodeFighter(data: ArrayBuffer) {
   validateGlb(data)
+  const canonicalFixture = await isCanonicalFixture(data)
   const manager = new T.LoadingManager()
   const resources = resourceSet()
   const urls = new Set<string>()
@@ -525,6 +530,7 @@ export async function decodeFighter(data: ArrayBuffer) {
         model.traverse((obj) => {
           if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
         })
+        const canonical = canonicalFixture ? createCanonicalPose(root,rig,model,selected,joints,baseScale) : undefined
         let disposed = false
         return {
           root,
@@ -534,6 +540,7 @@ export async function decodeFighter(data: ArrayBuffer) {
             // stretch only the mapped limb bone rather than uniformly scaling the whole model.
             rig.scale.set(baseScale, baseScale, baseScale)
             rig.position.set(0, 0, 0)
+            canonical?.prepare(f.levels)
             for (const [i, bone] of selected.entries()) {
               const side = i % 2 === 0 ? 1 : -1
               const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
@@ -545,10 +552,12 @@ export async function decodeFighter(data: ArrayBuffer) {
                 : 0
               const length = Math.min(12, f.levels[i])
               const r = rest[i]
-              bone.quaternion.copy(r.rotation)
-              bone.position.copy(r.position)
-              bone.scale.copy(r.scale)
-              bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
+              if(!canonical) {
+                bone.quaternion.copy(r.rotation)
+                bone.position.copy(r.position)
+                bone.scale.copy(r.scale)
+                bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
+              }
               tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * 1.35 : -progress * 1.7)
               if (i < 2) {
                 tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
@@ -568,6 +577,7 @@ export async function decodeFighter(data: ArrayBuffer) {
               }
               bone.quaternion.premultiply(tmpRot)
             }
+            canonical?.clampContact(f.death?[]:f.attacks,f.facing)
             applyKnockout(root, f)
           },
           dispose() {

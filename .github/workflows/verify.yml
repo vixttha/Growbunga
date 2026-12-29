@@ -209,6 +209,10 @@ jobs:
         env:
           GROWBUNGA_BROWSER: webkit
         run: npm run test:mobile
+      - name: Actual canonical Frank and neutral template WebKit validation
+        working-directory: macos-node24
+        timeout-minutes: 6
+        run: node tests/v017-webkit-proof.mjs
       - name: Bind actual Mac Node 24 artifact and browser observations
         working-directory: macos-node24
         run: node tests/write-build-receipt.mjs macos-26 24

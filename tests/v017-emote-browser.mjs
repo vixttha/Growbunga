@@ -29,6 +29,11 @@ export async function actualEmoteProof(browser,url){
    const before=(await read()).record;await page.locator('#openBook').click();await page.locator('[data-recipe="B01"] button').first().click();await advance(600)
    assert.equal((await read()).session,'practice')
    assert.equal(await page.locator('#cameraTools #openEmotes').count(),1,'emote button must not widen top status controls')
+   assert.equal(await page.locator('#cameraTools #leavePractice').count(),1,'practice controls must share the wrapping row')
+   // Every visible tool must own its center hit target and stay inside the actual viewport.
+   const cameraHits=await page.evaluate(()=>[...document.querySelectorAll('#cameraTools button')].filter(b=>!b.hidden).map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:b.id,visible:r.width>0&&r.height>0,inside:r.x>=0&&r.y>=0&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5,receives:hit===b||b.contains(hit)}}))
+   assert.equal(cameraHits.length,6);assert.ok(cameraHits.every(x=>x.visible&&x.inside&&x.receives),JSON.stringify(cameraHits))
+
    const toolsOverlap=await page.evaluate(()=>{const a=document.querySelector('.stats').getBoundingClientRect(),b=document.querySelector('#tools').getBoundingClientRect();return a.right>b.left&&a.bottom>b.top})
    assert.equal(toolsOverlap,false,'status and tools overlap')
    const chosen=mobile?['E01','E05','E09','E11','E16','E24']:roleIDs

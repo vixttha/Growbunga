@@ -1,0 +1,32 @@
+// Exact image evidence set for the fixed-camera artist witness. This is not a
+// model admission or runtime authority. Keep the stage count equal to the
+// implemented Frank signature registry; tests bind it to actual source IDs.
+import assert from 'node:assert/strict'
+export const artistSignatureCount=23
+const orientations=['front','side','back']
+const ids=(prefix,start,count)=>Array.from({length:count},(_,i)=>prefix+String(start+i).padStart(2,'0'))
+const always=['M01','A01','S03']
+const shared=[...ids('M',16,6),...ids('H',8,6),...ids('H01+H',8,4),...ids('S',8,4),'M01+S10',...ids('U',1,4),...ids('M01+U',1,4),...ids('E',1,36)]
+export function expectedArtistImageKeys(name,signatureCount=artistSignatureCount){
+ if(name!=='Frank'&&!/^GB-T0[1-6]$/.test(name))throw Error('Unknown artist asset')
+ if(!Number.isInteger(signatureCount)||signatureCount<1||signatureCount>30)throw Error('Invalid Frank signature count')
+ const frank=name==='Frank'
+ return [...always.flatMap(id=>orientations.map(view=>id+'-'+view)),...shared.flatMap(id=>(frank?orientations:['front']).map(view=>id+'-'+view)),...(frank?ids('FRK',1,signatureCount).flatMap(id=>orientations.map(view=>id+'-'+view)):[])]
+}
+export function verifyArtistImageKeys(name,keys,signatureCount=artistSignatureCount){
+ const expected=expectedArtistImageKeys(name,signatureCount)
+ assert.ok(Array.isArray(keys),'Artist image keys must be an array')
+ assert.equal(new Set(keys).size,keys.length,'Duplicate artist image identity')
+ assert.deepEqual([...keys].sort(),expected.sort(),'Missing or unexpected artist image identity')
+ return expected.length
+}
+export function decodeArtistPng(url){
+ assert.equal(typeof url,'string')
+ assert.match(url,/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/)
+ const bytes=Buffer.from(url.slice('data:image/png;base64,'.length),'base64')
+ assert.ok(bytes.length>33,'Truncated artist PNG')
+ assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
+ assert.equal(bytes.subarray(12,16).toString('ascii'),'IHDR')
+ assert.equal(bytes.readUInt32BE(16),256);assert.equal(bytes.readUInt32BE(20),256)
+ return bytes
+}

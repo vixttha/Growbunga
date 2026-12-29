@@ -614,3 +614,7 @@ button:focus-visible {outline:3px solid #63ffe2;outline-offset:3px;}
 #emotePanel .emoteNote {color:#e6d7ff;}
 .touch-play #emotePanel {max-height:min(48dvh,calc(100dvh - 190px));}
 @media(max-height:520px){#emotePanel{top:max(6px,env(safe-area-inset-top));max-height:calc(100dvh - 20px);width:min(300px,calc(100vw - 16px))}.touch-play #emotePanel{max-height:48dvh;}}
+
+#menu #openEmotes {margin-top:6px;min-height:44px;font-size:14px;}
+#cameraTools #openEmotes {min-height:44px;min-width:44px;}
+@media(max-width:480px){#cameraTools {gap:3px;}#cameraTools button {padding:5px 6px;}}

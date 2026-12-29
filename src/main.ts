@@ -143,6 +143,8 @@ function change(next: typeof state) {
   el('hud').hidden = state !== 'game'
   el('pause').hidden = state !== 'game'
   el('openEmotes').hidden=state!=='menu'&&state!=='game'
+  if(state==='game') el('cameraTools').append(el('openEmotes'))
+  else el('openBook').after(el('openEmotes'))
   el('cover').hidden = state !== 'pause' && state !== 'end'
   el('resume').hidden = state !== 'pause'
   el('retry').hidden = state !== 'end'
@@ -511,7 +513,7 @@ window.addEventListener('keydown', (e) => {
   }
   if(!el('emotePanel').hidden){
     if(e.code==='Escape'){e.preventDefault();view.cancelEmotes();closeEmotes();return}
-    if(e.target instanceof HTMLElement&&e.target.closest('#emotePanel'))return
+    if ((e.target instanceof HTMLElement) && e.target.closest('#emotePanel')) return
   }
   if(e.code==='KeyB'&&(state==='menu'||state==='game')){e.preventDefault();openEmotes();return}
   if(state==='book'){if(e.code==='Escape'){e.preventDefault();closeBook()}return}
@@ -559,6 +561,8 @@ function aimAt(x:number,y:number) {
   view.cursor.set(Math.max(-1,Math.min(1,(x-r.left)/Math.max(1,r.width)*2-1)),Math.max(-1,Math.min(1,1-(y-r.top)/Math.max(1,r.height)*2)))
 }
 window.addEventListener('mousemove', e => {
+  // UI pointer traversal is not an aim command. Preserve camera/arena aim while selecting emotes.
+  if ((e.target instanceof Element) && e.target.closest('#emotePanel, #openEmotes')) return
   // Touch-generated compatibility mouse events must not overwrite persistent aim.
   if ((e as MouseEvent & {sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents) return
   aimAt(e.clientX,e.clientY)

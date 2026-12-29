@@ -28,6 +28,9 @@ export async function actualEmoteProof(browser,url){
    assert.match(await page.locator('#emoteAvailability').textContent(),/reduced.motion/i);await close();await page.emulateMedia({reducedMotion:'no-preference'})
    const before=(await read()).record;await page.locator('#openBook').click();await page.locator('[data-recipe="B01"] button').first().click();await advance(600)
    assert.equal((await read()).session,'practice')
+   assert.equal(await page.locator('#cameraTools #openEmotes').count(),1,'emote button must not widen top status controls')
+   const toolsOverlap=await page.evaluate(()=>{const a=document.querySelector('.stats').getBoundingClientRect(),b=document.querySelector('#tools').getBoundingClientRect();return a.right>b.left&&a.bottom>b.top})
+   assert.equal(toolsOverlap,false,'status and tools overlap')
    const chosen=mobile?['E01','E05','E09','E11','E16','E24']:roleIDs
    for(const id of chosen){
     const prior=await read();await open();await select(id);await advance(150);const s=await read()

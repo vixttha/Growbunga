@@ -11,7 +11,7 @@ type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
 type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent}
 export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
 const letters='JKQEH'
-const quietRoles=new Set(['M01','M14','M15','S02'])
+const quietRoles=new Set(['M01','M07','M08','M14','M15','S02'])
 export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9})
 const emoteEligible=(f:Fighter,c:MotionContext|undefined)=>!!c&&c.playerReady===true&&c.emoteAllowed===true&&f.player&&f.alive&&!f.moving&&!f.attacks.length&&!f.death&&f.stun<=0
 const roleByAbility:Record<Ability,string>={MOMENTUM:'B01',CROWD_BREAKER:'B02',BIG_FINALE:'B03'}

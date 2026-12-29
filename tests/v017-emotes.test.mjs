@@ -64,10 +64,19 @@ test('A05 cancels when pending attack/recovery, state exit, reset or fighter rep
  const next=new Fighter(0,0,0,0);t.update([next],1/60,undefined,context());assert.notEqual(t.selection(next).id,'E04');
 });
 test('A05 actual Arena simulation is identical with and without voluntary emote playback',async()=>{
- const {Arena}=await import('../src/game/arena.ts');const a=new Arena('Survival',0,()=>{},{kind:'practice',drill:'duel'}),b=new Arena('Survival',0,()=>{},{kind:'practice',drill:'duel'}),ta=new MotionTimeline(),tb=new MotionTimeline()
- const tick=(g,t,move=0)=>{g.stepFixed(move,0,0,[]);t.update(g.visualFighters,1/60,undefined,{...context(g.playerReady),combatCt:g.combatCt,practiceTarget:g.enemies[0]?.id,combo:g.combos.snapshot(g.combatCt,g.player.kills)})}
- const snap=g=>({player:g.player,enemies:g.enemies,corpses:g.corpses,time:g.time,combatTick:g.combatTick,wave:g.wave,result:g.result,combos:g.combos.snapshot(g.combatCt,g.player.kills)})
+ const {Arena}=await import('../src/game/arena.ts');const a=new Arena('Survival',0,()=>{},{kind:'practice',drill:'duel'}),b=new Arena('Survival',0,()=>{},{kind:'practice',drill:'duel'}),ta=new MotionTimeline(),tb=new MotionTimeline();
+ const tick=(g,t,move=0)=>{g.stepFixed(move,0,0,[]);t.update(g.visualFighters,1/60,undefined,{...context(g.playerReady),combatCt:g.combatCt,practiceTarget:g.enemies[0]?.id,combo:g.combos.snapshot(g.combatCt,g.player.kills)})};
+ const snap=g=>({player:g.player,enemies:g.enemies,corpses:g.corpses,time:g.time,combatTick:g.combatTick,wave:g.wave,result:g.result,combos:g.combos.snapshot(g.combatCt,g.player.kills)});
  for(let i=0;i<60;i++){tick(a,ta);tick(b,tb)}
  for(const id of ids){assert.ok(ta.requestEmote(a.player,id,context(a.playerReady)),id);for(let i=0;i<180;i++){tick(a,ta);tick(b,tb);assert.deepEqual(snap(a),snap(b),id)}}
- assert.ok(ta.requestEmote(a.player,'E01',context(a.playerReady)));tick(a,ta);tick(b,tb);assert.ok(a.queueAttack(0,0));assert.ok(b.queueAttack(0,0));tick(a,ta);tick(b,tb);assert.equal(ta.selection(a.player).id,'A01');assert.deepEqual(snap(a),snap(b))
-})
+ assert.ok(ta.requestEmote(a.player,'E01',context(a.playerReady)));tick(a,ta);tick(b,tb);assert.ok(a.queueAttack(0,0));assert.ok(b.queueAttack(0,0));tick(a,ta);tick(b,tb);assert.equal(ta.selection(a.player).id,'A01');assert.deepEqual(snap(a),snap(b));
+});
+test('A05 aiming in place is not a movement command and does not cancel emotes',()=>{
+ const {f,t}=fixture();assert.equal(t.requestEmote(f,'E01',context()),true);
+ // Same exact failure family as real browser: UI click moves the aim before the next tick.
+ f.facing+=1.2;t.update([f],1/60,undefined,context());
+ assert.equal(t.selection(f).id,'E01');
+ t.cancelEmote(f);t.update([f],1/60,undefined,context());
+ assert.equal(t.requestEmote(f,'E02',context()),true,'turn-only state must be eligible');
+ t.update([f],1/60,undefined,context());assert.equal(t.selection(f).id,'E02');
+});

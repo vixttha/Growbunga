@@ -5,7 +5,6 @@
  */
 import { createHash } from 'node:crypto'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
-import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { motionRoles, motionSources } from '../src/characters/motion-foundation.ts'
@@ -149,8 +148,7 @@ const sourceFiles = [
   'authoring/motion/Growbunga-150-Frank-Source-Actions.blend'
 ]
 const hashes = Object.fromEntries(await Promise.all(sourceFiles.map(async file => [file, await sha256(file)])))
-let commit = process.env.GITHUB_SHA ?? 'unknown'
-try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() } catch {}
+const commit = process.env.GITHUB_SHA ?? 'unknown'
 const manifest = {
   schemaVersion: 1,
   auditId: '150-animation-v0.0.1',

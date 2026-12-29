@@ -10,7 +10,7 @@ doc=json.loads(source.read_text())
 rigs=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
 assert len(rigs)==1
 rig=rigs[0];rig.animation_data_clear();rig.animation_data_create()
-assert len(doc['motionSources']) in (21,40,64,76,88,91,96,100)
+assert len(doc['motionSources']) in (21,40,64,76,88,91,96,100,104)
 # glTF Y-up to Blender Z-up: X retained, Y maps +Z, Z maps -Y.
 axis=Quaternion((1,0,0),math.pi/2)
 for name,keys in doc['motionSources'].items():

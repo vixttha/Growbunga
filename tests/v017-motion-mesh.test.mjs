@@ -12,7 +12,7 @@ for(const asset of ['assets/fighters/frank.glb','authoring/template/Growbunga-Ma
    for(const phase of [0,.25,.5,.75,1]){f.levels=[...levels];if(g>=0)f.levels[g]=Math.round(phase*12);const before=JSON.stringify(f);c.poseMotion(f,{id,phase:id==='S04'?1:phase,holdSource:id==='S04'?'K05':undefined});assert.equal(JSON.stringify(f),before);c.root.updateMatrixWorld(true);box.setFromObject(c.root,true);assert.ok(box.min.y>=-.01,`${id} ${phase} floor ${box.min.y}`);assert.ok([...box.min.toArray(),...box.max.toArray()].every(Number.isFinite));const q=bones.flatMap(b=>[...b.quaternion.toArray(),...b.scale.toArray(),...b.position.toArray()]);assert.ok(q.every(Number.isFinite));hashes.push(q.map(x=>x.toFixed(4)).join(','));count++}
    if(id==='S02'||id==='S04')assert.equal(new Set(hashes).size,1,id);else assert.ok(new Set(hashes).size>1,'frozen role '+id)
   }
- }assert.equal(count,c.motionProfile==='frank'?1255:1135)}finally{c.dispose();a.dispose()}
+ }assert.equal(count,c.motionProfile==='frank'?1295:1175)}finally{c.dispose();a.dispose()}
 })
 test('production AssetManager preserves canonical motion capability through leased instances and disposal',async()=>{
  const {AssetManager}=await import('../src/characters/assets.ts');const {makeGlbFixture}=await import('./fixtures/glb-builder.mjs');const m=new AssetManager()

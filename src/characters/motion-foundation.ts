@@ -68,6 +68,10 @@ const motionData = {
  race_finale:[[0,rest],[.22,{LeftUpperArm:[-28,0,18],RightUpperArm:[-28,0,-18],LeftForearm:[-18,0,0],RightForearm:[-18,0,0],Chest:[-3,0,0]}],[.5,{LeftUpperArm:[-43,0,25],RightUpperArm:[-35,0,-24],LeftForearm:[-35,0,0],RightForearm:[-25,0,0],Head:[-8,4,0]}],[.76,{LeftUpperArm:[-16,0,8],RightUpperArm:[-23,0,-12],Head:[0,-4,0]}],[1,rest]],
  survival_nod:[[0,rest],[.23,{Neck:[-5,0,0],Head:[-6,0,0]}],[.5,{Neck:[6,0,0],Head:[9,0,0]}],[.78,{Neck:[-3,0,0],Head:[-4,0,0]}],[1,rest]],
  retry_ready:[[0,rest],[.28,{LeftUpperArm:[-25,0,9],LeftForearm:[-32,0,0],Head:[0,5,0]}],[.55,{LeftUpperArm:[-13,0,10],LeftForearm:[-43,0,0],Head:[-5,0,0]}],[.8,{LeftUpperArm:[-8,0,3],LeftForearm:[-14,0,0],Head:[2,0,0]}],[1,rest]],
+ unlock_momentum:[[0,rest],[.2,{Head:[-4,0,-5],Neck:[-4,0,0]}],[.5,{Head:[7,0,4],Neck:[5,0,0]}],[.75,{Head:[-4,0,-3]}],[1,rest]],
+ unlock_crowd:[[0,rest],[.23,{Head:[0,-14,0],Neck:[0,-5,0]}],[.5,{Head:[0,15,0],Neck:[0,5,0]}],[.76,{Head:[0,-6,0]}],[1,rest]],
+ unlock_finale:[[0,rest],[.2,{Head:[-10,0,0],Neck:[-6,0,0]}],[.48,{Head:[-16,4,0],Neck:[-8,0,0]}],[.78,{Head:[6,0,0],Neck:[3,0,0]}],[1,rest]],
+ unlock_stomp:[[0,rest],[.23,{LeftUpperLeg:[-5,0,0],RightUpperLeg:[-5,0,0],LeftLowerLeg:[10,0,0],RightLowerLeg:[10,0,0],Head:[4,0,0]}],[.5,{LeftLowerLeg:[5,0,0],RightLowerLeg:[5,0,0],Head:[9,0,0]}],[.75,{Head:[-3,0,0]}],[1,rest]],
 } satisfies Record<string,Source>
 export const motionSources = Object.freeze(Object.fromEntries(Object.entries({...motionData,...emoteSources,...signatureSources}).map(([id,keys])=>[id,freezeSource(keys)])))
 type Method='authored'|'mirror'|'shared'|'procedural'
@@ -88,7 +92,8 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
  ...Object.fromEntries(Object.entries(signatureRoleSources).map(([id,source])=>[id,role(source,'authored',id==='FRK01'?'L':'O')])),
  M16:role('guard_switch_l'),M17:role('guard_switch_l','mirror'),M18:role('forward_to_l'),M19:role('forward_to_l','mirror'),M20:role('backward_to_l'),M21:role('backward_to_l','mirror'),
  H08:role('brace_front'),H09:role('brace_back'),H10:role('brace_side_l'),H11:role('brace_side_l','mirror'),H12:role('stun_settle'),H13:role('low_health_guard','authored','L'),
- S08:role('boss_salute'),S09:role('race_finale'),S10:role('survival_nod'),S11:role('retry_ready')
+ S08:role('boss_salute'),S09:role('race_finale'),S10:role('survival_nod'),S11:role('retry_ready'),
+ U01:role('unlock_momentum'),U02:role('unlock_crowd'),U03:role('unlock_finale'),U04:role('unlock_stomp')
 })
 const rad=Math.PI/180
 const toQuat=(a:Angles|undefined)=>a?new Quaternion().setFromEuler(new Euler(a[0]*rad,a[1]*rad,a[2]*rad,'XYZ')):new Quaternion()

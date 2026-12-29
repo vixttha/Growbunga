@@ -9,8 +9,8 @@ type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
 type Accent={id:string;at:number;duration:number;attackId?:number}
 type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
-type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number;milestoneAt?:number;milestonePending?:boolean;retryAt?:number}
-export type MotionContext=Readonly<{mode?:Mode;result?:'win'|'loss'|null;wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;presentationAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
+type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number;milestoneAt?:number;milestonePending?:boolean;retryAt?:number;unlockMask?:number;unlockProfile?:MotionProfile;unlockAttackId?:number;unlockQueue?:string[];unlockCue?:Accent}
+export type MotionContext=Readonly<{mode?:Mode;result?:'win'|'loss'|null;wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;presentationAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string;abilities?:Readonly<Partial<Record<Ability,Readonly<{unlocked:boolean}>>>>}>}>
 const letters='JKQEH'
 const directionTransitions=new Set<Transition>(['forwardToLeft','forwardToRight','backToLeft','backToRight'])
 const guardTransitions=new Set<Transition>(['guardLeft','guardRight'])
@@ -18,6 +18,8 @@ const quietRoles=new Set(['M01','M07','M08','M14','M15','S02','FRK01','H13'])
 export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9,E25:1.8,E26:2.1,E27:2.2,E28:2.0,E29:2.2,E30:2.0,E31:2.1,E32:2.2,E33:2.0,E34:2.2,E35:2.1,E36:2.4,FRK05:2.0,FRK06:2.0,FRK07:1.8,FRK08:2.0,FRK09:1.9,FRK10:1.8,FRK11:1.9,FRK12:2.1})
 const emoteEligible=(f:Fighter,c:MotionContext|undefined)=>!!c&&c.playerReady===true&&c.emoteAllowed===true&&f.player&&f.alive&&!f.moving&&!f.attacks.length&&!f.death&&f.stun<=0
 const profileOf=(f:Fighter,c?:MotionContext)=>c?.profileFor?c.profileFor(f):f.player?c?.motionProfile:undefined
+const unlockIds=['U01','U02','U03','U04'] as const
+const unlockAbilities:readonly Ability[]=['MOMENTUM','CROWD_BREAKER','BIG_FINALE']
 const roleByAbility:Record<Ability,string>={MOMENTUM:'B01',CROWD_BREAKER:'B02',BIG_FINALE:'B03'}
 export function localDirection(dx:number,dz:number,facing:number):Direction{
  const forward=dx*Math.sin(facing)+dz*Math.cos(facing),side=dx*Math.cos(facing)-dz*Math.sin(facing)
@@ -102,6 +104,20 @@ export class MotionTimeline {
    const hit=this.hits.get(f.id),a=f.attacks[0]
    if(!sameSession||context?.session!=='live'||context.mode!=='Survival'||context.presentationAllowed===false||context.result||a||hit||f.moving||!f.alive||f.death||f.stun>0||winner===f||e.emote){e.milestoneAt=undefined;e.milestonePending=false}
    if(e.milestonePending&&now-e.start>=.42&&e.transition==='wave'){e.milestonePending=false;e.milestoneAt=now}
+   if(dt>0&&f.player){
+    // Committed unlock edges only. Initial/practice observations seed the mask,
+    // never invent an award. A new accepted attack interrupts the old cue.
+    const abilities=context?.combo.abilities,profile=profileOf(f,context)
+    const mask=abilities?unlockAbilities.reduce((bits,id,i)=>bits|(abilities[id]?.unlocked?1<<i:0),0)|(f.levels[2]>=4||f.levels[3]>=4?8:0):undefined
+    const freshAttack=a?.id!==undefined&&a.id!==e.unlockAttackId
+    const cancelled=!sameSession||context?.session!=='live'||context.presentationAllowed===false||context.result||waveChanged||practiceReset||hit||f.moving||!f.alive||f.death||f.stun>0||winner===f||e.unlockProfile!==profile||e.emote
+    if(cancelled||freshAttack){e.unlockQueue=[];e.unlockCue=undefined}
+    if(!cancelled&&mask!==undefined&&e.unlockMask!==undefined){
+     const added=mask&~e.unlockMask
+     for(let i=0;i<unlockIds.length;i++)if(added&(1<<i)){const queue=e.unlockQueue??(e.unlockQueue=[]);if(!queue.includes(unlockIds[i])&&queue.length<4)queue.push(unlockIds[i])}
+    }
+    e.unlockMask=mask;e.unlockProfile=profile;e.unlockAttackId=a?.id
+   }
    if(dt>0){
     if(a||f.moving||f.death||winner===f||!f.alive||waveChanged||practiceReset){e.releasePending=false;e.releaseAt=undefined}
     else if(f.stun>0){e.releasePending=false;e.releaseAt=undefined}
@@ -167,9 +183,17 @@ export class MotionTimeline {
    if(e.emote){const m=e.emote;if(!emoteEligible(f,context)||(isSignatureEmote(m.id)&&profileOf(f,context)!=='frank')||hit||winner===f||waveChanged||practiceReset||accent||!quietRoles.has(primary.id)||now-m.at>=m.duration)e.emote=undefined
     else primary={id:m.id,phase:Math.max(0,(now-m.at)/m.duration)}
    }
+   // Cues may wait for the earning swing and its cosmetic accents. The
+   // simulation selects the attack first; nothing here can mask hit authority.
+   if(e.unlockCue&&!active(e.unlockCue))e.unlockCue=undefined
+   if(dt>0&&!a&&!hit&&!accent&&!e.emote&&!e.milestonePending&&(e.milestoneAt===undefined||now-e.milestoneAt>=.65)&&quietRoles.has(primary.id)&&!e.unlockCue&&e.unlockQueue?.length){
+    const id=e.unlockQueue.shift()!;e.unlockCue={id,at:now,duration:.65}
+   }
+   const unlocked=!!e.unlockCue&&context?.session==='live'&&context.presentationAllowed!==false&&!context.result&&e.unlockProfile===profileOf(f,context)&&!a&&!hit&&!accent&&!e.emote&&!f.moving&&f.alive&&!f.death&&f.stun<=0&&quietRoles.has(primary.id)
+   if(unlocked)primary={id:'M01',phase:now/1.8}
    const milestone=e.milestoneAt!==undefined&&now-e.milestoneAt<.65&&!accent&&!e.emote&&quietRoles.has(primary.id)
    if(milestone)primary={id:'M01',phase:now/1.8}
-   const target=milestone?{...primary,overlay:{id:'S10',phase:Math.max(0,(now-e.milestoneAt!)/.65)}}:hit?.directional&&/^H0[1-7]$/.test(primary.id)?{...primary,overlay:{id:hit.directional,phase:primary.phase}}:accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
+   const target=milestone?{...primary,overlay:{id:'S10',phase:Math.max(0,(now-e.milestoneAt!)/.65)}}:unlocked?{...primary,overlay:{id:e.unlockCue!.id,phase:Math.max(0,(now-e.unlockCue!.at)/e.unlockCue!.duration)}}:hit?.directional&&/^H0[1-7]$/.test(primary.id)?{...primary,overlay:{id:hit.directional,phase:primary.phase}}:accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
    const token=target.id+':'+(target.holdSource??'')+':'+(target.overlay?.id??'')
    // One bounded visual fade, rebase interrupted transitions on the exact
    // previously composed pose. New attacks finish fading before impact.

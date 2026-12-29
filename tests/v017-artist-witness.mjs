@@ -11,8 +11,8 @@ try{
   await context.route(/^https?:\/\//,async route=>{requests.push(route.request().url());await route.abort('internetdisconnected')})
   try{const page=await context.newPage();await page.goto(pathToFileURL(resolve('dist/Growbunga.html')).href,{waitUntil:'domcontentloaded'});await page.evaluate(()=>window.advanceTime(0));await page.evaluate(bundle)
    const data=readFileSync(file).toString('base64');const report=await page.evaluate(async ({data,save})=>window.artistWitness(Array.from(Uint8Array.from(atob(data),c=>c.charCodeAt(0))),save),{data,save})
-   assert.equal(report.production,name==='Frank');assert.equal(report.rows.length,name==='Frank'?462:390);assert.deepEqual(requests,[])
-   if(save){mkdirSync('qualification/artist',{recursive:true});for(const [id,url] of Object.entries(report.images)){assert.match(id,/^(M01|M(?:1[6-9]|2[01])|H(?:0[89]|1[0-3])|H01\+H(?:0[89]|1[01])|M01\+S10|A01|S03|S(?:08|09|10|11)|E(?:0[1-9]|1[0-9]|2[0-9]|3[0-6])|FRK(?:0[1-9]|1[0-2]))-(front|side|back)$/);writeFileSync('qualification/artist/'+name+'-'+id+'.png',Buffer.from(url.split(',')[1],'base64'))}}
+   assert.equal(report.production,name==='Frank');assert.equal(report.rows.length,name==='Frank'?510:438);assert.deepEqual(requests,[])
+   if(save){mkdirSync('qualification/artist',{recursive:true});for(const [id,url] of Object.entries(report.images)){assert.match(id,/^(M01|M(?:1[6-9]|2[01])|H(?:0[89]|1[0-3])|H01\+H(?:0[89]|1[01])|M01\+S10|M01\+U0[1-4]|U0[1-4]|A01|S03|S(?:08|09|10|11)|E(?:0[1-9]|1[0-9]|2[0-9]|3[0-6])|FRK(?:0[1-9]|1[0-2]))-(front|side|back)$/);writeFileSync('qualification/artist/'+name+'-'+id+'.png',Buffer.from(url.split(',')[1],'base64'))}}
    reports.push({name,production:report.production,rows:report.rows});console.log('ARTIST_RENDER_PASS',name,report.rows.length,'fixed cameras, contact, nonempty silhouette; runtime eligibility',report.production)
   }finally{await context.close()}
  }

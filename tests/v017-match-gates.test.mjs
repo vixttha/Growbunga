@@ -22,7 +22,7 @@ test('retry selection on real living end state is cosmetic and cannot replay per
 });
 test('A11 old 112 shared roles and 84 sources are immutable',async()=>{
  const {motionRoles,motionSources}=await import('../src/characters/motion-foundation.ts'),{createHash}=await import('node:crypto')
- const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!id.startsWith('FRK')&&!/^S(?:08|09|10|11)$/.test(id))),names=new Set(Object.values(roles).map(r=>r.source)),sources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>names.has(id)))
+ const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!id.startsWith('FRK')&&!/^S(?:08|09|10|11)$/.test(id)&&!/^U0[1-4]$/.test(id))),names=new Set(Object.values(roles).map(r=>r.source)),sources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>names.has(id)))
  assert.equal(Object.keys(roles).length,112);assert.equal(Object.keys(sources).length,84);assert.equal(createHash('sha256').update(JSON.stringify({roles,sources})).digest('hex'),'9bc72b42ccc90b3ccf425f8c2ce2660b8a08fd119e47b7fec12bc4eac9b616f2')
 })
 test('A11 milestone actually contributes head tracks on guard and is forbidden over other roles',async()=>{

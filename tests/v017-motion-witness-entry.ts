@@ -54,6 +54,6 @@ window.motionWitness=async(raw,templateOnly=false)=>{
    }
   }
  }finally{costume.dispose?.();asset.dispose();renderer.dispose()}
- if(templateOnly){if(!sheet||sheetIndex!==116)throw Error('Incomplete 116-role visual contact sheet');return {rows,contactSheet:sheet.toDataURL('image/png')}}
+ if(templateOnly){if(!sheet||sheetIndex!==120)throw Error('Incomplete 120-role visual contact sheet');return {rows,contactSheet:sheet.toDataURL('image/png')}}
  return rows
 }

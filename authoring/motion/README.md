@@ -49,3 +49,6 @@ A10 qualified at `b8dea584f6a36ac1982af953c53ffa93847f9f4e` ([CI 52530702956](ht
 
 ## A12 — committed unlock cues (132-role Frank candidate)
 A11 qualified [52536054287](https://github.com/vixttha/Growbunga/actions/runs/52536054287) (9/9); all six builds matched and 6,810 fixture samples replayed. A12 completes 120 shared roles (84 gameplay + 36 shared emotes) plus the existing 12 Frank signatures using four genuinely earned, bounded U01–04 unlock cues. The source library is `Growbunga-132-Frank-Source-Actions.blend` (104 Actions). Original model, prior roles, and all earlier source libraries remain intact. [Local evidence](../../docs/characters/v017-evidence/a12-unlock-local.md). Public runtime and artist qualification pending; this does not admit the six neutral creator fixtures as production fighters.
+
+## A13 — contextual Frank signatures (136-role candidate)
+Adds FRK13–16, with original 120 shared and first 12 Frank roles preserved. The source library is `Growbunga-136-Frank-Source-Actions.blend` (108 editable Actions). [Local evidence](../../docs/characters/v017-evidence/a13-context-local.md). Actual public runtime/artist qualification pending; no template production admission. [MAC-DEFER-01](../../docs/MAC-DEFER-01.md) records temporary Mac allocation deferral without waiving final qualification.

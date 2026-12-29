@@ -9,12 +9,12 @@ type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
 type Accent={id:string;at:number;duration:number;attackId?:number}
 type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
-type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number;milestoneAt?:number;milestonePending?:boolean;retryAt?:number;unlockMask?:number;unlockProfile?:MotionProfile;unlockAttackId?:number;unlockQueue?:string[];unlockCue?:Accent}
+type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;practiceQuietAt?:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number;milestoneAt?:number;milestonePending?:boolean;retryAt?:number;unlockMask?:number;unlockProfile?:MotionProfile;unlockAttackId?:number;unlockQueue?:string[];unlockCue?:Accent}
 export type MotionContext=Readonly<{mode?:Mode;result?:'win'|'loss'|null;wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;presentationAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string;abilities?:Readonly<Partial<Record<Ability,Readonly<{unlocked:boolean}>>>>}>}>
 const letters='JKQEH'
 const directionTransitions=new Set<Transition>(['forwardToLeft','forwardToRight','backToLeft','backToRight'])
 const guardTransitions=new Set<Transition>(['guardLeft','guardRight'])
-const quietRoles=new Set(['M01','M07','M08','M14','M15','S02','FRK01','H13'])
+const quietRoles=new Set(['M01','M07','M08','M14','M15','S02','FRK01','H13','FRK14','FRK15'])
 export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9,E25:1.8,E26:2.1,E27:2.2,E28:2.0,E29:2.2,E30:2.0,E31:2.1,E32:2.2,E33:2.0,E34:2.2,E35:2.1,E36:2.4,FRK05:2.0,FRK06:2.0,FRK07:1.8,FRK08:2.0,FRK09:1.9,FRK10:1.8,FRK11:1.9,FRK12:2.1})
 const emoteEligible=(f:Fighter,c:MotionContext|undefined)=>!!c&&c.playerReady===true&&c.emoteAllowed===true&&f.player&&f.alive&&!f.moving&&!f.attacks.length&&!f.death&&f.stun<=0
 const profileOf=(f:Fighter,c?:MotionContext)=>c?.profileFor?c.profileFor(f):f.player?c?.motionProfile:undefined
@@ -162,7 +162,15 @@ export class MotionTimeline {
     }
     if(e.eligible&&(context.combatCt>e.eligible.impact+FOLLOWUP_CT||context.wave!==e.eligible.wave||context.combo.chain!==e.eligible.chain))e.eligible=undefined
    }
-   const duration=e.transition==='spawn'?.25:e.transition==='boss'?.65:e.transition==='wave'||e.transition==='practice'?.42:.22
+   const frankContext=f.player&&profileOf(f,context)==='frank'&&context?.signatureContext===true&&context.presentationAllowed!==false
+   const practiceQuiet=frankContext&&context?.session==='practice'&&f.alive&&!f.death&&!f.moving&&!a&&!hit&&f.stun<=0&&winner!==f&&!e.emote&&context.playerReady===true
+   if(dt>0){
+    if(!practiceQuiet||!sameSession||practiceReset)e.practiceQuietAt=undefined
+    if(practiceQuiet&&e.practiceQuietAt===undefined)e.practiceQuietAt=now
+   }
+   const captain=frankContext&&context?.session==='live'&&context.mode==='Boss Fight'
+   if(captain&&e.transition==='spawn'&&(a||hit||f.moving||f.stun>0||f.death||!f.alive))e.transition='settled'
+   const duration=e.transition==='spawn'?(captain ? .65 : .25):e.transition==='boss'?.65:e.transition==='wave'||e.transition==='practice'?.42:.22
    const phase=(now-e.start)/duration,quiet=now-e.idleAt,curious=quiet>=4?(quiet-4)%8:Infinity
    let primary=selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:e.wonAt===undefined?now:now-e.wonAt,direction:e.direction,attacks:f.attacks,death:f.death,win:winner===f,hit:hit?{part:hit.part,stomp:hit.stomp,phase:(now-hit.at)/.25}:undefined,transition:{kind:e.transition,phase},curiousPhase:curious<.65?curious/.65:undefined})
    if(!a&&!hit&&!f.moving&&!f.death&&winner!==f&&f.alive&&f.stun<=0){
@@ -170,10 +178,17 @@ export class MotionTimeline {
     else if(quietRoles.has(primary.id)&&f.maxHP>0&&f.hp/f.maxHP<=.25)primary={id:'H13',phase:now/1.8}
    }
    primary=selectSignatureMotion(primary,profileOf(f,context),context?.signatureContext===true)
+   if(frankContext){
+    if(primary.id==='FRK02'&&captain)primary={...primary,id:'FRK13'}
+    else if(primary.id==='FRK01'&&practiceQuiet&&e.practiceQuietAt!==undefined&&now-e.practiceQuietAt>=2)primary={id:'FRK14',phase:(now-e.practiceQuietAt-2)/1.8}
+    else if(primary.id==='H13')primary={...primary,id:'FRK15'}
+   }
    if(winner===f&&f.alive&&!f.death&&context?.session==='live'&&context.result==='win'&&context.presentationAllowed!==false&&e.wonAt!==undefined&&(primary.id==='S03'||primary.id==='FRK03')){
     const delay=profileOf(f,context)==='frank'&&context.signatureContext===true?1.2:0
     const id=context.mode==='Boss Fight'?'S08':context.mode==='Height Race'?'S09':undefined
-    if(id&&now-e.wonAt>=delay)primary={id,phase:Math.min(1,(now-e.wonAt-delay)/1.2)}
+    const medallion=frankContext&&context.mode==='Height Race' ? .65 : 0
+    if(medallion&&now-e.wonAt>=delay&&now-e.wonAt<delay+medallion)primary={id:'FRK16',phase:Math.max(0,(now-e.wonAt-delay)/medallion)}
+    else if(id&&now-e.wonAt>=delay+medallion)primary={id,phase:Math.min(1,(now-e.wonAt-delay-medallion)/1.2)}
     if(e.retryAt!==undefined&&context.emoteAllowed===true&&now-e.retryAt<.85)primary={id:'S11',phase:Math.max(0,(now-e.retryAt)/.85)}
    }
    if(f.death||winner===f||(/^H(?:0[1-9]|1[012])$/.test(primary.id))){e.link=undefined;e.ability=undefined;e.combo=undefined}

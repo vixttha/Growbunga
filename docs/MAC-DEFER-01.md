@@ -1,0 +1,11 @@
+# MAC-DEFER-01 — Mac allocation deferral during development
+
+Owner-approved development continuity rule (2026-12-29). A real Mac test is not optional for final qualification.
+
+1. Confirm the exact current protected PR, workflow, checkout tree/parents and terminal attempt using authenticated GitHub metadata. There must be no overlapping runs.
+2. Only the single standard `macos-26` allocation job may be cancelled without a runner ID, runner name or executed steps. All four Linux/Windows jobs and both security jobs must have succeeded; both downstream gates must be clean dependency skips. Replay the available artifacts, native and visual evidence. An allocated cancellation, actual test failure, incomplete or drifted evidence is not deferrable.
+3. Run `node tests/classify-ci-mac-deferral.mjs SNAPSHOT.json`. The caller verifies the exact Git blobs, candidate and checkout tree, available artifacts and visual/native evidence; the pure classifier binds the caller's attestation to the current source and successful job IDs. It never calls GitHub. `QUALIFICATION_DEFERRED` records the missing two real Mac cells, rather than certifying them or authorizing a retry.
+4. Record exact source, run/attempt/job, observed allocation outcome, remaining Mac rows, available receipts and next action. Continue approved subsequent development. For a legitimate newer candidate, run its full matrix once; never reuse an old candidate's Mac receipt. If the exact head is unchanged and no new batch is ready, retry failed jobs only after a minimum 30-minute cooldown, within the unchanged R06 retry cap and after a durable claim; no overlapping candidate or arbitrary retry commit. Any one-run owner exception is separate and expires after its specific attempt.
+5. A final candidate cannot become merge-ready without both real macOS Node 24/22 receipts, all nine required checks, six matching builds and the full browser/native/artist witness suite for its exact revision. Never change branch protection, use paid runners, skip tests or label a real test failure as an infrastructure issue.
+
+A runner allocation cancellation establishes a pre-execution allocation blockage; only official provider evidence can establish a GitHub-wide shortage.

@@ -2,13 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {decodeFighter,guessJoints} from '../src/characters/import.ts';
 import {motionRoles,motionSources,sampleMotion} from '../src/characters/motion-foundation.ts';
 const rows=readFileSync(new URL('../authoring/template/role-registry.csv',import.meta.url),'utf8').split(/\r?\n/).map(x=>x.split(','));
-const ids=rows.filter(x=>x[0].startsWith('FRK')&&x[2]==='100').map(x=>x[0]);
+const ids=rows.filter(x=>/^FRK(?:0[1-9]|1[0-6])$/.test(x[0])).map(x=>x[0]);
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
 const root=new URL('../',import.meta.url);
-test('A06 implements exactly 12 Frank signature roles and preserves all shared roles',()=>{
+test('A06 implements exactly 16 Frank signature roles and preserves all shared roles',()=>{
  const shared=rows.filter(x=>x[1]==='shared'&&(x[2]==='100'||/^M(?:1[6-9]|2[01])$/.test(x[0])||/^H(?:0[89]|1[0-3])$/.test(x[0])||/^S(?:08|09|10|11)$/.test(x[0])||/^U0[1-4]$/.test(x[0])||/^E[23]\d$/.test(x[0]))).map(x=>x[0]);
  assert.deepEqual(Object.keys(motionRoles).sort(),[...shared,...ids].sort());
  const seen=new Set();
@@ -19,7 +20,7 @@ test('A06 implements exactly 12 Frank signature roles and preserves all shared r
   assert.ok(new Set(samples.map(s=>JSON.stringify(s))).size>1,id);
   const trace=JSON.stringify(samples);assert.ok(!seen.has(trace),id);seen.add(trace);
  }
- assert.equal(seen.size,12);
+ assert.equal(seen.size,16);
 });
 test('A06 exact Frank identity and master identity are distinct, independently of display name',async()=>{
  for(const [filename,profile] of [['assets/fighters/frank.glb','frank'],['authoring/template/Growbunga-Master-Rig.glb','shared']]){
@@ -72,8 +73,8 @@ test('A06 manual signatures require exact Frank profile and no contextual role i
  for(let i=0;i<60;i++)timeline.update([f],1/60,undefined,ctx('shared'));
  for(const id of ids)assert.equal(timeline.requestEmote(f,id,ctx('shared')),false,id);
  for(let i=0;i<60;i++)timeline.update([f],1/60,undefined,ctx('frank'));
- for(const id of ids.slice(0,4))assert.equal(timeline.requestEmote(f,id,ctx('frank')),false,id);
- for(const id of ids.slice(4)){assert.equal(timeline.requestEmote(f,id,ctx('frank',false)),false,id);assert.equal(timeline.requestEmote(f,id,ctx('frank')),true,id);timeline.update([f],1/60,undefined,ctx('frank'));assert.equal(timeline.selection(f).id,id);timeline.cancelEmote(f);for(let i=0;i<30;i++)timeline.update([f],1/60,undefined,ctx('frank'));}
+ for(const id of ids.filter(id=>/^FRK(?:0[1-4]|1[3-6])$/.test(id)))assert.equal(timeline.requestEmote(f,id,ctx('frank')),false,id);
+ for(const id of ids.filter(id=>/^FRK(?:0[5-9]|1[0-2])$/.test(id))){assert.equal(timeline.requestEmote(f,id,ctx('frank',false)),false,id);assert.equal(timeline.requestEmote(f,id,ctx('frank')),true,id);timeline.update([f],1/60,undefined,ctx('frank'));assert.equal(timeline.selection(f).id,id);timeline.cancelEmote(f);for(let i=0;i<30;i++)timeline.update([f],1/60,undefined,ctx('frank'));}
 });
 test('A06 shared role and authored source bytes remain identical to fully qualified A05',async()=>{
  const {createHash}=await import('node:crypto')
@@ -103,7 +104,7 @@ test('A06 signature presentation and manual emotes cannot alter actual Arena sim
  const tick=(g,t,enabled)=>{g.stepFixed(0,0,0,[]);t.update(g.visualFighters,1/60,undefined,ctx(g,enabled))}
  const snap=g=>({player:g.player,enemies:g.enemies,corpses:g.corpses,time:g.time,combatTick:g.combatTick,wave:g.wave,result:g.result,combos:g.combos.snapshot(g.combatCt,g.player.kills)})
  for(let i=0;i<60;i++){tick(a,ta,true);tick(b,tb,false)}
- for(const id of ids.slice(4)){assert.ok(ta.requestEmote(a.player,id,ctx(a,true)),id);for(let i=0;i<180;i++){tick(a,ta,true);tick(b,tb,false);assert.deepEqual(snap(a),snap(b),id)}}
+ for(const id of ids.filter(id=>/^FRK(?:0[5-9]|1[0-2])$/.test(id))){assert.ok(ta.requestEmote(a.player,id,ctx(a,true)),id);for(let i=0;i<180;i++){tick(a,ta,true);tick(b,tb,false);assert.deepEqual(snap(a),snap(b),id)}}
  assert.ok(ta.requestEmote(a.player,'FRK05',ctx(a,true)));tick(a,ta,true);tick(b,tb,false);assert.ok(a.queueAttack(0,0));assert.ok(b.queueAttack(0,0));tick(a,ta,true);tick(b,tb,false);assert.equal(ta.selection(a.player).id,'A01');assert.deepEqual(snap(a),snap(b))
 })
 test('A06 actual Frank knockout pose reaches the same stable terminal pose and never advances authoritative death time',async()=>{
@@ -124,4 +125,13 @@ test('A06 digest-proven identity uses a stable snapshot of the exact bytes, not 
  try{assert.equal(c.motionProfile,'frank')}finally{c.dispose();a.dispose()}
  const {canonicalMotionProfile}=await import('../src/characters/canonical-pose.ts')
  assert.equal(await canonicalMotionProfile(bytes.buffer),undefined)
+})
+
+test('A13 preserves exact prior 132 role and 104 source payloads and prohibits contextual overlay injection',async()=>{
+ const roles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!/^FRK1[3-6]$/.test(id))),used=new Set(Object.values(roles).map(x=>x.source))
+ const sources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>used.has(id)))
+ assert.equal(Object.keys(roles).length,132);assert.equal(Object.keys(sources).length,104)
+ assert.equal(createHash('sha256').update(JSON.stringify({roles,sources})).digest('hex'),'bb45c4199ed6c3db68cdc9beb0eacd528f1680f4178a645bf6344eaa675354a9')
+ const {composeMotion}=await import('../src/characters/motion-expansion.ts')
+ for(const id of ['FRK13','FRK14','FRK15','FRK16'])assert.deepEqual(composeMotion({id,phase:.5,overlay:{id:'C01',phase:.6}}),composeMotion({id,phase:.5}))
 })

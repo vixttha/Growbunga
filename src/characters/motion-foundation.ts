@@ -89,7 +89,7 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
  T01:role('link_arm_l_r'),T02:role('link_arm_l_r','mirror'),T03:role('link_arm_foot_l'),T04:role('link_arm_foot_l','mirror'),T05:role('link_foot_arm_l'),T06:role('link_foot_arm_l','mirror'),T07:role('link_foot_l_r'),T08:role('link_foot_l_r','mirror'),T09:role('link_into_head'),T10:role('link_from_head'),
  B01:role('ability_momentum'),B02:role('ability_crowd_breaker'),B03:role('ability_big_finale'),C01:role('combo_two'),C02:role('combo_three'),C03:role('combo_four'),S05:role('boss_entrance'),S06:role('wave_ready'),S07:role('practice_reset'),
  ...Object.fromEntries(Object.entries(emoteRoleSources).map(([id,source])=>[id,role(source)])),
- ...Object.fromEntries(Object.entries(signatureRoleSources).map(([id,source])=>[id,role(source,'authored',id==='FRK01'?'L':'O')])),
+ ...Object.fromEntries(Object.entries(signatureRoleSources).map(([id,source])=>[id,role(source,'authored',['FRK01','FRK14','FRK15'].includes(id)?'L':'O')])),
  M16:role('guard_switch_l'),M17:role('guard_switch_l','mirror'),M18:role('forward_to_l'),M19:role('forward_to_l','mirror'),M20:role('backward_to_l'),M21:role('backward_to_l','mirror'),
  H08:role('brace_front'),H09:role('brace_back'),H10:role('brace_side_l'),H11:role('brace_side_l','mirror'),H12:role('stun_settle'),H13:role('low_health_guard','authored','L'),
  S08:role('boss_salute'),S09:role('race_finale'),S10:role('survival_nod'),S11:role('retry_ready'),

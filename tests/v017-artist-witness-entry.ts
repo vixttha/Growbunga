@@ -29,7 +29,7 @@ window.artistWitness=async(raw,saveImages)=>{
   for(const levels of [[0,0,0,0,0],[12,4,8,12,4]]){
    const grown=levels.some(n=>n>0),span=grown?6.6:3.2,cy=grown?1.4:1.0
    camera.left=-span/2;camera.right=span/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix()
-   for(const [id,phase] of [['M01',0],['M03',.5],['A01',.5],['A02',.5],['A05',.5],['S03',.5],['S08',.5],['S09',.5],['S10',.5],['S11',.5],['M01+S10',.5],...Array.from({length:4},(_,i)=>['U0'+String(i+1),.5] as const),...Array.from({length:4},(_,i)=>['M01+U0'+String(i+1),.5] as const),['B03',.5],['K06',1],...Array.from({length:6},(_,i)=>['M'+String(16+i),.5] as const),...Array.from({length:6},(_,i)=>['H'+String(8+i).padStart(2,'0'),.5] as const),...Array.from({length:4},(_,i)=>['H01+H'+String(8+i).padStart(2,'0'),.5] as const),...Array.from({length:36},(_,i)=>['E'+String(i+1).padStart(2,'0'),.5] as const),...(costume.motionProfile==='frank'?Array.from({length:12},(_,i)=>['FRK'+String(i+1).padStart(2,'0'),.5] as const):[])] as const){
+   for(const [id,phase] of [['M01',0],['M03',.5],['A01',.5],['A02',.5],['A05',.5],['S03',.5],['S08',.5],['S09',.5],['S10',.5],['S11',.5],['M01+S10',.5],...Array.from({length:4},(_,i)=>['U0'+String(i+1),.5] as const),...Array.from({length:4},(_,i)=>['M01+U0'+String(i+1),.5] as const),['B03',.5],['K06',1],...Array.from({length:6},(_,i)=>['M'+String(16+i),.5] as const),...Array.from({length:6},(_,i)=>['H'+String(8+i).padStart(2,'0'),.5] as const),...Array.from({length:4},(_,i)=>['H01+H'+String(8+i).padStart(2,'0'),.5] as const),...Array.from({length:36},(_,i)=>['E'+String(i+1).padStart(2,'0'),.5] as const),...(costume.motionProfile==='frank'?Array.from({length:16},(_,i)=>['FRK'+String(i+1).padStart(2,'0'),.5] as const):[])] as const){
     f.levels=[...levels];f.moving=id==='M03';f.walk=phase*Math.PI*2;f.attacks=[]
     if(production&&id.startsWith('A')){const part=Number(id.slice(1))-1,stat=moveStats(part,levels[part]);f.attacks=[{...stat,part,angle:0,elapsed:stat.windup,landed:true}]}
     const [primary,overlay]=id.split('+'),selection=overlay?{id:primary,phase,overlay:{id:overlay,phase}}:{id,phase}
@@ -40,7 +40,7 @@ window.artistWitness=async(raw,saveImages)=>{
     }
     root.updateMatrixWorld(true);const ground=box.setFromObject(root,true).min.y,soles=footMin()
     if(!Number.isFinite(ground)||ground<-.01||soles.some(y=>!Number.isFinite(y)))throw Error('artist floor '+id+' '+ground)
-    if((id==='M01'||id==='M03'||/^M(?:1[6-9]|2[01])$/.test(id)||/^H(?:0[89]|1[0-3])$/.test(id)||/^S(?:08|09|10|11)$/.test(id)||/^U0[1-4]$/.test(id)||id.includes('+')||id.startsWith('E')||(/^FRK(?:01|0[5-9]|1[0-2])$/.test(id)))&&Math.min(...soles)>.03)throw Error('no supporting foot '+id+' '+soles)
+    if((id==='M01'||id==='M03'||/^M(?:1[6-9]|2[01])$/.test(id)||/^H(?:0[89]|1[0-3])$/.test(id)||/^S(?:08|09|10|11)$/.test(id)||/^U0[1-4]$/.test(id)||id.includes('+')||id.startsWith('E')||(/^FRK(?:01|0[5-9]|1[0-6])$/.test(id)))&&Math.min(...soles)>.03)throw Error('no supporting foot '+id+' '+soles)
     for(const [orient,dir] of [['front',[0,0,1]],['side',[1,0,0]],['back',[0,0,-1]]] as const){
      camera.position.set(dir[0]*5,cy+.25,dir[2]*5);camera.lookAt(0,cy,0);camera.updateMatrixWorld(true)
      renderer.render(scene,camera);const data=new Uint8Array(256*256*4);renderer.getContext().readPixels(0,0,256,256,renderer.getContext().RGBA,renderer.getContext().UNSIGNED_BYTE,data)

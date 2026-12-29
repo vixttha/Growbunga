@@ -13,5 +13,9 @@ scene.world=bpy.data.worlds.new('Motion review world');scene.world.color=(.12,.1
 for label,pose in data.items():
  for b in rig.pose.bones:b.rotation_quaternion=(1,0,0,0)
  for n,q in pose.items():
-  b=rig.pose.bones[n];basis=(rig.matrix_world@b.bone.matrix_local).to_quaternion().normalized();canonical=Quaternion((q[3],q[0],q[1],q[2]));b.rotation_quaternion=(basis.inverted()@axis@canonical@axis.inverted()@basis).normalized()
+  b=rig.pose.bones.get(n)
+  if b is None:
+   assert n in ('LeftShoulder','RightShoulder','LeftToe','RightToe'),('missing required semantic role',n)
+   continue
+  basis=(rig.matrix_world@b.bone.matrix_local).to_quaternion().normalized();canonical=Quaternion((q[3],q[0],q[1],q[2]));b.rotation_quaternion=(basis.inverted()@axis@canonical@axis.inverted()@basis).normalized()
  bpy.context.view_layer.update();scene.render.filepath=str(out/(label+'.png'));bpy.ops.render.render(write_still=True)

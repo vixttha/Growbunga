@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { cadenceReplay } from './cadence-replay.mjs'
 import { renderedEndurance } from './render-endurance.mjs'
+import {actualEmoteProof} from './v017-emote-browser.mjs'
 import { frankPoseProof, actualFrankImportProof, actualFrankRelayProof, actualFrankComboMotionProof } from './v017-frank-proof.mjs'
 import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
@@ -1139,6 +1140,7 @@ if (browser) {
     await probe('P17-02-PRODUCTION-FRANK-EARNED-GROWTH',async () =>
       JSON.stringify(await actualFrankRelayProof(browser,url)))
     await probe('P17-03-PRODUCTION-FRANK-COMBO-MOTION',async () => JSON.stringify(await actualFrankComboMotionProof(browser,url)))
+    await probe('P17-A05-PRODUCTION-SHARED-EMOTE-UI',async () => JSON.stringify(await actualEmoteProof(browser,url)))
   } finally {
     await browser.close()
   }

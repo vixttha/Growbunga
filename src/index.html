@@ -74,7 +74,7 @@
     <div id="graphicsError" hidden role="alert"><p id="graphicsErrorText"></p><button type="button" id="graphicsReload">Restart game</button></div>
     <div id="tools">
       <button id="sound" type="button" aria-label="Toggle sound">Sound on</button
-      ><button id="pause" type="button" aria-label="Pause game" hidden>Pause</button>
+      ><button id="pause" type="button" aria-label="Pause game" hidden>Pause</button><button id="openEmotes" type="button" aria-controls="emotePanel" aria-expanded="false">Emotes</button>
     </div>
     <div id="cover" hidden>
       <section>
@@ -85,6 +85,16 @@
         <button id="back">Main menu</button>
       </section>
     </div>
+    <section id="emotePanel" hidden aria-labelledby="emoteTitle">
+      <header><h2 id="emoteTitle">Emotes</h2><button id="closeEmotes" type="button">Close</button></header>
+      <p id="emoteAvailability" role="status"></p>
+      <div id="emoteChoices" hidden>
+        <label for="emoteSearch">Find a move</label><input id="emoteSearch" type="search" placeholder="Wave, dance, celebrate…" autocomplete="off" maxlength="64">
+        <p id="emoteQuickLabel">Quick picks</p><div id="emoteQuick" aria-labelledby="emoteQuickLabel"></div>
+        <div id="emoteList" aria-label="All shared emotes"></div>
+        <p class="emoteNote">Visual only. Movement, combat or getting hit cancels an emote. The match keeps running.</p>
+      </div>
+    </section>
     <section id="comboBook" hidden role="dialog" aria-modal="true" aria-labelledby="bookTitle" tabindex="-1">
       <header><h2 id="bookTitle">Combo Book</h2><button id="closeBook" type="button">Back</button></header><div id="bookContent"></div>
     </section>

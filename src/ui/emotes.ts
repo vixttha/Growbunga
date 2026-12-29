@@ -1,4 +1,4 @@
-/** Only owner-locked shared A05 role IDs; labels match the animation registry. */
+/** Only owner-locked shared emote role IDs; labels match the animation registry. */
 export const emotes = [
  ['E01','Friendly wave','Greet'],['E02','Proud salute','Greet'],['E03','Courteous bow','Greet'],['E04','Fist-to-chest thanks','Greet'],
  ['E05','Exaggerated shrug','Comedy'],['E06','Boxing-glove facepalm','Comedy'],['E07','Confused double-take','Comedy'],['E08','Awkward slow clap','Comedy'],
@@ -6,6 +6,9 @@ export const emotes = [
  ['E13','Tiny robot routine','Dance'],['E14','Freeze-and-peek','Comedy'],['E15','Impatient toe tap','Comedy'],['E16','Hands-up surprise','Reaction'],
  ['E17','Relieved exhale','Reaction'],['E18','Wobbly knees','Reaction'],['E19','Theatrical disbelief','Reaction'],['E20','Air drumroll','Performance'],
  ['E21','Windmill arms','Performance'],['E22','Invisible box mime','Performance'],['E23','March-in-place','Performance'],['E24','Grand stage flourish','Performance'],
+ ['E25','Gentle handshake offer','Greet'],['E26','Overdramatic faint mime','Comedy'],['E27','One-legged balance pose','Performance'],['E28','Slow-motion air high five','Celebrate'],
+ ['E29','Polite applause','Celebrate'],['E30','Pretend invisible umbrella','Performance'],['E31','Air sketch','Performance'],['E32','Tiny parade turn','Dance'],
+ ['E33','Disco point original routine','Dance'],['E34','Air guitar mime without music','Performance'],['E35','Dramatic detective look','Comedy'],['E36','Quiet meditation pose','Reaction'],
 ] as const
 export const frankEmotes = [
  ['FRK05','Mustard Mix-Up','Frank signatures'],['FRK06','Glove Check','Frank signatures'],['FRK07','Bun Hug','Frank signatures'],['FRK08','Sauce Dilemma','Frank signatures'],

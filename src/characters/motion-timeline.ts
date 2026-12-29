@@ -13,7 +13,7 @@ type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;t
 export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
 const letters='JKQEH'
 const quietRoles=new Set(['M01','M07','M08','M14','M15','S02','FRK01'])
-export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9,FRK05:2.0,FRK06:2.0,FRK07:1.8,FRK08:2.0,FRK09:1.9,FRK10:1.8,FRK11:1.9,FRK12:2.1})
+export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9,E25:1.8,E26:2.1,E27:2.2,E28:2.0,E29:2.2,E30:2.0,E31:2.1,E32:2.2,E33:2.0,E34:2.2,E35:2.1,E36:2.4,FRK05:2.0,FRK06:2.0,FRK07:1.8,FRK08:2.0,FRK09:1.9,FRK10:1.8,FRK11:1.9,FRK12:2.1})
 const emoteEligible=(f:Fighter,c:MotionContext|undefined)=>!!c&&c.playerReady===true&&c.emoteAllowed===true&&f.player&&f.alive&&!f.moving&&!f.attacks.length&&!f.death&&f.stun<=0
 const profileOf=(f:Fighter,c?:MotionContext)=>c?.profileFor?c.profileFor(f):f.player?c?.motionProfile:undefined
 const roleByAbility:Record<Ability,string>={MOMENTUM:'B01',CROWD_BREAKER:'B02',BIG_FINALE:'B03'}

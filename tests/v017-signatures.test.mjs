@@ -8,8 +8,8 @@ const rows=readFileSync(new URL('../authoring/template/role-registry.csv',import
 const ids=rows.filter(x=>x[0].startsWith('FRK')&&x[2]==='100').map(x=>x[0]);
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
 const root=new URL('../',import.meta.url);
-test('A06 implements exactly 12 Frank signature roles and preserves all 88 shared roles',()=>{
- const shared=rows.filter(x=>x[1]==='shared'&&x[2]==='100').map(x=>x[0]);
+test('A06 implements exactly 12 Frank signature roles and preserves all shared roles',()=>{
+ const shared=rows.filter(x=>x[1]==='shared'&&(x[2]==='100'||/^E[23]\d$/.test(x[0]))).map(x=>x[0]);
  assert.deepEqual(Object.keys(motionRoles).sort(),[...shared,...ids].sort());
  const seen=new Set();
  for(const id of ids){
@@ -77,8 +77,10 @@ test('A06 manual signatures require exact Frank profile and no contextual role i
 });
 test('A06 shared role and authored source bytes remain identical to fully qualified A05',async()=>{
  const {createHash}=await import('node:crypto')
- const sharedRoles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>!id.startsWith('FRK')))
- const sharedSources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>!id.startsWith('frank_')))
+ const originalIds=new Set(rows.filter(x=>x[1]==='shared'&&x[2]==='100').map(x=>x[0]))
+ const sharedRoles=Object.fromEntries(Object.entries(motionRoles).filter(([id])=>originalIds.has(id)))
+ const originalSources=new Set(Object.values(sharedRoles).map(r=>r.source))
+ const sharedSources=Object.fromEntries(Object.entries(motionSources).filter(([id])=>originalSources.has(id)))
  assert.equal(Object.keys(sharedRoles).length,88);assert.equal(Object.keys(sharedSources).length,64)
  assert.equal(createHash('sha256').update(JSON.stringify({roles:sharedRoles,sources:sharedSources})).digest('hex'),'59ecc4bb672a0d5e5de4d0a3feaf5d4d982e5775220c00c2e9af77b47255be7e')
 })

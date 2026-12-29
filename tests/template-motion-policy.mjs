@@ -4,8 +4,8 @@ const phases=[0,.25,.5,.75,1]
 const base=[0,0,0,0,0],mixed=[12,4,8,12,4]
 const key=(id,phase,levels)=>JSON.stringify([id,phase,levels])
 export function verifyTemplateWitness(rows,ids){
- if(!Array.isArray(ids)||ids.length!==88||new Set(ids).size!==88||ids.some(id=>!/^([AMHKGSTBCE])\d\d$/.test(id)))throw Error('Unexpected shared role registry')
- if(!Array.isArray(rows)||rows.length!==855)throw Error('Template case count must be 855')
+ if(!Array.isArray(ids)||ids.length!==100||new Set(ids).size!==100||ids.some(id=>!/^([AMHKGSTBCE])\d\d$/.test(id)))throw Error('Unexpected shared role registry')
+ if(!Array.isArray(rows)||rows.length!==975)throw Error('Template case count must be 975')
  const expected=new Set(),groups=new Map()
  for(const id of ids){
   const growth=id.startsWith('G')?Number(id.slice(1))-1:-1
@@ -14,7 +14,7 @@ export function verifyTemplateWitness(rows,ids){
    expected.add(key(id,phase,lv))
   }
  }
- if(expected.size!==855)throw Error('Unexpected role matrix size')
+ if(expected.size!==975)throw Error('Unexpected role matrix size')
  for(const row of rows){
   const {id,phase,levels,min,max,quats,pixelHash,foreground,poseMs}=row??{}
   if(!ids.includes(id))throw Error('Unexpected role '+id)
@@ -32,5 +32,5 @@ export function verifyTemplateWitness(rows,ids){
   const hold=g.startsWith('S02:')||g.startsWith('S04:'),distinct=new Set(pixels).size
   if(hold?distinct!==1:distinct<=1)throw Error(hold?'Moving hold '+g:'Frozen rendered role '+g)
  }
- return {roles:88,samples:855,phaseGroups:groups.size,productionAdmission:'UNQUALIFIED',method:'test-only actual shared role rendering'}
+ return {roles:100,samples:975,phaseGroups:groups.size,productionAdmission:'UNQUALIFIED',method:'test-only actual shared role rendering'}
 }

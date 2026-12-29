@@ -5,12 +5,12 @@ import {readFileSync} from 'node:fs';
 import {Fighter} from '../src/game/arena.ts';
 import {motionRoles,motionSources,sampleMotion} from '../src/characters/motion-foundation.ts';
 import {MotionTimeline} from '../src/characters/motion-timeline.ts';
-const ids=Array.from({length:24},(_,i)=>'E'+String(i+1).padStart(2,'0'));
+const ids=Array.from({length:36},(_,i)=>'E'+String(i+1).padStart(2,'0'));
 const first64=readFileSync(new URL('../authoring/template/role-registry.csv',import.meta.url),'utf8').split(/\r?\n/).map(x=>x.split(',')).filter(x=>x[1]==='shared'&&x[2]==='100'&&!/^E\d\d$/.test(x[0])).map(x=>x[0]);
 assert.equal(first64.length,64);
 const context=(ready=true,session='practice')=>({wave:1,session,combatCt:0,playerReady:ready,emoteAllowed:ready,combo:{lastCombo:null,lastComboAt:0,lastAbility:null,comboCount:0,chain:''}});
 function fixture(){const f=new Fighter(0,0,0,0),t=new MotionTimeline();for(let i=0;i<60;i++)t.update([f],1/60,undefined,context());return {f,t}}
-test('A05 keeps 64 roles and adds exactly 24 distinct original authored emotes',()=>{
+test('A05 keeps 64 roles and adds exactly 36 distinct original authored emotes',()=>{
  assert.deepEqual(Object.keys(motionRoles).filter(id=>!id.startsWith('FRK')).sort(),[...first64,...ids].sort());
  const traces=new Set();
  for(const id of ids){
@@ -22,7 +22,7 @@ test('A05 keeps 64 roles and adds exactly 24 distinct original authored emotes',
   assert.ok(moving,id+' must have real motion');
   const trace=JSON.stringify(samples);assert.ok(!traces.has(trace),id+' duplicate choreography');traces.add(trace);
  }
- assert.equal(traces.size,24);
+ assert.equal(traces.size,36);
 });
 test('A05 permits selection only for an eligible player, valid emote ID and safe state',()=>{
  const {f,t}=fixture();

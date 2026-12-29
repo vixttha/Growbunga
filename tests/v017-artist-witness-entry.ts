@@ -29,7 +29,7 @@ window.artistWitness=async(raw,saveImages)=>{
   for(const levels of [[0,0,0,0,0],[12,4,8,12,4]]){
    const grown=levels.some(n=>n>0),span=grown?6.6:3.2,cy=grown?1.4:1.0
    camera.left=-span/2;camera.right=span/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix()
-   for(const [id,phase] of [['M01',0],['M03',.5],['A01',.5],['A02',.5],['A05',.5],['S03',.5],['B03',.5],['K06',1],...Array.from({length:24},(_,i)=>['E'+String(i+1).padStart(2,'0'),.5] as const),...(costume.motionProfile==='frank'?Array.from({length:12},(_,i)=>['FRK'+String(i+1).padStart(2,'0'),.5] as const):[])] as const){
+   for(const [id,phase] of [['M01',0],['M03',.5],['A01',.5],['A02',.5],['A05',.5],['S03',.5],['B03',.5],['K06',1],...Array.from({length:36},(_,i)=>['E'+String(i+1).padStart(2,'0'),.5] as const),...(costume.motionProfile==='frank'?Array.from({length:12},(_,i)=>['FRK'+String(i+1).padStart(2,'0'),.5] as const):[])] as const){
     f.levels=[...levels];f.moving=id==='M03';f.walk=phase*Math.PI*2;f.attacks=[]
     if(production&&id.startsWith('A')){const part=Number(id.slice(1))-1,stat=moveStats(part,levels[part]);f.attacks=[{...stat,part,angle:0,elapsed:stat.windup,landed:true}]}
     if(costume.poseMotion)costume.poseMotion(f,{id,phase})

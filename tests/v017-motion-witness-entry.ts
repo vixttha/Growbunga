@@ -12,7 +12,7 @@ window.motionWitness=async(raw,templateOnly=false)=>{
  const bones:T.Bone[]=[];costume.root.traverse(o=>{if(o instanceof T.Bone)bones.push(o)})
  const bound=new T.Box3(),renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.01,40)
  const sheet=templateOnly?document.createElement('canvas'):undefined;let sheetIndex=0
- if(sheet){sheet.width=8*112;sheet.height=11*118}
+ if(sheet){sheet.width=8*112;sheet.height=13*118}
  const sheetCtx=sheet?.getContext('2d')
  if(sheetCtx&&sheet){sheetCtx.fillStyle='#eff2f5';sheetCtx.fillRect(0,0,sheet.width,sheet.height);sheetCtx.font='12px sans-serif';sheetCtx.fillStyle='#182135'}
  renderer.setSize(192,192);renderer.setPixelRatio(1);scene.add(costume.root,new T.HemisphereLight(0xffffff,0x777777,2.5));scene.background=new T.Color(0x172135);camera.position.set(2.2,1.7,4.6);camera.lookAt(0,.9,0)
@@ -54,6 +54,6 @@ window.motionWitness=async(raw,templateOnly=false)=>{
    }
   }
  }finally{costume.dispose?.();asset.dispose();renderer.dispose()}
- if(templateOnly){if(!sheet||sheetIndex!==88)throw Error('Incomplete 88-role visual contact sheet');return {rows,contactSheet:sheet.toDataURL('image/png')}}
+ if(templateOnly){if(!sheet||sheetIndex!==100)throw Error('Incomplete 100-role visual contact sheet');return {rows,contactSheet:sheet.toDataURL('image/png')}}
  return rows
 }

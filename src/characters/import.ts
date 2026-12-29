@@ -551,15 +551,38 @@ export async function decodeFighter(data: ArrayBuffer) {
             rig.position.set(0, 0, 0)
             retarget?.restore()
             canonical?.prepare(f.levels)
+            // Frank's grown skin blends across neighboring joint influences.
+            // Keep neutral-scale choreography intact and reduce visual
+            // angular excursion continuously as the largest limb grows.
+            // This changes presentation only, not attack range or timing.
+            const largestGrowth = Math.max(0, ...f.levels.map(n => Number.isFinite(n) ? Math.min(12, Math.max(0,n)) : 0))
+            const visualRange = canonicalFixture === 'frank' ? 1 / (1 + largestGrowth * 0.15) : 1
+            const partRange = (i:number) => {
+              const ownGrowth = Number.isFinite(f.levels[i]) ? Math.min(12, Math.max(0,f.levels[i])) : 0
+              return visualRange + (1 - visualRange) * Math.exp(-ownGrowth)
+            }
+            const regionalWeight = (name:string) => {
+              // Independent limb growth must not mute an un-grown limb's
+              // gesture; torso and neck retain the conservative shared range.
+              if (/^(Left|Right)(Shoulder|UpperArm|Forearm|Hand)$/.test(name))
+                return partRange(name.startsWith('Left') ? 0 : 1)
+              if (/^(Left|Right)(UpperLeg|LowerLeg|Foot|Toe)$/.test(name))
+                return partRange(name.startsWith('Left') ? 2 : 3)
+              return visualRange
+            }
             for (const [i, bone] of selected.entries()) {
               const side = i % 2 === 0 ? 1 : -1
               const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
               const deltaYaw = a ? difference(a.angle, f.facing) : 0
-              const progress = a && (aimFrames[i].steerable || Math.abs(deltaYaw) < 1e-6)
+              // Do not mute a normal-size striking limb simply because the
+              // opposite limb grew. Blend from full normal excursion toward
+              // the conservative whole-rig envelope as this limb grows.
+              const strikeRange = partRange(i)
+              const progress = (a && (aimFrames[i].steerable || Math.abs(deltaYaw) < 1e-6)
                 ? a.landed
                   ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
                   : -0.3 * Math.sin((Math.PI * a.elapsed) / a.windup)
-                : 0
+                : 0) * strikeRange
               const length = Math.min(12, f.levels[i])
               const r = rest[i]
               if(!canonical) {
@@ -600,15 +623,23 @@ export async function decodeFighter(data: ArrayBuffer) {
                 // Preserve the qualified procedural stance and the existing
                 // authoritative attack swing. Pose data is purely additive.
                 const weight=(f.attacks.length&&!f.death?0.35:1)*(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1)
-                retarget.apply(sampled,weight)
+                retarget.apply(sampled,weight,regionalWeight)
                 if(!f.death&&!baseGrounded()){
                   let lo=0,hi=weight
-                  for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(sampled,m);if(baseGrounded())lo=m;else hi=m}
-                  retarget.apply(sampled,lo)
+                  for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(sampled,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}
+                  retarget.apply(sampled,lo,regionalWeight)
                 }
               }
             }
             applyKnockout(root, f)
+            // The knockout root tilt runs after local contact solving. A grown
+            // limb can otherwise swing below the arena even when its local
+            // pose is grounded. Correct only the visual root, preserving any
+            // positive airborne arc and all authoritative combat coordinates.
+            if (canonical && f.death) {
+              const ground = canonical.minimumGroundY()
+              if (Number.isFinite(ground) && ground < 0) root.position.y -= ground
+            }
         }
         return {
           root,

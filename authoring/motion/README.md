@@ -52,3 +52,6 @@ A11 qualified [52536054287](https://github.com/vixttha/Growbunga/actions/runs/52
 
 ## A13 — contextual Frank signatures (136-role candidate)
 Adds FRK13–16, with original 120 shared and first 12 Frank roles preserved. The source library is `Growbunga-136-Frank-Source-Actions.blend` (108 editable Actions). [Local evidence](../../docs/characters/v017-evidence/a13-context-local.md). Actual public runtime/artist qualification pending; no template production admission. [MAC-DEFER-01](../../docs/MAC-DEFER-01.md) records temporary Mac allocation deferral without waiving final qualification.
+
+## A14 — seven more Frank signature emotes (143-role candidate)
+A13 passed all nine checks in [52607836916](https://github.com/vixttha/Growbunga/actions/runs/52607836916), with real Mac 24/22, six identical builds, 7,050 neutral samples and 696 artist images. FRK17–23 add seven independently authored manual gestures. Existing 136 roles and 108 sources are byte-preserved. The native `Growbunga-143-Frank-Source-Actions.blend` contains 115 editable actions. The model and gameplay authority remain unchanged. [Local evidence](../../docs/characters/v017-evidence/a14-manual-local.md). Public exact-head qualification remains required.

@@ -3,7 +3,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium,webkit} from 'playwright'
 const roleIDs=Array.from({length:36},(_,i)=>'E'+String(i+1).padStart(2,'0'))
-const signatures=Array.from({length:8},(_,i)=>'FRK'+String(i+5).padStart(2,'0'))
+const signatures=[...Array.from({length:8},(_,i)=>'FRK'+String(i+5).padStart(2,'0')),...Array.from({length:7},(_,i)=>'FRK'+String(i+17))]
 export async function actualEmoteProof(browser,url){
  const reports=[]
  for(const viewport of [{width:1280,height:720},{width:390,height:844},{width:844,height:390}]){
@@ -18,7 +18,8 @@ export async function actualEmoteProof(browser,url){
    await close()
    await page.setInputFiles('#file',resolve('assets/fighters/frank.glb'));await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).state==='setup',{},{timeout:60000});assert.ok(await page.locator('#use').isEnabled());await page.locator('#use').click();await advance(100)
    assert.equal((await read()).model,'frank')
-   await open();assert.equal(await page.locator('#emoteList [data-emote^=E]').count(),36);assert.equal(await page.locator('#emoteList [data-emote^=FRK]').count(),8)
+   await open();assert.equal(await page.locator('#emoteList [data-emote^=E]').count(),36);assert.equal(await page.locator('#emoteList [data-emote^=FRK]').count(),15)
+   for(const [id,name] of [["FRK17", "Sneaker Lace Mime"], ["FRK18", "Heavyweight Weighing"], ["FRK19", "Glove Polishing"], ["FRK20", "Hotdog Stretch"], ["FRK21", "Condiment Conveyor"], ["FRK22", "Bun Side Shuffle"], ["FRK23", "Trophy Inspection"]]){await page.locator('#emoteSearch').fill(name);assert.equal(await page.locator('#emoteList [data-emote]').count(),1);assert.equal(await page.locator('#emoteList [data-emote]').getAttribute('data-emote'),id)}await page.locator('#emoteSearch').fill('');
    assert.equal(await page.locator('#signatureContext').isChecked(),false);await page.locator('#signatureContext').check();assert.equal((await read()).signatureContext,true)
    assert.equal(await page.locator('#emoteQuick [data-emote]').count(),8)
    const panel=await page.locator('#emotePanel').boundingBox();assert.ok(panel.x>=0&&panel.y>=0&&panel.x+panel.width<=viewport.width+1&&panel.y+panel.height<=viewport.height+1,'panel escapes viewport')
@@ -38,7 +39,7 @@ export async function actualEmoteProof(browser,url){
 
    const toolsOverlap=await page.evaluate(()=>{const a=document.querySelector('.stats').getBoundingClientRect(),b=document.querySelector('#tools').getBoundingClientRect();return a.right>b.left&&a.bottom>b.top})
    assert.equal(toolsOverlap,false,'status and tools overlap')
-   const chosen=mobile?['E01','E05','E09','E11','E16','E24','E25','E29','E33','E36','FRK05','FRK09','FRK12']:[...roleIDs,...signatures]
+   const chosen=mobile?['E01','E05','E09','E11','E16','E24','E25','E29','E33','E36','FRK05','FRK09','FRK12','FRK17','FRK18','FRK19','FRK20','FRK21','FRK22','FRK23']:[...roleIDs,...signatures]
    for(const id of chosen){
     const prior=await read();await open();await select(id);await advance(150);const s=await read()
     assert.equal(s.state,'game');assert.equal(s.player.motionRole,id,JSON.stringify(s.player))

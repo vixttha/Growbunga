@@ -61,7 +61,7 @@ jobs:
       - name: Mechanical, import, and browser verification
         timeout-minutes: 10
         run: npm run verify
-      - name: Actual Frank and neutral 136-role Frank and 120-role shared motion witnesses
+      - name: Actual Frank and neutral 143-role Frank and 120-role shared motion witnesses
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs
       - name: Six-template complete shared role witnesses
@@ -197,7 +197,7 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 10
         run: npm run verify
-      - name: Mac Node 24 actual 136-role Frank and 120-role shared motion witnesses
+      - name: Mac Node 24 actual 143-role Frank and 120-role shared motion witnesses
         working-directory: macos-node24
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs
@@ -234,7 +234,7 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 6
         run: node tests/v017-webkit-proof.mjs
-      - name: Mac WebKit actual 136-role Frank and 120-role shared motion witnesses
+      - name: Mac WebKit actual 143-role Frank and 120-role shared motion witnesses
         working-directory: macos-node24
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs --webkit
@@ -315,7 +315,7 @@ jobs:
         working-directory: macos-node22
         timeout-minutes: 10
         run: npm run verify
-      - name: Mac Node 22 actual 136-role Frank and 120-role shared motion witnesses
+      - name: Mac Node 22 actual 143-role Frank and 120-role shared motion witnesses
         working-directory: macos-node22
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs

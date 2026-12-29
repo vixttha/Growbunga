@@ -43,8 +43,12 @@ try {
    assert.ok(await page.locator('#touchControls').isVisible())
    const layout=await page.evaluate(()=>{
      const b=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom,r.width,r.height]}
-     return {w:innerWidth,h:innerHeight,controls:[...document.querySelectorAll('#touchAttacks button, #movePad, #cameraTools button, #pause')].map(b),canvas:b(document.querySelector('canvas')),bar:b(document.querySelector('#touchControls'))}
+     const leave=document.querySelector('#leavePractice')
+     const gameplay=[...document.querySelectorAll('#touchAttacks button, #movePad, #cameraTools button:not(#leavePractice), #pause')]
+     return {w:innerWidth,h:innerHeight,practiceExitHidden:leave.hidden&&leave.getBoundingClientRect().width===0,controls:gameplay.map(b),canvas:b(document.querySelector('canvas')),bar:b(document.querySelector('#touchControls'))}
    })
+   assert.equal(layout.practiceExitHidden,true,'practice exit must be hidden outside practice')
+   assert.equal(layout.controls.length,12,'five attacks, joystick, five camera/emote tools, pause')
    for(const r of layout.controls){assert.ok(r[0]>=0&&r[1]>=0&&r[2]<=layout.w+.5&&r[3]<=layout.h+.5,JSON.stringify({viewport,r,layout}));assert.ok(r[4]>=40&&r[5]>=40,JSON.stringify(r))}
    assert.ok(layout.canvas[3]<=layout.bar[1]+1)
    // Chromium sends real simultaneous touch points via CDP. WebKit uses production
@@ -182,6 +186,9 @@ try {
    assert.equal(await page.locator('[data-recipe]').count(),24)
    await page.locator('[data-recipe="B01"] button').nth(1).tap()
    assert.equal((await read()).session,'practice')
+   const practiceExit=await page.locator('#leavePractice').boundingBox()
+   assert.ok(practiceExit&&practiceExit.width>=40&&practiceExit.height>=40,'practice exit needs its own real touch target')
+   assert.equal(await page.locator('#cameraTools button:not([hidden])').count(),6,'all six practice tools must be visible')
    for(const part of [0,1]){
     const current=await read(),e=current.enemies[0],box=await page.locator('canvas').boundingBox()
     assert.ok(e&&box)

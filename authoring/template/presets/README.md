@@ -27,3 +27,13 @@ blender -b --disable-autoexec skin/GB-T01/Skin.blend --python-exit-code 1 --pyth
 node --experimental-transform-types stress-presets.mjs ../../.. --skin
 ```
 Use the master control-rig derivation in [controls](../controls/README.md) for any skin. The same 21-bone contract and native IK/foot control tests apply to each.
+
+## Full shared-motion witness qualification (A07 candidate)
+A06 Frank's exact 100-role candidate completed all nine public CI gates in [run 52501494109](https://github.com/vixttha/Growbunga/actions/runs/52501494109). The six neutral skin templates are validated against the same 88 shared roles, not Frank's exclusive 12. The new offline browser witness explicitly uses the test-only canonical retarget adapter, rejects any unintended production admission, and renders five phases at neutral and mixed growth (855 unique cases per skin, 5,130 total). Every active role must change the actual rendering at each applicable growth condition; terminal and guard holds must remain stable. Each case requires finite normalized joint transforms, bounded ground contact and nonempty foreground, alongside the existing fixed-camera contact/deformation gates.
+
+From the project root after installing the pinned toolchain and building:
+```sh
+node --experimental-transform-types tests/v017-template-motion-witness.mjs --save
+node --experimental-transform-types tests/v017-template-motion-witness.mjs --webkit
+```
+The Linux Node 22 qualification artifact includes the six real rendered 88-role contact sheets, full sample rows, and a digest-bound receipt with exact source/GLB, rig schema, registry, shared pack, adapter and witness identities. Re-run after modifying a model or motion/adapter contract. This certifies the exact authoring fixture's observed shared-motion compatibility only. It does not approve a creator's arbitrary GLB, declare game-ready assets, add production characters, or grant a signature profile. The production importer and all prior runtime source bytes are unchanged.

@@ -64,6 +64,9 @@ jobs:
       - name: Actual Frank and neutral 88-role motion witnesses
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs
+      - name: Six-template complete shared role witnesses
+        timeout-minutes: 8
+        run: node --experimental-transform-types tests/v017-template-motion-witness.mjs
       - name: Artist fixed-camera seven-model render and contact witnesses
         timeout-minutes: 8
         run: node tests/v017-artist-witness.mjs
@@ -198,6 +201,10 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs
+      - name: Six-template complete shared role witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node --experimental-transform-types tests/v017-template-motion-witness.mjs
       - name: Mac Node 24 artist render and contact witnesses
         working-directory: macos-node24
         timeout-minutes: 8
@@ -231,6 +238,10 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs --webkit
+      - name: WebKit six-template complete shared role witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node --experimental-transform-types tests/v017-template-motion-witness.mjs --webkit
       - name: Mac WebKit artist render and contact witnesses
         working-directory: macos-node24
         timeout-minutes: 8
@@ -308,6 +319,10 @@ jobs:
         working-directory: macos-node22
         timeout-minutes: 8
         run: node tests/v017-motion-witness.mjs
+      - name: Six-template complete shared role witnesses
+        working-directory: macos-node22
+        timeout-minutes: 8
+        run: node --experimental-transform-types tests/v017-template-motion-witness.mjs
       - name: Mac Node 22 artist render and contact witnesses
         working-directory: macos-node22
         timeout-minutes: 8

@@ -13,7 +13,7 @@ for(const [from,to,role,steady] of [[[0,1],[1,0],'M18','M05'],[[0,1],[-1,0],'M19
  assert.notEqual(tick(...to).id,role,'transition must not replay on unchanged displacement')
 })
 for(const [first,second,role] of [[1,0,'M16'],[0,1,'M17']])test('actual accepted opposite-limb recovery switches guard lead '+role,()=>{
- const {g,t,tick}=fixture(),seen=[]
+ const {g,tick}=fixture(),seen=[]
  const strike=part=>{assert.ok(g.queueAttack(part,0));for(let i=0;i<65;i++)seen.push(tick().id)}
  strike(first);assert.ok(!seen.includes(role),'initial lead does not count as switch');seen.length=0
  strike(second);assert.ok(seen.includes(role),role+' missing')

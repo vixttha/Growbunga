@@ -65,6 +65,6 @@ test('an already-used browser is rejected without executing the probe',async()=>
 test('a cleanup failure cannot silently become a pass or erase the original navigation failure',async()=>{
   const run=await helper(),ledger=[]
   const failure=Error('page.goto timeout'),closeError=Error('close failure')
-  await assert.rejects(run(async()=>mockBrowser(ledger,{closeError}),async()=>{throw failure}),e=>e instanceof AggregateError&&e.errors.includes(failure)&&e.errors.includes(closeError))
+  await assert.rejects(run(async()=>mockBrowser(ledger,{closeError}),async()=>{throw failure}),e => (e instanceof AggregateError) && e.errors.includes(failure) && e.errors.includes(closeError))
   await assert.rejects(run(async()=>mockBrowser(ledger,{closeError}),async()=>true),e=>e===closeError)
 })

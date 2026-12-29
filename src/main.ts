@@ -653,6 +653,7 @@ function info(f: Fighter) {
     levels: f.levels,
     aim: f.facing,
     attacks: f.attacks.map((a) => a.part),
+    motionRole: view.motionState(f)?.id,
     cooldown: f.cooldown,
     dying: !!f.death,
     deathAge: f.death?.age ?? 0,

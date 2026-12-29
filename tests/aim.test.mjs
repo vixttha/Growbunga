@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
 import { View } from '../src/scene/view.ts'
+import { MotionTimeline } from '../src/characters/motion-timeline.ts'
 import { Arena, Fighter } from '../src/game/arena.ts'
 import { createMascot } from '../src/characters/mascot.ts'
 import { importFighter } from '../src/characters/import.ts'
@@ -21,6 +22,7 @@ function makeView(player, costume = createMascot(player.model, true), skinned = 
     ray: new T.Raycaster(),
     plane: new T.Plane(new T.Vector3(0,1,0)),
     actors: new Map([[player,{costume,skinned}]]),
+    motionTimeline: new MotionTimeline(),
     boundsScratch: new T.Box3(),
     boundsSizeScratch: new T.Vector3(),
     boundsCenterScratch: new T.Vector3(),

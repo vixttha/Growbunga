@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { type Arena, Fighter, roster, type Attack, type Impact, distance, clamp } from '../game/arena.ts'
 import { createMascot, type Costume, visualHeight } from '../characters/mascot.ts'
+import { MotionTimeline } from '../characters/motion-timeline.ts'
+import { selectMotion } from '../characters/motion-foundation.ts'
 import { createCity } from './city.ts'
 import { BoundedPool, cameraBounds, fittedCameraBounds, pixelRatio, type Quality } from './performance.ts'
 
@@ -147,6 +149,7 @@ export class View {
   private baseFogDensity = 0.019
   private fog?: T.FogExp2
   // Reuse camera-fit scratch objects instead of allocating Box3/Vector3 objects each frame.
+  private readonly motionTimeline = new MotionTimeline()
   private boundsScratch = new T.Box3()
   private boundsSizeScratch = new T.Vector3()
   private boundsCenterScratch = new T.Vector3()
@@ -186,6 +189,9 @@ export class View {
     this.overview = !this.overview
     if (this.overview && this.zoomTarget < 1) this.zoomTarget = 1
     return this.overview
+  }
+  motionState(f: Fighter) {
+    return this.actors.get(f)?.costume.poseMotion?this.motionTimeline.selection(f):undefined
   }
   cameraState() {
     return {
@@ -252,7 +258,11 @@ export class View {
       const { costume, mark } = this.ensureActor(f)
       // The fixed-step camera has already posed the player. Do not repeat the
       // same work or let rendering mutate the logical aim snapshot.
-      if (f !== posedPlayer) costume.pose(f, t)
+      if(costume.poseMotion){
+        const selection=menu?selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:t,ready:true,attacks:f.attacks,death:f.death}):this.motionTimeline.selection(f)
+        if(selection)costume.poseMotion(f,selection)
+        else if(f!==posedPlayer)costume.pose(f,t)
+      }else if (f !== posedPlayer) costume.pose(f, t)
       const isDead = !!f.death
       const vH = visualHeight(f)
       mark.group.position.set(f.x, 0.015, f.z)
@@ -325,6 +335,7 @@ export class View {
     this.renderer.render(this.scene, this.camera)
   }
   burst(e: Impact) {
+    if(!e.killed)this.motionTimeline.hit(e.target.id,e.part,e.stomp)
     const reduced = this.reducedMotion()
     if (e.firstInSwing) {
       const shake = e.swingKills > 0 ? (e.target.boss ? 0.32 : 0.19) : 0.055
@@ -365,6 +376,7 @@ export class View {
     }
   }
   clear() {
+    this.motionTimeline.clear()
     for (const e of this.effects) this.releaseEffect(e)
     this.effects.length = 0
     this.liveSet.clear()
@@ -497,6 +509,7 @@ export class View {
    *  Zero-time refresh handles layout changes without moving the zoom clock.
    */
   updateCombatCamera(g: Arena, dt: number) {
+    this.motionTimeline.update(g.visualFighters,dt,g.result==='win'?g.player:undefined)
     const rate = this.zoomTarget > this.zoom ? 12 : 7
     if (dt > 0) {
       this.zoom += (this.zoomTarget - this.zoom) * (1 - Math.exp(-dt * rate))
@@ -516,6 +529,7 @@ export class View {
     this.camera.updateMatrixWorld()
   }
   play(g: Arena, dt: number) {
+    if(!this.motionTimeline.selection(g.player))this.motionTimeline.update(g.visualFighters,0,g.result==='win'?g.player:undefined)
     this.shake = Math.max(0, this.shake - dt * 1.6)
     this.show(g.visualFighters, g.time, false, g.player)
     this.presentCamera(g.player)

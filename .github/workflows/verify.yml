@@ -61,6 +61,9 @@ jobs:
       - name: Mechanical, import, and browser verification
         timeout-minutes: 10
         run: npm run verify
+      - name: Actual Frank and neutral 39-role motion witnesses
+        timeout-minutes: 8
+        run: node tests/v017-motion-witness.mjs
       - name: Offline desktop browser smoke tests
         timeout-minutes: 5
         run: npm run test:browser
@@ -188,6 +191,10 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 10
         run: npm run verify
+      - name: Mac Node 24 actual 39-role motion witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-motion-witness.mjs
       - name: Mac Node 24 offline desktop browser smoke tests
         working-directory: macos-node24
         timeout-minutes: 5
@@ -213,6 +220,10 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 6
         run: node tests/v017-webkit-proof.mjs
+      - name: Mac WebKit actual 39-role motion witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-motion-witness.mjs --webkit
       - name: Bind actual Mac Node 24 artifact and browser observations
         working-directory: macos-node24
         run: node tests/write-build-receipt.mjs macos-26 24
@@ -278,6 +289,10 @@ jobs:
         working-directory: macos-node22
         timeout-minutes: 10
         run: npm run verify
+      - name: Mac Node 22 actual 39-role motion witnesses
+        working-directory: macos-node22
+        timeout-minutes: 8
+        run: node tests/v017-motion-witness.mjs
       - name: Mac Node 22 offline desktop browser smoke tests
         working-directory: macos-node22
         timeout-minutes: 5

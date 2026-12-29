@@ -66,6 +66,7 @@ export async function actualFrankImportProof(browser,url){
    for(const [key,part] of [['KeyJ',0],['KeyK',1],['KeyQ',2],['KeyE',3],['Space',4]]){
     await page.keyboard.press(key);await advance(100);s=await read()
     assert.ok(s.player.attacks.includes(part),JSON.stringify(s.player))
+    assert.equal(s.player.motionRole,['A01','A02','A03','A04','A05'][part],JSON.stringify(s.player))
     assert.ok(s.playerBounds.cornersNdc.every(c=>[c.x,c.y,c.z].every(Number.isFinite)))
     await advance(1500)
    }

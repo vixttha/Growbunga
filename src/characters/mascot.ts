@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Fighter, MAX_STAT_LEVEL, difference } from '../game/arena.ts'
+import type { MotionSelection } from './motion-foundation.ts'
 
 export interface Costume {
   root: T.Group
   pose(f: Fighter, time: number): void
+  poseMotion?: (f: Fighter, selection: MotionSelection) => void
   dispose?: () => void
 }
 

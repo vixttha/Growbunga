@@ -1,0 +1,9 @@
+# Initial shared motion foundation — local evidence
+
+Parent: `a43dc3a10aa4a2d05a608f1dc769bde8e64abb84`, previously qualified in PR 16. This is an isolated candidate, not a released animation library. Actual Frank and neutral template remain the only digest-qualified targets. Other roster models have not been certified.
+
+- 21 original Blender Actions, 10 reflected roles, 2 shared roles and 6 procedural/hold roles: 39 semantic roles; all former IDs preserved. Blender 4.3.2 native action-curve verification: 544 quaternion key checks, maximum sign-independent error 1.61e-7. Native [Frank source-motion visual spot-check](motion-native-render-sheet.png) uses the original rigged authoring master, not a game-render capture; the mesh was not edited.
+- 365 CPU geometry pose samples per actual GLB (730 total), all 39 roles, baseline and mixed growth, finite skinning and no floor violation below -0.01m. Image decoding is stubbed only in the CPU test, not in the public runner browser test.
+- 281/281 unit and regression tests locally, including the fixed-tick camera/aim checks; TypeScript build and static security scan passed. Two standalone builds were byte-identical: `b29d9efa26cda0f14f2a2c189a883c0f942eb8d7280add4cd97bd69460907b4c`.
+- Local `npm run verify`: 22 mechanical probes passed; local browser executable unavailable after cloud workspace resume; exact Playwright CDN download returned HTTP 403. No local browser pass is claimed. Native public CI must actually run both real Mac and all Linux/Windows browser validations, including the new 39-role witnesses, security, and reproducibility.
+- Presentation is a separate layer; no new combat commands, timing rules, stats, hits, gameplay authority, GLB import allowance or root translation tracks. Source and native Blender rest-basis verification are distinct from actual browser visual quality. The 100/150 role expansion, other character asset creation, and release remain outside this checkpoint.

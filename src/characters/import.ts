@@ -6,6 +6,8 @@ import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 import { mayUseCanonicalPose, createCanonicalPose, isCanonicalFixture } from './canonical-pose.ts'
+import {motionRoles,sampleMotion,type MotionSelection} from './motion-foundation.ts'
+import {createMotionRetarget} from './motion-retarget.ts'
 
 const labels = ['Left arm', 'Right arm', 'Left leg', 'Right leg', 'Neck']
 const xAxis = new T.Vector3(1, 0, 0)
@@ -532,14 +534,16 @@ export async function decodeFighter(data: ArrayBuffer) {
         })
         const canonical = canonicalFixture ? createCanonicalPose(root,rig,model,selected,joints,baseScale) : undefined
         let disposed = false
-        return {
-          root,
-          pose(f, _time) {
+        const retarget=canonical?createMotionRetarget(joints):undefined
+        const visualBounds=new T.Box3()
+        const baseGrounded=()=>{root.updateMatrixWorld(true);return visualBounds.setFromObject(model,true).min.y>=-0.009}
+        function pose(f:Parameters<Costume['pose']>[0], _time:number, motion?:MotionSelection) {
             if (disposed) return
             // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
             // stretch only the mapped limb bone rather than uniformly scaling the whole model.
             rig.scale.set(baseScale, baseScale, baseScale)
             rig.position.set(0, 0, 0)
+            retarget?.restore()
             canonical?.prepare(f.levels)
             for (const [i, bone] of selected.entries()) {
               const side = i % 2 === 0 ? 1 : -1
@@ -578,8 +582,30 @@ export async function decodeFighter(data: ArrayBuffer) {
               bone.quaternion.premultiply(tmpRot)
             }
             canonical?.clampContact(f.death?[]:f.attacks,f.facing)
+            if(canonical&&retarget&&motion){
+              const role=Object.hasOwn(motionRoles,motion.id)?motionRoles[motion.id]:undefined
+              if(!role)throw new Error('Unknown motion role')
+              const source=motion.id==='S04'?motion.holdSource:role.method!=='procedural'?motion.id:undefined
+              if(source){
+                const sampled=sampleMotion(source,motion.phase)
+                retarget.captureBase()
+                // Preserve the qualified procedural stance and the existing
+                // authoritative attack swing. Pose data is purely additive.
+                const weight=(f.attacks.length&&!f.death?0.35:1)*(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1)
+                retarget.apply(sampled,weight)
+                if(!f.death&&!baseGrounded()){
+                  let lo=0,hi=weight
+                  for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(sampled,m);if(baseGrounded())lo=m;else hi=m}
+                  retarget.apply(sampled,lo)
+                }
+              }
+            }
             applyKnockout(root, f)
-          },
+        }
+        return {
+          root,
+          pose,
+          poseMotion:canonical?(f,selection)=>pose(f,0,selection):undefined,
           dispose() {
             if (disposed) return
             disposed = true

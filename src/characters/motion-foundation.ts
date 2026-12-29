@@ -1,0 +1,92 @@
+import { Euler, Quaternion } from 'three'
+
+// Original authored choreography, in actor-relative glTF axes (+X left,
+// +Y up, +Z forward). Each key is an absolute rest-relative angle in degrees.
+// No root translation, scaling, combat events or arbitrary imported channels.
+type Angles = readonly [number,number,number]
+type Key = readonly [number, Readonly<Record<string,Angles>>]
+type Source = readonly Key[]
+const freezeSource = (keys:Source):Source => Object.freeze(keys.map(([t,pose])=>Object.freeze([t,Object.freeze(Object.fromEntries(Object.entries(pose).map(([n,a])=>[n,Object.freeze([a[0],a[1],a[2]] as const)])))] as Key)))
+const guard = {LeftUpperArm:[12,0,9],RightUpperArm:[12,0,-9],LeftForearm:[-46,0,0],RightForearm:[-46,0,0],Chest:[-3,0,0]} as const
+const rest = {} as const
+const motionData = {
+ guard:[[0,guard],[.25,{...guard,Chest:[-5,2,0],LeftForearm:[-49,0,0]}],[.5,{...guard,Chest:[-3,0,0]}],[.75,{...guard,Chest:[-1,-2,0],RightForearm:[-43,0,0]}],[1,guard]],
+ walk_start:[[0,rest],[.35,{LeftUpperLeg:[-12,0,0],LeftLowerLeg:[19,0,0],RightUpperArm:[12,0,0],Chest:[-3,0,0]}],[.7,{LeftUpperLeg:[-18,0,0],LeftLowerLeg:[7,0,0],RightUpperLeg:[9,0,0],LeftUpperArm:[-8,0,0],RightUpperArm:[17,0,0]}],[1,{LeftUpperLeg:[-13,0,0],RightUpperLeg:[13,0,0],LeftUpperArm:[-7,0,0],RightUpperArm:[7,0,0]}]],
+ walk_fwd:[[0,{LeftUpperLeg:[-13,0,0],RightUpperLeg:[13,0,0],LeftUpperArm:[-7,0,0],RightUpperArm:[7,0,0]}],[.25,{LeftLowerLeg:[23,0,0],RightUpperLeg:[-3,0,0],Chest:[0,3,0],LeftUpperArm:[0,0,0]}],[.5,{LeftUpperLeg:[13,0,0],RightUpperLeg:[-13,0,0],LeftUpperArm:[7,0,0],RightUpperArm:[-7,0,0]}],[.75,{RightLowerLeg:[23,0,0],LeftUpperLeg:[-3,0,0],Chest:[0,-3,0],RightUpperArm:[0,0,0]}],[1,{LeftUpperLeg:[-13,0,0],RightUpperLeg:[13,0,0],LeftUpperArm:[-7,0,0],RightUpperArm:[7,0,0]}]],
+ walk_back:[[0,{LeftUpperLeg:[9,0,0],RightUpperLeg:[-9,0,0],Chest:[5,0,0]}],[.25,{LeftLowerLeg:[17,0,0],RightUpperLeg:[-5,0,0],RightForearm:[-10,0,0],Chest:[5,2,0]}],[.5,{LeftUpperLeg:[-9,0,0],RightUpperLeg:[9,0,0],Chest:[5,0,0]}],[.75,{RightLowerLeg:[17,0,0],LeftUpperLeg:[-5,0,0],LeftForearm:[-10,0,0],Chest:[5,-2,0]}],[1,{LeftUpperLeg:[9,0,0],RightUpperLeg:[-9,0,0],Chest:[5,0,0]}]],
+ strafe_l:[[0,{LeftUpperLeg:[0,0,8],RightUpperLeg:[0,0,-4],Chest:[0,0,-4]}],[.25,{LeftUpperLeg:[-5,0,16],LeftLowerLeg:[16,0,0],RightUpperLeg:[0,0,-8],Chest:[0,-3,-6]}],[.5,{LeftUpperLeg:[0,0,5],RightUpperLeg:[0,0,-12],RightLowerLeg:[10,0,0],Chest:[0,0,-3]}],[.75,{LeftUpperLeg:[0,0,12],RightUpperLeg:[-5,0,-4],Chest:[0,3,-5]}],[1,{LeftUpperLeg:[0,0,8],RightUpperLeg:[0,0,-4],Chest:[0,0,-4]}]],
+ turn_l:[[0,rest],[.25,{LeftUpperLeg:[-4,0,8],LeftLowerLeg:[12,0,0],Chest:[0,12,-3],Head:[0,8,0]}],[.6,{RightUpperLeg:[-4,0,-4],RightLowerLeg:[8,0,0],Chest:[0,7,0],Head:[0,4,0]}],[1,rest]],
+ walk_stop:[[0,{LeftUpperLeg:[-13,0,0],RightUpperLeg:[13,0,0],Chest:[-4,0,0]}],[.3,{LeftUpperLeg:[-7,0,0],RightUpperLeg:[7,0,0],LeftLowerLeg:[12,0,0],Chest:[-2,0,0]}],[.65,{LeftUpperLeg:[3,0,0],RightUpperLeg:[-3,0,0],Chest:[2,0,0]}],[1,rest]],
+ punch_l:[[0,rest],[.25,{LeftUpperArm:[15,-10,8],LeftForearm:[-42,0,0],Chest:[0,-10,3],RightForearm:[-10,0,0]}],[.5,{LeftUpperArm:[-70,8,0],LeftForearm:[-6,0,0],Chest:[-5,12,-4],Head:[0,-5,0]}],[.7,{LeftUpperArm:[-38,4,4],LeftForearm:[-24,0,0],Chest:[-3,6,-2]}],[1,rest]],
+ kick_l:[[0,rest],[.28,{LeftUpperLeg:[-38,0,0],LeftLowerLeg:[48,0,0],Chest:[8,0,-5],RightUpperArm:[-10,0,-6]}],[.5,{LeftUpperLeg:[-67,0,0],LeftLowerLeg:[9,0,0],LeftFoot:[-12,0,0],Chest:[12,0,-7]}],[.72,{LeftUpperLeg:[-34,0,0],LeftLowerLeg:[35,0,0],Chest:[8,0,-3]}],[1,rest]],
+ headbutt:[[0,rest],[.28,{Neck:[-14,0,0],Head:[-6,0,0],Chest:[-6,0,0],LeftForearm:[-15,0,0],RightForearm:[-15,0,0]}],[.5,{Neck:[36,0,0],Head:[12,0,0],Chest:[11,0,0]}],[.75,{Neck:[12,0,0],Chest:[5,0,0]}],[1,rest]],
+ stomp_l:[[0,rest],[.26,{LeftUpperLeg:[-30,0,5],LeftLowerLeg:[58,0,0],LeftFoot:[-15,0,0],Chest:[-8,0,-3]}],[.5,{LeftUpperLeg:[0,0,4],LeftLowerLeg:[5,0,0],Chest:[12,0,-4],LeftUpperArm:[-10,0,7],RightUpperArm:[-10,0,-7]}],[.73,{LeftUpperLeg:[-5,0,0],LeftLowerLeg:[11,0,0],Chest:[-3,0,0]}],[1,rest]],
+ hit_punch_l:[[0,rest],[.23,{Chest:[-9,-18,8],Head:[-8,-12,4],LeftForearm:[-17,0,0]}],[.52,{Chest:[2,7,-2],Head:[3,4,0]}],[1,rest]],
+ hit_kick_l:[[0,rest],[.25,{Spine:[10,8,-7],Chest:[10,0,-7],RightUpperArm:[0,0,-13],Head:[-3,0,0]}],[.65,{Spine:[-3,-2,3],Chest:[-4,0,3]}],[1,rest]],
+ hit_headbutt:[[0,rest],[.2,{Chest:[-15,0,0],Neck:[-19,0,0],Head:[-10,0,0],LeftUpperArm:[8,0,5],RightUpperArm:[8,0,-5]}],[.57,{Chest:[5,0,0],Neck:[7,0,0]}],[1,rest]],
+ hit_stomp_l:[[0,rest],[.2,{Spine:[13,0,-5],Chest:[10,0,5],LeftForearm:[-22,0,0],RightForearm:[-22,0,0]}],[.4,{Chest:[-7,0,-3],Head:[-5,0,3]}],[.7,{Spine:[3,0,1]}],[1,rest]],
+ ko_punch_l:[[0,rest],[.23,{Chest:[-10,-20,10],Head:[-10,-8,6],LeftUpperArm:[-18,0,20],RightUpperArm:[-15,0,-11]}],[.57,{Chest:[8,20,-12],LeftUpperArm:[-28,0,30],RightUpperArm:[-8,0,-24],LeftLowerLeg:[21,0,0],RightLowerLeg:[9,0,0]}],[1,{Chest:[12,5,-12],Head:[8,0,-4],LeftForearm:[-26,0,0],RightForearm:[-18,0,0],LeftLowerLeg:[26,0,0],RightLowerLeg:[18,0,0]}]],
+ ko_kick_l:[[0,rest],[.2,{Chest:[-20,0,9],LeftUpperLeg:[-22,0,0],RightUpperArm:[-25,0,-20],LeftUpperArm:[-19,0,21]}],[.55,{Chest:[22,0,-8],LeftLowerLeg:[48,0,0],RightLowerLeg:[31,0,0],LeftForearm:[-44,0,0],RightForearm:[-30,0,0]}],[1,{Chest:[15,0,-6],LeftUpperLeg:[-9,0,0],RightUpperLeg:[7,0,0],LeftLowerLeg:[22,0,0],RightLowerLeg:[32,0,0]}]],
+ ko_headbutt:[[0,rest],[.22,{Chest:[-17,0,0],Neck:[-14,0,0],LeftUpperArm:[-20,0,16],RightUpperArm:[-20,0,-16]}],[.67,{Chest:[-9,0,0],Head:[11,0,0],LeftForearm:[-20,0,0],RightForearm:[-20,0,0]}],[1,{Chest:[-5,0,0],Head:[8,0,0],LeftUpperArm:[10,0,12],RightUpperArm:[10,0,-12]}]],
+ ko_stomp:[[0,rest],[.2,{Chest:[21,0,0],Head:[12,0,0],LeftForearm:[-35,0,0],RightForearm:[-35,0,0],LeftUpperArm:[0,0,14],RightUpperArm:[0,0,-14]}],[.5,{Chest:[-8,0,0],Head:[-6,0,0],LeftLowerLeg:[21,0,0],RightLowerLeg:[21,0,0]}],[1,{Chest:[16,0,0],Head:[10,0,0],LeftUpperArm:[15,0,22],RightUpperArm:[15,0,-22]}]],
+ spawn:[[0,{Chest:[13,0,0],Head:[10,0,0],LeftForearm:[-16,0,0],RightForearm:[-16,0,0]}],[.38,{Chest:[-6,0,0],Head:[-5,0,0],LeftUpperArm:[-11,0,10],RightUpperArm:[-11,0,-10]}],[.75,{Chest:[2,0,0],Head:[2,0,0]}],[1,rest]],
+ victory:[[0,rest],[.22,{LeftUpperArm:[-75,0,11],RightUpperArm:[-75,0,-11],LeftForearm:[-34,0,0],RightForearm:[-34,0,0],Chest:[-7,0,0]}],[.52,{LeftUpperArm:[-115,0,18],RightUpperArm:[-115,0,-18],Chest:[-12,0,0],Head:[-9,0,0]}],[.75,{LeftUpperArm:[-85,0,7],RightUpperArm:[-95,0,-9],Chest:[0,8,0]}],[1,rest]],
+} satisfies Record<string,Source>
+export const motionSources = Object.freeze(Object.fromEntries(Object.entries(motionData).map(([id,keys])=>[id,freezeSource(keys)])))
+type Method='authored'|'mirror'|'shared'|'procedural'
+type Mode='L'|'O'|'H'|'P'
+type Role={readonly source:string;readonly method:Method;readonly mode:Mode}
+const role=(source:string,method:Method='authored',mode:Mode='O'):Role=>Object.freeze({source,method,mode})
+export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
+ M01:role('guard','authored','L'),M02:role('walk_start'),M03:role('walk_fwd','authored','L'),M04:role('walk_back','authored','L'),M05:role('strafe_l','authored','L'),M06:role('strafe_l','mirror','L'),M07:role('turn_l'),M08:role('turn_l','mirror'),M09:role('walk_stop'),
+ A01:role('punch_l'),A02:role('punch_l','mirror'),A03:role('kick_l'),A04:role('kick_l','mirror'),A05:role('headbutt'),A06:role('stomp_l'),A07:role('stomp_l','mirror'),
+ H01:role('hit_punch_l'),H02:role('hit_punch_l','mirror'),H03:role('hit_kick_l'),H04:role('hit_kick_l','mirror'),H05:role('hit_headbutt'),H06:role('hit_stomp_l'),H07:role('hit_stomp_l','mirror'),
+ K01:role('ko_punch_l'),K02:role('ko_punch_l','mirror'),K03:role('ko_kick_l'),K04:role('ko_kick_l','mirror'),K05:role('ko_headbutt'),K06:role('ko_stomp'),K07:role('ko_stomp','shared'),
+ G01:role('grow_arm','procedural','P'),G02:role('grow_arm','procedural','P'),G03:role('grow_leg','procedural','P'),G04:role('grow_leg','procedural','P'),G05:role('grow_neck','procedural','P'),
+ S01:role('spawn'),S02:role('guard','shared','H'),S03:role('victory'),S04:role('ko_terminal_hold','procedural','H')
+})
+const rad=Math.PI/180
+const toQuat=(a:Angles|undefined)=>a?new Quaternion().setFromEuler(new Euler(a[0]*rad,a[1]*rad,a[2]*rad,'XYZ')):new Quaternion()
+function mirrored(n:string){return n.startsWith('Left')?'Right'+n.slice(4):n.startsWith('Right')?'Left'+n.slice(5):n}
+export type MotionPose=Readonly<Record<string,readonly [number,number,number,number]>>
+export function sampleMotion(id:string,phase:number):MotionPose{
+ const r=Object.hasOwn(motionRoles,id)?motionRoles[id]:undefined
+ if(!r||r.method==='procedural'||!Number.isFinite(phase))throw new Error('Invalid authored motion request')
+ const keys=motionSources[r.source], t=r.mode==='H'?0:r.mode==='L'?((phase%1)+1)%1:Math.min(1,Math.max(0,phase))
+ let index=0
+ while(index<keys.length-2&&t>keys[index+1][0])index++
+ const [a,p]=keys[index], [b,q]=keys[index+1],u=(t-a)/(b-a)
+ // Linear quaternion interpolation in the shortest arc; no dynamic state.
+ const out:Record<string,[number,number,number,number]>={}
+ const names=new Set(keys.flatMap(k=>Object.keys(k[1])))
+ for(const name of names){const v=toQuat(p[name]).slerp(toQuat(q[name]),u).normalize();if(r.method==='mirror'){v.y=-v.y;v.z=-v.z}out[r.method==='mirror'?mirrored(name):name]=[v.x,v.y,v.z,v.w]}
+ return out
+}
+
+export type MotionSelection=Readonly<{id:string;phase:number;holdSource?:string}>
+export type MotionSnapshot=Readonly<{
+ facing:number;walk:number;moving:boolean;time:number;ready?:boolean;win?:boolean;
+ direction?:'left'|'right'|'forward'|'back';
+ attacks:readonly {part:number;stomp:boolean;windup:number;elapsed:number;landed:boolean}[];
+ death:null|{part:number;stomp:boolean;age:number;duration:number};
+ hit?:{part:number;stomp:boolean;phase:number};
+ transition?:{kind:'start'|'stop'|'turnLeft'|'turnRight'|'spawn';phase:number}
+}>
+const unit=(n:number)=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):0
+const partRole=(prefix:string,part:number,stomp:boolean)=>{
+ if(!Number.isInteger(part)||part<0||part>4)throw new Error('Invalid motion limb')
+ return prefix+'0'+(stomp&&part===2?6:stomp&&part===3?7:part+1)
+}
+/** No game writes, timer creation, event emission or hit authority. The caller
+ * supplies fixed simulation observations; render cadence cannot select an attack. */
+export function selectMotion(s:MotionSnapshot):MotionSelection{
+ if(s.death){const id=partRole('K',s.death.part,s.death.stomp),phase=unit(s.death.age/Math.max(.01,s.death.duration));return phase>=1?{id:'S04',phase:1,holdSource:id}:{id,phase}}
+ const a=s.attacks[0]
+ if(a){const phase=a.landed?.5+.5*unit((a.elapsed-a.windup)/(a.part<2?14/60:23/60)):.5*unit(a.elapsed/Math.max(.01,a.windup));return {id:partRole('A',a.part,a.stomp),phase}}
+ if(s.hit&&s.hit.phase>=0&&s.hit.phase<1)return {id:partRole('H',s.hit.part,s.hit.stomp),phase:unit(s.hit.phase)}
+ if(s.win)return {id:'S03',phase:unit(s.time/1.2)}
+ if(s.ready)return {id:'S02',phase:0}
+ if(s.transition&&s.transition.phase>=0&&s.transition.phase<1){const id={start:'M02',stop:'M09',turnLeft:'M07',turnRight:'M08',spawn:'S01'}[s.transition.kind];return {id,phase:unit(s.transition.phase)}}
+ if(s.moving){const id={forward:'M03',back:'M04',left:'M05',right:'M06'}[s.direction??'forward'];return {id,phase:Number.isFinite(s.walk)?s.walk/(2*Math.PI):0}}
+ return {id:'M01',phase:Number.isFinite(s.time)?s.time/1.5:0}
+}

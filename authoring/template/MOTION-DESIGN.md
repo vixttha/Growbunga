@@ -2,6 +2,8 @@
 **Proposed design / deep audit • Revision 3.1 • 28 December 2026 • Owner-locked design target**  
 **Status: 150-role design target LOCKED by owner; animation implementation not yet authorized.** No motion clips, emote features, character replacements, game changes, roadmap advancement or merges authorized by this document. The separately authorized P17-00–02 Frank/master-rig work continues. This expands the proposed P17-03 39-role library; no implementation of P17-03 until the owner approves.
 
+> Implementation checkpoint (29 December): the owner subsequently approved the initial 39-role foundation. See [`authoring/motion/README.md`](../motion/README.md). The 100/150-role target remains a staged design; qualification is not implied by this document.
+
 ## 1. Locked target and implementation sequence
 The approved design target is 150 motion roles per fighter. The initial 100-role quality milestone is unchanged; the system must grow to the locked 150 without breaking earlier roles. Do not increase the count without an owner decision. Quality and individual evidence matter more than counting near-identical clips. Every role must have a distinct purpose or actual variation and an individually verified runtime witness. Counts refer to **semantic motion roles**, including mirrored, shared, transition, additive and procedural roles; not the number of hand-authored full-length files.
 

@@ -1,7 +1,7 @@
 /** Read-only canonical authoring preflight. This tool never modifies a GLB,
  * launches a network request, or treats declared evidence as actual evidence.
  */
-import {readFileSync,statSync} from 'node:fs'
+import {readFileSync,openSync,fstatSync,readSync,closeSync,realpathSync,constants} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -43,10 +43,27 @@ export function inspectCreatorGlb(data){
  const estimate=estimateGlb(data)
  return {schema:'growbunga-creator-preflight-v0.1.0',assetSha256:hash(bytes),bytes:bytes.byteLength,canonicalStructure:'PASS',publicGlbStructure:'PASS',requiredRoles:structure.required,optionalRoles:structure.optional,skinnedMeshCount:structure.meshCount,skinCount:profile.skins?.length,estimatedResources:estimate,roleContract:contract,visualQualification:'UNQUALIFIED',motionQualification:'UNQUALIFIED',gameReady:false}
 }
+// Open once, inspect and read the SAME descriptor. The extra byte bounds
+// concurrent growth; no path-based check/read window and no unbounded read.
+function boundedRead(path,max) {
+ const fd=openSync(path,constants.O_RDONLY|(constants.O_NONBLOCK??0))
+ try{
+  const before=fstatSync(fd)
+  if(!before.isFile()||before.size<=0||before.size>max)throw new Error('File size outside permitted profile')
+  const b=Buffer.alloc(before.size+1)
+  let length=0
+  while(length<b.length){
+   const n=readSync(fd,b,length,b.length-length,null)
+   if(n===0)break
+   length+=n
+  }
+  const after=fstatSync(fd)
+  if(length!==before.size||after.size!==before.size||after.mtimeMs!==before.mtimeMs||after.ctimeMs!==before.ctimeMs)throw new Error('File changed during read')
+  return b.subarray(0,length)
+ }finally{closeSync(fd)}
+}
 function checkManifest(path,asset){
- const st=statSync(path)
- if(!st.isFile()||st.size>65536)throw new Error('Invalid manifest size')
- const m=JSON.parse(readFileSync(path,'utf8'))
+ const m=JSON.parse(boundedRead(path,65536).toString('utf8'))
  if(!m||typeof m!=='object'||Array.isArray(m)||m.schema!=='growbunga-creator-template-v0.1.0'||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(m.characterId??'')||m.characterId==='replace-with-unique-character-id'||typeof m.displayName!=='string'||m.displayName.trim().length<1||m.displayName.length>128||m.rigProfile!=='canonical-17-plus-4-v1')throw new Error('Incomplete or invalid creator manifest')
  if(m.runtimeSha256!==asset.assetSha256)throw new Error('Manifest runtime hash mismatch')
  if(m.qualification!=='UNQUALIFIED')throw new Error('Creator manifest cannot declare qualification')
@@ -57,14 +74,11 @@ function checkManifest(path,asset){
 function main(){
  const [file,manifest,...extra]=process.argv.slice(2)
  if(!file||extra.length)throw new Error('Usage: node --experimental-transform-types scripts/validate-animation-template.mjs fighter.glb [manifest.json]')
- const st=statSync(file)
- if(!st.isFile()||st.size<=0||st.size>GLB_LIMITS.fileBytes)throw new Error('GLB file size outside profile')
- const b=readFileSync(file)
- if(b.byteLength!==st.size)throw new Error('GLB changed during read')
+ const b=boundedRead(file,GLB_LIMITS.fileBytes)
  const asset=inspectCreatorGlb(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))
  if(manifest)Object.assign(asset,checkManifest(manifest,asset))
  console.log(JSON.stringify(asset,null,2))
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
+if(process.argv[1]&&pathToFileURL(realpathSync(resolve(process.argv[1]))).href===import.meta.url) {
  try{main()}catch(e){console.error(JSON.stringify({canonicalStructure:'FAIL',visualQualification:'UNQUALIFIED',motionQualification:'UNQUALIFIED',gameReady:false,error:String(e?.message??e)}));process.exitCode=1}
 }

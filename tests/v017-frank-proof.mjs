@@ -75,3 +75,48 @@ export async function actualFrankImportProof(browser,url){
  }
  return summary
 }
+
+// Real production practice KO relay, not a test-only mutation of Fighter.levels.
+// This covers the actual visual growth path and practice record isolation.
+export async function actualFrankRelayProof(browser,url){
+ const context=await browser.newContext({offline:browser.browserType().name()!=='webkit',viewport:{width:1280,height:720}})
+ const errors=[],requests=[]
+ try {
+  await context.route(/^https?:\/\//,async route=>{requests.push(route.request().url());await route.abort('internetdisconnected')})
+  const page=await context.newPage()
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto(url,{waitUntil:'domcontentloaded'})
+  await page.waitForFunction(()=>typeof window.render_game_to_text==='function')
+  const read=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
+  const advance=n=>page.evaluate(n=>window.advanceTime(n),n)
+  await advance(0)
+  await page.setInputFiles('#file',resolve('assets/fighters/frank.glb'))
+  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).state==='setup',{},{timeout:60000})
+  assert.ok(await page.locator('#use').isEnabled())
+  await page.locator('#use').click();await advance(100)
+  const record=(await read()).record
+  await page.locator('#openBook').click()
+  await page.getByRole('button',{name:/KO relay/i}).first().click();await advance(100)
+  assert.equal((await read()).session,'practice')
+  let last
+  for(const part of [0,1,2,3,4])for(let level=1;level<=12;level++){
+   const before=await read(),target=before.enemies[0];assert.ok(target)
+   await page.mouse.move((target.groundNdc.x+1)*640,(1-target.groundNdc.y)*360)
+   await page.keyboard.press(['KeyJ','KeyK','KeyQ','KeyE','Space'][part])
+   const wind=[780,780,1380,1380,1560][part]+210*Math.min(before.player.levels[part],12)
+   await advance((1+Math.ceil(wind/100)+(part<2?14:23))*1000/60+1)
+   last=await read()
+   assert.equal(last.player.levels[part],level)
+   assert.equal(last.player.kills,part*12+level)
+   assert.equal(last.record,record)
+   assert.equal(last.player.height,(180+last.player.kills*21)/100)
+   assert.ok(last.playerBounds.minY>=-0.01)
+   assert.ok(last.playerBounds.cornersNdc.every(c=>[c.x,c.y,c.z].every(Number.isFinite)&&Math.abs(c.x)<.98&&Math.abs(c.y)<.98))
+  }
+  await page.locator('#leavePractice').click();assert.equal((await read()).state,'book')
+  await page.locator('#closeBook').click();assert.equal((await read()).state,'menu')
+  assert.equal((await read()).record,record)
+  assert.deepEqual(errors,[]);assert.deepEqual(requests,[])
+  return {earnedKos:last.player.kills,levels:last.player.levels,nominalHeight:last.player.height,actualMeshHeight:last.playerBounds.maxY-last.playerBounds.minY,recordUnchanged:true}
+ }finally{await context.close()}
+}

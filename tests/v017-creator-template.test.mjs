@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdtempSync,rmSync,truncateSync,symlinkSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -26,10 +26,12 @@ test('real Frank and neutral template pass only source-structure preflight',()=>
 test('CLI fails closed on truncated GLB, forged manifest status and unexpected hash',()=>{
  const folder=mkdtempSync(join(tmpdir(),'growbunga-template-'))
  try{
-  const asset=join(folder,'fighter.glb'),broken=join(folder,'broken.glb'),manifest=join(folder,'manifest.json')
-  writeFileSync(asset,frank);writeFileSync(broken,frank.subarray(0,200))
+  const asset=join(folder,'fighter.glb'),broken=join(folder,'broken.glb'),oversized=join(folder,'oversized.glb'),manifest=join(folder,'manifest.json')
+  writeFileSync(asset,frank);writeFileSync(broken,frank.subarray(0,200));writeFileSync(oversized,Buffer.alloc(1));truncateSync(oversized,32*1024*1024+1)
   const invoke=(...a)=>spawnSync(process.execPath,['--experimental-transform-types',resolve('scripts/validate-animation-template.mjs'),...a],{encoding:'utf8'})
   const malformed=invoke(broken);assert.notEqual(malformed.status,0);assert.match(malformed.stderr,/"canonicalStructure":"FAIL"/)
+  const large=invoke(oversized);assert.notEqual(large.status,0);assert.match(large.stderr,/File size outside permitted profile/)
+  const directory=invoke(folder);assert.notEqual(directory.status,0);assert.match(directory.stderr,/File size outside permitted profile|EISDIR/)
   const m=JSON.parse(read('../authoring/template/character-manifest.example.json'))
   Object.assign(m,{characterId:'frank-test',displayName:'Frank Test',runtimeSha256:'74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44'})
   m.qualification='PASS';writeFileSync(manifest,JSON.stringify(m))
@@ -39,6 +41,10 @@ test('CLI fails closed on truncated GLB, forged manifest status and unexpected h
   m.runtimeSha256='74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44';writeFileSync(manifest,JSON.stringify(m))
   const valid=invoke(asset,manifest);assert.equal(valid.status,0,valid.stderr)
   const r=JSON.parse(valid.stdout);assert.equal(r.manifestRuntimeIdentity,'PASS');assert.equal(r.sourceIdentity,'UNVERIFIED');assert.equal(r.gameReady,false)
+  if(process.platform!=='win32'){
+   const link=join(folder,'validate-template.mjs');symlinkSync(resolve('scripts/validate-animation-template.mjs'),link)
+   const viaLink=spawnSync(process.execPath,['--experimental-transform-types',link,broken],{encoding:'utf8'});assert.notEqual(viaLink.status,0);assert.match(viaLink.stderr,/"canonicalStructure":"FAIL"/)
+  }
  }finally{rmSync(folder,{recursive:true,force:true})}
 })
 

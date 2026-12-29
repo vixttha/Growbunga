@@ -20,7 +20,7 @@ window.probeFrank=async raw=>{
    if(ids.length)entries.push({mesh:o,ids})
   });return entries
  })
- const v=new T.Vector3(),q=new T.Quaternion()
+ const v=new T.Vector3()
  let neutral:T.Quaternion[]=[]
  function feetFloor(){
   return support.map(list=>{

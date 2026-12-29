@@ -10,7 +10,7 @@ doc=json.loads(source.read_text())
 rigs=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
 assert len(rigs)==1
 rig=rigs[0];rig.animation_data_clear();rig.animation_data_create()
-assert len(doc['motionSources'])==21
+assert len(doc['motionSources']) in (21,40)
 # glTF Y-up to Blender Z-up: X retained, Y maps +Z, Z maps -Y.
 axis=Quaternion((1,0,0),math.pi/2)
 for name,keys in doc['motionSources'].items():
@@ -36,6 +36,6 @@ for name,keys in doc['motionSources'].items():
 rig.animation_data.action=None
 for b in rig.pose.bones:b.rotation_quaternion=(1,0,0,0)
 bpy.context.scene.frame_start=1;bpy.context.scene.frame_end=121;bpy.context.scene.render.fps=60
-assert len([a for a in bpy.data.actions if a.get('growbunga_source')])==21
+assert len([a for a in bpy.data.actions if a.get('growbunga_source')])==len(doc['motionSources'])
 bpy.ops.wm.save_as_mainfile(filepath=str(output.resolve()))
-print(json.dumps({'authored_actions':21,'output':str(output),'source_groups':sorted(doc['motionSources'])}))
+print(json.dumps({'authored_actions':len(doc['motionSources']),'output':str(output),'source_groups':sorted(doc['motionSources'])}))

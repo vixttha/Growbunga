@@ -1,41 +1,89 @@
 import type {Fighter} from '../game/arena.ts'
+import {classifyCombo,COMBOS,type Ability} from '../game/combos.ts'
+import {FOLLOWUP_CT} from '../game/combat.ts'
 import {selectMotion,type MotionSelection,type MotionSnapshot} from './motion-foundation.ts'
+import {selectLink} from './motion-expansion.ts'
 type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
-type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;wonAt?:number;selection:MotionSelection}
+type Accent={id:string;at:number;duration:number;attackId?:number}
+type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
+type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent}
+export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
+const letters='JKQEH'
+const roleByAbility:Record<Ability,string>={MOMENTUM:'B01',CROWD_BREAKER:'B02',BIG_FINALE:'B03'}
+export function localDirection(dx:number,dz:number,facing:number):Direction{
+ const forward=dx*Math.sin(facing)+dz*Math.cos(facing),side=dx*Math.cos(facing)-dz*Math.sin(facing)
+ const diagonal=Math.min(Math.abs(forward),Math.abs(side))>.41421356237309503*Math.max(Math.abs(forward),Math.abs(side))
+ if(diagonal)return forward>=0?(side>0?'forwardLeft':'forwardRight'):(side>0?'backLeft':'backRight')
+ return Math.abs(side)>Math.abs(forward)?(side>0?'left':'right'):(forward>=0?'forward':'back')
+}
 /** Presentation observer. Advances only on the existing fixed update path;
  * draw, device refresh, or zero-time viewport reconciliation cannot age it.
- * Lifecycle is match scoped and entries are culled against actual fighters. */
+ * No writes to authoritative Fighter/ComboState/Arena. */
 export class MotionTimeline {
  private time=0
  private entries=new Map<Fighter,Entry>()
  private hits=new Map<number,{part:number;stomp:boolean;at:number}>()
- clear(){this.time=0;this.entries.clear();this.hits.clear()}
+ private previousWave?:number
+ private previousPracticeTarget?:number
+ private previousComboCount=0
+ clear(){this.time=0;this.entries.clear();this.hits.clear();this.previousWave=undefined;this.previousPracticeTarget=undefined;this.previousComboCount=0}
  hit(id:number,part:number,stomp:boolean){
   if(!Number.isInteger(id)||!Number.isInteger(part)||part<0||part>4)return
   this.hits.set(id,{part,stomp,at:this.time})
  }
  selection(f:Fighter){return this.entries.get(f)?.selection}
- update(fighters:readonly Fighter[],dt:number,winner?:Fighter){
+ update(fighters:readonly Fighter[],dt:number,winner?:Fighter,context?:MotionContext){
   if(!Number.isFinite(dt)||dt<0)return
   this.time+=Math.min(dt,.5)
   const now=this.time,live=new Set(fighters),ids=new Set(fighters.map(f=>f.id))
   for(const f of this.entries.keys())if(!live.has(f))this.entries.delete(f)
   for(const [id,h] of this.hits)if(!ids.has(id)||now-h.at>=.25)this.hits.delete(id)
+  const waveChanged=context?.session==='live'&&this.previousWave!==undefined&&context.wave>this.previousWave
+  const practiceReset=context?.session==='practice'&&this.previousPracticeTarget!==undefined&&context.practiceTarget!==undefined&&context.practiceTarget!==this.previousPracticeTarget
+  const comboEdge=context&&context.combo.comboCount>this.previousComboCount&&context.combo.lastComboAt<=context.combatCt
   for(const f of fighters){
    let e=this.entries.get(f)
-   if(!e){e={x:f.x,z:f.z,facing:f.facing,moving:false,direction:'forward',transition:'spawn',start:now,selection:{id:'S01',phase:0}};this.entries.set(f,e)}
+   if(!e){e={x:f.x,z:f.z,facing:f.facing,moving:false,direction:'forward',transition:f.boss?'boss':'spawn',start:now,idleAt:now,selection:{id:'S01',phase:0}};this.entries.set(f,e)}
    if(dt>0){
     if(f.moving!==e.moving){e.transition=f.moving?'start':'stop';e.start=now}
     const dx=f.x-e.x,dz=f.z-e.z
-    if(f.moving&&Math.hypot(dx,dz)>1e-7){const forward=dx*Math.sin(f.facing)+dz*Math.cos(f.facing),side=dx*Math.cos(f.facing)-dz*Math.sin(f.facing);e.direction=Math.abs(side)>Math.abs(forward)?(side>0?'left':'right'):(forward>=0?'forward':'back')}
+    if(f.moving&&Math.hypot(dx,dz)>1e-7)e.direction=localDirection(dx,dz,f.facing)
     const yaw=Math.atan2(Math.sin(f.facing-e.facing),Math.cos(f.facing-e.facing))
-    if(!f.moving&&Math.abs(yaw)>.15&&now-e.start>=.22){e.transition=yaw<0?'turnLeft':'turnRight';e.start=now}
+    if(!f.moving&&Math.abs(yaw)>.15&&now-e.start>=.22){e.transition=yaw<0?'turnLeft':'turnRight';e.start=now;e.idleAt=now}
     e.x=f.x;e.z=f.z;e.facing=f.facing;e.moving=f.moving
    }
+   if(f.player&&waveChanged){e.transition='wave';e.start=now;e.eligible=undefined;e.link=undefined}
+   if(f.player&&practiceReset){e.transition='practice';e.start=now;e.eligible=undefined;e.link=undefined}
    if(winner===f&&e.wonAt===undefined)e.wonAt=now
-   const hit=this.hits.get(f.id),phase=(now-e.start)/(e.transition==='spawn'?.25:.22)
-   e.selection=selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:e.wonAt===undefined?now:now-e.wonAt,direction:e.direction,attacks:f.attacks,death:f.death,win:winner===f,hit:hit?{part:hit.part,stomp:hit.stomp,phase:(now-hit.at)/.25}:undefined,transition:{kind:e.transition,phase}})
+   const hit=this.hits.get(f.id),a=f.attacks[0]
+   if(f.moving||a||hit||f.death||winner===f)e.idleAt=now
+   if(f.player&&context){
+    if(comboEdge){const row=COMBOS.find(x=>x.id===context.combo.lastCombo);if(row){e.combo={id:row.seq.length===2?'C01':row.seq.length===3?'C02':'C03',at:now,duration:.40};if(context.combo.lastAbility)e.ability={id:roleByAbility[context.combo.lastAbility],at:now,duration:.22};else e.ability=undefined}}
+    if(a?.id!==undefined&&Number.isSafeInteger(a.id)&&a.id!==e.attackId){
+     const prev=e.eligible;const start=a.startCt
+     e.link=undefined;e.attackId=a.id
+     if(prev&&a.deliberate&&!a.landed&&start!==undefined&&start>=prev.impact&&start<=prev.impact+FOLLOWUP_CT&&prev.id<a.id&&prev.wave===context.wave&&context.combo.chain===prev.chain){
+      const legal=classifyCombo(prev.chain+letters[a.part]),id=selectLink(prev.part,a.part)
+      if(id&&(legal.prefix||legal.row))e.link={id,at:now,duration:.18,attackId:a.id}
+     }
+    }
+    if(a?.id!==undefined&&a.landed&&a.id!==e.lastLandedId){
+     e.lastLandedId=a.id
+     if(a.deliberate&&context.combo.chain.endsWith(letters[a.part])&&context.combo.chain.length>0)e.eligible={id:a.id,part:a.part,impact:context.combatCt,wave:context.wave,chain:context.combo.chain}
+     else e.eligible=undefined
+    }
+    if(e.eligible&&(context.combatCt>e.eligible.impact+FOLLOWUP_CT||context.wave!==e.eligible.wave||context.combo.chain!==e.eligible.chain))e.eligible=undefined
+   }
+   const duration=e.transition==='spawn'?.25:e.transition==='boss'?.65:e.transition==='wave'||e.transition==='practice'?.42:.22
+   const phase=(now-e.start)/duration,quiet=now-e.idleAt,curious=quiet>=4?(quiet-4)%8:Infinity
+   const primary=selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:e.wonAt===undefined?now:now-e.wonAt,direction:e.direction,attacks:f.attacks,death:f.death,win:winner===f,hit:hit?{part:hit.part,stomp:hit.stomp,phase:(now-hit.at)/.25}:undefined,transition:{kind:e.transition,phase},curiousPhase:curious<.65?curious/.65:undefined})
+   if(f.death||winner===f||primary.id.startsWith('H')){e.link=undefined;e.ability=undefined;e.combo=undefined}
+   const active=(x:Accent|undefined)=>!!x&&now-x.at<x.duration
+   if(!active(e.ability))e.ability=undefined;if(!active(e.combo))e.combo=undefined;if(!active(e.link)||a?.id!==e.link?.attackId)e.link=undefined
+   const accent=e.ability??e.combo??e.link
+   e.selection=accent?{...primary,overlay:{id:accent.id,phase:Math.max(0,(now-accent.at)/accent.duration)}}:primary
   }
+  if(context){this.previousWave=context.wave;this.previousPracticeTarget=context.practiceTarget;this.previousComboCount=context.combo.comboCount}
  }
 }

@@ -6,7 +6,8 @@ import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 import { mayUseCanonicalPose, createCanonicalPose, isCanonicalFixture } from './canonical-pose.ts'
-import {motionRoles,sampleMotion,type MotionSelection} from './motion-foundation.ts'
+import {motionRoles,type MotionSelection} from './motion-foundation.ts'
+import {composeMotion} from './motion-expansion.ts'
 import {createMotionRetarget} from './motion-retarget.ts'
 
 const labels = ['Left arm', 'Right arm', 'Left leg', 'Right leg', 'Neck']
@@ -209,8 +210,9 @@ export function estimateGlb(data: ArrayBuffer) {
       profile.texturePixels * 12 + profile.nodes * 4096,
     instanceBytes: Math.max(4096, profile.nodes * 4096) +
       // Conservative accounting for four influence-region vertex lists and
-      // 32 bounded stance cache entries, even before the asset digest is read.
-      (mayUseCanonicalPose(data.byteLength) ? profile.vertices * 64 + 131072 : 0),
+      // 32 bounded stance cache entries plus 64 bytes/vertex for exact affine
+      // floor projection, even before the asset digest is read.
+      (mayUseCanonicalPose(data.byteLength) ? profile.vertices * 128 + 131072 : 0),
   }
 }
 
@@ -535,8 +537,7 @@ export async function decodeFighter(data: ArrayBuffer) {
         const canonical = canonicalFixture ? createCanonicalPose(root,rig,model,selected,joints,baseScale) : undefined
         let disposed = false
         const retarget=canonical?createMotionRetarget(joints):undefined
-        const visualBounds=new T.Box3()
-        const baseGrounded=()=>{root.updateMatrixWorld(true);return visualBounds.setFromObject(model,true).min.y>=-0.009}
+        const baseGrounded=()=>!!canonical&&canonical.minimumGroundY()>=-0.009
         function pose(f:Parameters<Costume['pose']>[0], _time:number, motion?:MotionSelection) {
             if (disposed) return
             // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
@@ -587,7 +588,7 @@ export async function decodeFighter(data: ArrayBuffer) {
               if(!role)throw new Error('Unknown motion role')
               const source=motion.id==='S04'?motion.holdSource:role.method!=='procedural'?motion.id:undefined
               if(source){
-                const sampled=sampleMotion(source,motion.phase)
+                const sampled=composeMotion(motion)
                 retarget.captureBase()
                 // Preserve the qualified procedural stance and the existing
                 // authoritative attack swing. Pose data is purely additive.

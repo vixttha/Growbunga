@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { cadenceReplay } from './cadence-replay.mjs'
 import { renderedEndurance } from './render-endurance.mjs'
-import { frankPoseProof, actualFrankImportProof, actualFrankRelayProof } from './v017-frank-proof.mjs'
+import { frankPoseProof, actualFrankImportProof, actualFrankRelayProof, actualFrankComboMotionProof } from './v017-frank-proof.mjs'
 import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
@@ -1138,6 +1138,7 @@ if (browser) {
       JSON.stringify(await actualFrankImportProof(browser,url)))
     await probe('P17-02-PRODUCTION-FRANK-EARNED-GROWTH',async () =>
       JSON.stringify(await actualFrankRelayProof(browser,url)))
+    await probe('P17-03-PRODUCTION-FRANK-COMBO-MOTION',async () => JSON.stringify(await actualFrankComboMotionProof(browser,url)))
   } finally {
     await browser.close()
   }

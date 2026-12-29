@@ -244,7 +244,7 @@ export class View {
     }
     return actor
   }
-  show(fighters: Fighter[], t: number, menu = false, posedPlayer?: Fighter) {
+  show(fighters: Fighter[], t: number, menu = false, posedPlayer?: Fighter, previewReady = false) {
     const liveSet = this.liveSet
     liveSet.clear()
     for (const f of fighters) liveSet.add(f)
@@ -259,7 +259,7 @@ export class View {
       // The fixed-step camera has already posed the player. Do not repeat the
       // same work or let rendering mutate the logical aim snapshot.
       if(costume.poseMotion){
-        const selection=menu?selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:t,ready:true,attacks:f.attacks,death:f.death}):this.motionTimeline.selection(f)
+        const selection=menu?selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:t,ready:previewReady,lobby:!previewReady,attacks:f.attacks,death:f.death}):this.motionTimeline.selection(f)
         if(selection)costume.poseMotion(f,selection)
         else if(f!==posedPlayer)costume.pose(f,t)
       }else if (f !== posedPlayer) costume.pose(f, t)
@@ -331,7 +331,7 @@ export class View {
       this.viewportWidth,
       this.viewportHeight,
     )
-    this.show(group, time, true)
+    this.show(group, time, true,undefined,!!preview)
     this.renderer.render(this.scene, this.camera)
   }
   burst(e: Impact) {
@@ -509,7 +509,7 @@ export class View {
    *  Zero-time refresh handles layout changes without moving the zoom clock.
    */
   updateCombatCamera(g: Arena, dt: number) {
-    this.motionTimeline.update(g.visualFighters,dt,g.result==='win'?g.player:undefined)
+    this.motionTimeline.update(g.visualFighters,dt,g.result==='win'?g.player:undefined,{wave:g.wave,session:g.session.kind,combatCt:g.combatCt,practiceTarget:g.session.kind==='practice'?g.enemies[0]?.id:undefined,combo:g.combos.snapshot(g.combatCt,g.player.kills)})
     const rate = this.zoomTarget > this.zoom ? 12 : 7
     if (dt > 0) {
       this.zoom += (this.zoomTarget - this.zoom) * (1 - Math.exp(-dt * rate))
@@ -529,7 +529,7 @@ export class View {
     this.camera.updateMatrixWorld()
   }
   play(g: Arena, dt: number) {
-    if(!this.motionTimeline.selection(g.player))this.motionTimeline.update(g.visualFighters,0,g.result==='win'?g.player:undefined)
+    if(!this.motionTimeline.selection(g.player))this.motionTimeline.update(g.visualFighters,0,g.result==='win'?g.player:undefined,{wave:g.wave,session:g.session.kind,combatCt:g.combatCt,practiceTarget:g.session.kind==='practice'?g.enemies[0]?.id:undefined,combo:g.combos.snapshot(g.combatCt,g.player.kills)})
     this.shake = Math.max(0, this.shake - dt * 1.6)
     this.show(g.visualFighters, g.time, false, g.player)
     this.presentCamera(g.player)

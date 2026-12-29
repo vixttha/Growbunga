@@ -1,0 +1,43 @@
+import * as T from 'three'
+
+const affine=(m:T.Matrix4)=>{const a=m.elements;return a.every(Number.isFinite)&&Math.abs(a[3])<1e-12&&Math.abs(a[7])<1e-12&&Math.abs(a[11])<1e-12&&Math.abs(a[15]-1)<1e-12}
+/** Exact affine Y projection of the same linear blend skinning used by
+ * SkinnedMesh.getVertexPosition(). Precompute immutable bind positions and
+ * influences; calculate only a Y row per bone, not a 4x4 multiply per vertex
+ * per influence. Unsupported transforms/morphing use exact Three fallback.
+ * Caller updates the root matrices first. This is not an approximate bound.
+ */
+export function createSkinFloorProbe(mesh:T.SkinnedMesh){
+ const pos=mesh.geometry.getAttribute('position'),idx=mesh.geometry.getAttribute('skinIndex'),wt=mesh.geometry.getAttribute('skinWeight')
+ const n=pos.count,bind=mesh.bindMatrix.clone(),point=new T.Vector3()
+ const xyz=new Float64Array(n*3),weights=new Float64Array(n*4),indices=new Uint16Array(n*4),rows=new Float64Array(mesh.skeleton.bones.length*4)
+ const combined=new T.Matrix4(),post=new T.Matrix4()
+ let usable=!!idx&&!!wt&&idx.count===n&&wt.count===n&&affine(bind)&&!(mesh.geometry.morphAttributes.position?.length)&&mesh.skeleton.bones.length<=65536
+ if(usable)for(let i=0;i<n;i++){
+  point.fromBufferAttribute(pos,i).applyMatrix4(bind);xyz[i*3]=point.x;xyz[i*3+1]=point.y;xyz[i*3+2]=point.z
+  for(let k=0;k<4;k++){const w=wt.getComponent(i,k),b=idx.getComponent(i,k);if(!Number.isFinite(w)||w<0||!Number.isInteger(b)||b<0||b>=mesh.skeleton.bones.length){usable=false;break}weights[i*4+k]=w;indices[i*4+k]=b}
+ }
+ const exact=(ids?:Uint32Array)=>{let min=Infinity;const count=ids?ids.length:n;for(let j=0;j<count;j++){const i=ids?ids[j]:j;const y=mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).y;if(!Number.isFinite(y))return -Infinity;if(y<min)min=y}return min}
+ function minimumY(ids?:Uint32Array){
+  if(!usable||!mesh.bindMatrix.equals(bind)||!affine(mesh.bindMatrixInverse)||!affine(mesh.matrixWorld)||mesh.geometry.getAttribute('position')!==pos||mesh.geometry.getAttribute('skinIndex')!==idx||mesh.geometry.getAttribute('skinWeight')!==wt||mesh.geometry.morphAttributes.position?.length)return exact(ids)
+  post.multiplyMatrices(mesh.matrixWorld,mesh.bindMatrixInverse);const p=post.elements
+  // Translation of the post transform is applied once after the blend, not
+  // weighted per influence. This matches Three even for rounded weights.
+  const ux=p[1],uy=p[5],uz=p[9],offset=p[13]
+  for(let b=0;b<mesh.skeleton.bones.length;b++){
+   const bone=mesh.skeleton.bones[b],inv=mesh.skeleton.boneInverses[b]
+   if(!inv||!affine(bone.matrixWorld)||!affine(inv))return exact(ids)
+   combined.multiplyMatrices(bone.matrixWorld,inv);const a=combined.elements,j=b*4
+   rows[j]=ux*a[0]+uy*a[1]+uz*a[2];rows[j+1]=ux*a[4]+uy*a[5]+uz*a[6];rows[j+2]=ux*a[8]+uy*a[9]+uz*a[10];rows[j+3]=ux*a[12]+uy*a[13]+uz*a[14]
+  }
+  let min=Infinity;const count=ids?ids.length:n
+  for(let j=0;j<count;j++){
+   const i=ids?ids[j]:j,b=i*3,k=i*4,x=xyz[b],y=xyz[b+1],z=xyz[b+2];let value=offset
+   for(let w=k;w<k+4;w++){const weight=weights[w];if(weight===0)continue;const s=indices[w]*4;value+=weight*(rows[s]*x+rows[s+1]*y+rows[s+2]*z+rows[s+3])}
+   if(!Number.isFinite(value))return -Infinity
+   if(value<min)min=value
+  }
+  return min
+ }
+ return {minimumY}
+}

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createSkinFloorProbe} from './skin-floor.ts'
 
 /** Only byte-identical reviewed authoring fixtures are eligible for this
  * first canonical pose adapter. Structural validity is not a motion receipt.
@@ -43,8 +44,12 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   const legSides=roots.slice(2,4).map(b=>Math.sign(b.getWorldPosition(new T.Vector3()).x)||1)
   const sets=roots.map(b=>{const s=new Set<T.Object3D>();b.traverse(o=>s.add(o));return s})
   const regions:Sample[][]=roots.map(()=>[])
+  const probes=new Map<T.SkinnedMesh,ReturnType<typeof createSkinFloorProbe>>()
+  let fullSkin=true
+  const fallbackBounds=new T.Box3()
   model.traverse(o=>{
-    if(!(o instanceof T.SkinnedMesh))return
+    if(!(o instanceof T.SkinnedMesh)){if(o instanceof T.Mesh)fullSkin=false;return}
+    probes.set(o,createSkinFloorProbe(o))
     const idx=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight')
     if(!idx||!wt)return
     const lists:number[][]=roots.map(()=>[])
@@ -59,15 +64,17 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
     lists.forEach((list,i)=>{if(list.length)regions[i].push({mesh:o,vertices:Uint32Array.from(list)})})
   })
-  const point=new T.Vector3(),axis=new T.Vector3(),q=new T.Quaternion(),parentQ=new T.Quaternion()
+  const axis=new T.Vector3(),q=new T.Quaternion(),parentQ=new T.Quaternion()
   function minY(i:number) {
     root.updateMatrixWorld(true)
     let min=Infinity
-    for(const {mesh,vertices} of regions[i])for(const v of vertices) {
-      mesh.getVertexPosition(v,point).applyMatrix4(mesh.matrixWorld)
-      min=Math.min(min,point.y)
-    }
+    for(const {mesh,vertices} of regions[i])min=Math.min(min,probes.get(mesh)!.minimumY(vertices))
     return min
+  }
+  function minimumGroundY(){
+    root.updateMatrixWorld(true)
+    if(!fullSkin||!probes.size)return fallbackBounds.setFromObject(model,true).min.y
+    let min=Infinity;for(const p of probes.values())min=Math.min(min,p.minimumY());return min
   }
   function globalTurn(b:T.Bone,worldAxis:T.Vector3,angle:number) {
     b.parent!.getWorldQuaternion(parentQ).invert()
@@ -172,5 +179,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       }
     })
   }
-  return {prepare,clampContact}
+  return {prepare,clampContact,minimumGroundY}
 }

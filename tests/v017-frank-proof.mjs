@@ -121,3 +121,31 @@ export async function actualFrankRelayProof(browser,url){
   return {earnedKos:last.player.kills,levels:last.player.levels,nominalHeight:last.player.height,actualMeshHeight:last.playerBounds.maxY-last.playerBounds.minY,recordUnchanged:true}
  }finally{await context.close()}
 }
+
+export async function actualFrankComboMotionProof(browser,url){
+ const context=await browser.newContext({offline:browser.browserType().name()!=='webkit',viewport:{width:1280,height:720}}),errors=[],requests=[]
+ try{
+  await context.route(/^https?:\/\//,async route=>{requests.push(route.request().url());await route.abort('internetdisconnected')})
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  const read=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),advance=n=>page.evaluate(n=>window.advanceTime(n),n)
+  await page.goto(url,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.render_game_to_text==='function');await advance(0)
+  await page.setInputFiles('#file',resolve('assets/fighters/frank.glb'));await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).state==='setup',{},{timeout:60000});assert.ok(await page.locator('#use').isEnabled());await page.locator('#use').click();await advance(100)
+  const record=(await read()).record;await page.locator('#openBook').click()
+  const results=[]
+  for(const [recipe,seq,expected,trial] of [['B01','JK','C01',false],['I01','JQH','B01',true],['A07','JEKQ','B02',true],['A01','JKQH','B03',true]]){
+   await page.locator(`[data-recipe="${recipe}"] button`).nth(trial?2:0).click();await advance(0)
+   let linkSeen=false,last
+   for(const [index,c] of [...seq].entries()){
+    const before=await read(),target=before.enemies[0];assert.ok(target)
+    await page.mouse.move((target.groundNdc.x+1)*640,(1-target.groundNdc.y)*360)
+    const part='JKQEH'.indexOf(c),wind=[780,780,1380,1380,1560][part]+210*Math.min(12,before.player.levels[part]);await page.keyboard.press(['KeyJ','KeyK','KeyQ','KeyE','Space'][part]);await advance(1000/60+.1)
+    const accepted=await read();assert.ok(accepted.player.attacks.includes(part));if(recipe==='B01'&&index===1){assert.equal(accepted.player.motionOverlay,'T01');linkSeen=true}
+    await advance(Math.ceil(wind/100)*1000/60+.1);last=await read()
+    if(index===seq.length-1)assert.equal(last.player.motionOverlay,expected,JSON.stringify(last.player))
+    await advance((part<2?14:23)*1000/60+.1)
+   }
+   const final=await read();assert.equal(final.combos.lastCombo,recipe);assert.equal(final.record,record);if(trial)assert.equal(final.combos.lastAbility,{B01:'MOMENTUM',B02:'CROWD_BREAKER',B03:'BIG_FINALE'}[expected]);if(recipe==='B01')assert.ok(linkSeen);results.push({recipe,motionOverlay:expected,realAcceptedLink:linkSeen,recordUnchanged:true});await page.locator('#leavePractice').click();assert.equal((await read()).state,'book')
+  }
+  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);return results
+ }finally{await context.close()}
+}

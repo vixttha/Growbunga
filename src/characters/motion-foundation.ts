@@ -31,6 +31,26 @@ const motionData = {
  ko_stomp:[[0,rest],[.2,{Chest:[21,0,0],Head:[12,0,0],LeftForearm:[-35,0,0],RightForearm:[-35,0,0],LeftUpperArm:[0,0,14],RightUpperArm:[0,0,-14]}],[.5,{Chest:[-8,0,0],Head:[-6,0,0],LeftLowerLeg:[21,0,0],RightLowerLeg:[21,0,0]}],[1,{Chest:[16,0,0],Head:[10,0,0],LeftUpperArm:[15,0,22],RightUpperArm:[15,0,-22]}]],
  spawn:[[0,{Chest:[13,0,0],Head:[10,0,0],LeftForearm:[-16,0,0],RightForearm:[-16,0,0]}],[.38,{Chest:[-6,0,0],Head:[-5,0,0],LeftUpperArm:[-11,0,10],RightUpperArm:[-11,0,-10]}],[.75,{Chest:[2,0,0],Head:[2,0,0]}],[1,rest]],
  victory:[[0,rest],[.22,{LeftUpperArm:[-75,0,11],RightUpperArm:[-75,0,-11],LeftForearm:[-34,0,0],RightForearm:[-34,0,0],Chest:[-7,0,0]}],[.52,{LeftUpperArm:[-115,0,18],RightUpperArm:[-115,0,-18],Chest:[-12,0,0],Head:[-9,0,0]}],[.75,{LeftUpperArm:[-85,0,7],RightUpperArm:[-95,0,-9],Chest:[0,8,0]}],[1,rest]],
+
+ diagonal_fwd_l:[[0,{LeftUpperLeg:[-12,0,9],RightUpperLeg:[11,0,-6],Chest:[0,0,-3]}],[.25,{LeftUpperLeg:[-14,0,13],LeftLowerLeg:[20,0,0],RightUpperArm:[8,0,-3],Chest:[0,4,-5]}],[.5,{LeftUpperLeg:[10,0,8],RightUpperLeg:[-11,0,-6],RightLowerLeg:[14,0,0]}],[.75,{RightUpperLeg:[-12,0,-6],RightLowerLeg:[22,0,0],LeftUpperArm:[8,0,4],Chest:[0,-4,-3]}],[1,{LeftUpperLeg:[-12,0,9],RightUpperLeg:[11,0,-6],Chest:[0,0,-3]}]],
+ diagonal_back_l:[[0,{LeftUpperLeg:[8,0,8],RightUpperLeg:[-7,0,-4],Chest:[5,0,-3]}],[.25,{LeftUpperLeg:[7,0,14],LeftLowerLeg:[18,0,0],RightForearm:[-11,0,0],Chest:[4,3,-6]}],[.5,{LeftUpperLeg:[-8,0,8],RightUpperLeg:[8,0,-8],Chest:[5,0,-3]}],[.75,{RightUpperLeg:[6,0,-4],RightLowerLeg:[20,0,0],LeftForearm:[-11,0,0],Chest:[4,-3,-5]}],[1,{LeftUpperLeg:[8,0,8],RightUpperLeg:[-7,0,-4],Chest:[5,0,-3]}]],
+ lobby_relax:[[0,{Chest:[2,0,0],LeftForearm:[-8,0,0],RightForearm:[-8,0,0]}],[.25,{Chest:[3,2,-2],Head:[0,3,0],LeftForearm:[-10,0,0]}],[.5,{Chest:[0,0,0],LeftForearm:[-5,0,0],RightForearm:[-5,0,0]}],[.75,{Chest:[3,-2,2],Head:[0,-3,0],RightForearm:[-10,0,0]}],[1,{Chest:[2,0,0],LeftForearm:[-8,0,0],RightForearm:[-8,0,0]}]],
+ curious_glance:[[0,rest],[.22,{Neck:[-4,-13,0],Head:[-5,-9,3],Chest:[0,-3,0]}],[.52,{Neck:[-3,16,0],Head:[-3,11,-4]}],[.83,{Head:[4,2,0]}],[1,rest]],
+ link_arm_l_r:[[0,rest],[.26,{LeftForearm:[-25,0,0],LeftUpperArm:[-14,0,8],Head:[0,-5,0]}],[.58,{LeftForearm:[-46,0,0],LeftUpperArm:[6,0,9],Neck:[0,3,0]}],[1,rest]],
+ link_arm_foot_l:[[0,rest],[.25,{LeftForearm:[-27,0,0],RightUpperArm:[-13,0,-8],RightForearm:[-24,0,0]}],[.6,{LeftUpperArm:[9,0,6],RightForearm:[-40,0,0],Head:[0,-5,1]}],[1,rest]],
+ link_foot_arm_l:[[0,rest],[.25,{RightForearm:[-24,0,0],RightUpperArm:[-9,0,-10],LeftLowerLeg:[13,0,0]}],[.55,{RightForearm:[-43,0,0],RightUpperArm:[7,0,-9],Head:[0,7,0]}],[1,rest]],
+ link_foot_l_r:[[0,rest],[.24,{LeftLowerLeg:[32,0,0],LeftUpperLeg:[-14,0,0],RightForearm:[-16,0,0]}],[.61,{LeftUpperLeg:[3,0,0],LeftLowerLeg:[13,0,0],LeftForearm:[-23,0,0]}],[1,rest]],
+ link_into_head:[[0,rest],[.25,{LeftForearm:[-28,0,0],RightForearm:[-28,0,0],LeftUpperArm:[-6,0,6],RightUpperArm:[-6,0,-6]}],[.6,{LeftForearm:[-42,0,0],RightForearm:[-42,0,0],LeftUpperArm:[5,0,9],RightUpperArm:[5,0,-9]}],[1,rest]],
+ link_from_head:[[0,rest],[.21,{Head:[12,0,0],Neck:[8,0,0],LeftForearm:[-12,0,0],RightForearm:[-12,0,0]}],[.53,{Head:[-6,0,0],Neck:[-5,0,0],RightForearm:[-20,0,0]}],[1,rest]],
+ ability_momentum:[[0,rest],[.16,{LeftForearm:[-18,0,7],RightForearm:[-18,0,-7],Head:[-6,0,0]}],[.4,{LeftUpperArm:[-16,0,9],RightUpperArm:[-16,0,-9],LeftForearm:[-34,0,0],RightForearm:[-34,0,0]}],[.68,{LeftForearm:[-8,0,0],RightForearm:[-8,0,0],Head:[3,0,0]}],[1,rest]],
+ ability_crowd_breaker:[[0,rest],[.24,{LeftUpperArm:[-20,0,25],RightUpperArm:[-20,0,-25],LeftForearm:[-10,0,0],RightForearm:[-10,0,0]}],[.5,{LeftUpperArm:[-32,0,32],RightUpperArm:[-32,0,-32],LeftForearm:[-25,0,0],RightForearm:[-25,0,0],Head:[-5,0,0]}],[.78,{LeftUpperArm:[-9,0,8],RightUpperArm:[-9,0,-8]}],[1,rest]],
+ ability_big_finale:[[0,rest],[.18,{LeftForearm:[-42,0,0],RightForearm:[-42,0,0],Head:[-8,0,0]}],[.5,{LeftUpperArm:[-45,0,16],RightUpperArm:[-45,0,-16],LeftForearm:[-12,0,0],RightForearm:[-12,0,0],Head:[-12,0,0]}],[.8,{LeftUpperArm:[-10,0,8],RightUpperArm:[-10,0,-8],Head:[2,0,0]}],[1,rest]],
+ combo_two:[[0,rest],[.28,{Head:[-7,0,0],LeftForearm:[-12,0,0],RightForearm:[-12,0,0]}],[.62,{Head:[4,0,0]}],[1,rest]],
+ combo_three:[[0,rest],[.23,{Head:[-7,7,0],LeftForearm:[-22,0,0]}],[.5,{Head:[-4,-7,0],RightForearm:[-22,0,0]}],[.78,{Head:[3,0,0]}],[1,rest]],
+ combo_four:[[0,rest],[.2,{LeftUpperArm:[-18,0,12],RightUpperArm:[-18,0,-12],Head:[-8,0,0]}],[.48,{LeftForearm:[-40,0,0],RightForearm:[-40,0,0],Head:[-5,0,0]}],[.73,{LeftUpperArm:[-8,0,6],RightUpperArm:[-8,0,-6],Head:[4,0,0]}],[1,rest]],
+ boss_entrance:[[0,{Head:[8,0,0],Chest:[7,0,0],LeftForearm:[-20,0,0],RightForearm:[-20,0,0]}],[.25,{Chest:[-7,0,0],Head:[-5,0,0],LeftUpperArm:[-35,0,16],RightUpperArm:[-35,0,-16]}],[.7,{LeftUpperArm:[8,0,13],RightUpperArm:[8,0,-13],LeftForearm:[-30,0,0],RightForearm:[-30,0,0]}],[1,rest]],
+ wave_ready:[[0,rest],[.25,{Chest:[-4,0,0],LeftForearm:[-35,0,0],RightForearm:[-35,0,0],Head:[-6,0,0]}],[.6,{LeftUpperArm:[6,0,9],RightUpperArm:[6,0,-9],LeftForearm:[-22,0,0],RightForearm:[-22,0,0],Head:[2,0,0]}],[1,rest]],
+ practice_reset:[[0,rest],[.25,{Head:[0,12,0],RightUpperArm:[-26,0,-8],RightForearm:[-28,0,0]}],[.54,{Head:[0,-5,0],RightUpperArm:[-10,0,-4],RightForearm:[-15,0,0],LeftForearm:[-8,0,0]}],[1,rest]],
 } satisfies Record<string,Source>
 export const motionSources = Object.freeze(Object.fromEntries(Object.entries(motionData).map(([id,keys])=>[id,freezeSource(keys)])))
 type Method='authored'|'mirror'|'shared'|'procedural'
@@ -43,7 +63,10 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
  H01:role('hit_punch_l'),H02:role('hit_punch_l','mirror'),H03:role('hit_kick_l'),H04:role('hit_kick_l','mirror'),H05:role('hit_headbutt'),H06:role('hit_stomp_l'),H07:role('hit_stomp_l','mirror'),
  K01:role('ko_punch_l'),K02:role('ko_punch_l','mirror'),K03:role('ko_kick_l'),K04:role('ko_kick_l','mirror'),K05:role('ko_headbutt'),K06:role('ko_stomp'),K07:role('ko_stomp','shared'),
  G01:role('grow_arm','procedural','P'),G02:role('grow_arm','procedural','P'),G03:role('grow_leg','procedural','P'),G04:role('grow_leg','procedural','P'),G05:role('grow_neck','procedural','P'),
- S01:role('spawn'),S02:role('guard','shared','H'),S03:role('victory'),S04:role('ko_terminal_hold','procedural','H')
+ S01:role('spawn'),S02:role('guard','shared','H'),S03:role('victory'),S04:role('ko_terminal_hold','procedural','H'),
+ M10:role('diagonal_fwd_l','authored','L'),M11:role('diagonal_fwd_l','mirror','L'),M12:role('diagonal_back_l','authored','L'),M13:role('diagonal_back_l','mirror','L'),M14:role('lobby_relax','authored','L'),M15:role('curious_glance'),
+ T01:role('link_arm_l_r'),T02:role('link_arm_l_r','mirror'),T03:role('link_arm_foot_l'),T04:role('link_arm_foot_l','mirror'),T05:role('link_foot_arm_l'),T06:role('link_foot_arm_l','mirror'),T07:role('link_foot_l_r'),T08:role('link_foot_l_r','mirror'),T09:role('link_into_head'),T10:role('link_from_head'),
+ B01:role('ability_momentum'),B02:role('ability_crowd_breaker'),B03:role('ability_big_finale'),C01:role('combo_two'),C02:role('combo_three'),C03:role('combo_four'),S05:role('boss_entrance'),S06:role('wave_ready'),S07:role('practice_reset')
 })
 const rad=Math.PI/180
 const toQuat=(a:Angles|undefined)=>a?new Quaternion().setFromEuler(new Euler(a[0]*rad,a[1]*rad,a[2]*rad,'XYZ')):new Quaternion()
@@ -63,14 +86,15 @@ export function sampleMotion(id:string,phase:number):MotionPose{
  return out
 }
 
-export type MotionSelection=Readonly<{id:string;phase:number;holdSource?:string}>
+export type MotionSelection=Readonly<{id:string;phase:number;holdSource?:string;overlay?:Readonly<{id:string;phase:number}>}>
 export type MotionSnapshot=Readonly<{
  facing:number;walk:number;moving:boolean;time:number;ready?:boolean;win?:boolean;
- direction?:'left'|'right'|'forward'|'back';
+ direction?:'left'|'right'|'forward'|'back'|'forwardLeft'|'forwardRight'|'backLeft'|'backRight';
+ lobby?:boolean;curiousPhase?:number;
  attacks:readonly {part:number;stomp:boolean;windup:number;elapsed:number;landed:boolean}[];
  death:null|{part:number;stomp:boolean;age:number;duration:number};
  hit?:{part:number;stomp:boolean;phase:number};
- transition?:{kind:'start'|'stop'|'turnLeft'|'turnRight'|'spawn';phase:number}
+ transition?:{kind:'start'|'stop'|'turnLeft'|'turnRight'|'spawn'|'boss'|'wave'|'practice';phase:number}
 }>
 const unit=(n:number)=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):0
 const partRole=(prefix:string,part:number,stomp:boolean)=>{
@@ -86,7 +110,9 @@ export function selectMotion(s:MotionSnapshot):MotionSelection{
  if(s.hit&&s.hit.phase>=0&&s.hit.phase<1)return {id:partRole('H',s.hit.part,s.hit.stomp),phase:unit(s.hit.phase)}
  if(s.win)return {id:'S03',phase:unit(s.time/1.2)}
  if(s.ready)return {id:'S02',phase:0}
- if(s.transition&&s.transition.phase>=0&&s.transition.phase<1){const id={start:'M02',stop:'M09',turnLeft:'M07',turnRight:'M08',spawn:'S01'}[s.transition.kind];return {id,phase:unit(s.transition.phase)}}
- if(s.moving){const id={forward:'M03',back:'M04',left:'M05',right:'M06'}[s.direction??'forward'];return {id,phase:Number.isFinite(s.walk)?s.walk/(2*Math.PI):0}}
+ if(s.lobby)return {id:'M14',phase:Number.isFinite(s.time)?s.time/2:0}
+ if(s.transition&&s.transition.phase>=0&&s.transition.phase<1){const id={start:'M02',stop:'M09',turnLeft:'M07',turnRight:'M08',spawn:'S01',boss:'S05',wave:'S06',practice:'S07'}[s.transition.kind];return {id,phase:unit(s.transition.phase)}}
+ if(s.moving){const id={forward:'M03',back:'M04',left:'M05',right:'M06',forwardLeft:'M10',forwardRight:'M11',backLeft:'M12',backRight:'M13'}[s.direction??'forward'];return {id,phase:Number.isFinite(s.walk)?s.walk/(2*Math.PI):0}}
+ if(s.curiousPhase!==undefined&&s.curiousPhase>=0&&s.curiousPhase<1)return {id:'M15',phase:s.curiousPhase}
  return {id:'M01',phase:Number.isFinite(s.time)?s.time/1.5:0}
 }

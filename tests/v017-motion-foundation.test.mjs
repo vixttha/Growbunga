@@ -7,16 +7,16 @@ const load=async()=>import(path)
 const ids=[...Array.from({length:9},(_,i)=>`M0${i+1}`),...['A','H','K'].flatMap(c=>Array.from({length:7},(_,i)=>`${c}0${i+1}`)),...Array.from({length:5},(_,i)=>`G0${i+1}`),...Array.from({length:4},(_,i)=>`S0${i+1}`)]
 test('original 39 immutable semantic roles and exact source classification',async()=>{
  const {motionRoles,motionSources}=await load()
- assert.deepEqual(Object.keys(motionRoles),ids)
- assert.deepEqual(Object.fromEntries(['authored','mirror','shared','procedural'].map(k=>[k,Object.values(motionRoles).filter(r=>r.method===k).length])),{authored:21,mirror:10,shared:2,procedural:6})
- assert.equal(Object.keys(motionSources).length,21)
+ assert.deepEqual(Object.keys(motionRoles).slice(0,39),ids)
+ assert.deepEqual(Object.fromEntries(['authored','mirror','shared','procedural'].map(k=>[k,ids.map(id=>motionRoles[id]).filter(r=>r.method===k).length])),{authored:21,mirror:10,shared:2,procedural:6})
+ assert.equal(new Set(ids.map(id=>motionRoles[id]).filter(r=>r.method==='authored').map(r=>r.source)).size,21)
  assert.ok(Object.isFrozen(motionRoles)&&Object.isFrozen(motionSources))
  const registry=readFileSync(new URL('../authoring/template/role-registry.csv',import.meta.url),'utf8')
  for(const id of ids)assert.ok(registry.includes(`${id},shared,100,`),id)
 })
 test('all 33 authored/mirror/shared roles sample finite normalized distinct motion, seamless loops and true holds',async()=>{
  const {motionRoles,sampleMotion}=await load();const distinct=new Set()
- for(const [id,r] of Object.entries(motionRoles)){
+ for(const id of ids){const r=motionRoles[id]
   if(r.method==='procedural')continue
   const samples=[0,.125,.25,.5,.75,.875,1].map(t=>sampleMotion(id,t))
   for(const sample of samples)for(const q of Object.values(sample))assert.ok(q.length===4&&q.every(Number.isFinite)&&Math.abs(Math.hypot(...q)-1)<1e-6,id)

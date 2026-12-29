@@ -654,6 +654,7 @@ function info(f: Fighter) {
     aim: f.facing,
     attacks: f.attacks.map((a) => a.part),
     motionRole: view.motionState(f)?.id,
+    motionOverlay: view.motionState(f)?.overlay?.id,
     cooldown: f.cooldown,
     dying: !!f.death,
     deathAge: f.death?.age ?? 0,

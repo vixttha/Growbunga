@@ -1,0 +1,24 @@
+{
+  "capabilities": {
+    "facialLayer": false,
+    "secondaryLayer": false,
+    "sharedRoleTarget": 120,
+    "signatureRoleTarget": 30
+  },
+  "characterId": "gb-t05",
+  "displayName": "Object Hybrid Neutral Template",
+  "notes": "Editable guide and static rig; full motion qualification separate.",
+  "provenance": {
+    "artRightsReceipt": "Original parametric neutral witness; no external art",
+    "creator": "Growbunga template authoring",
+    "referenceReceipt": "Existing Growbunga master 1a7175720cbe3816a7a0d16a539d3d4d5209d3837e6d862b225210dc9888e256"
+  },
+  "qualification": "UNQUALIFIED",
+  "rigProfile": "canonical-17-plus-4-v1",
+  "runtimeFile": "Template.glb",
+  "runtimeSha256": "7896a251a493e71605dbca62c5a108ef990e82c61f47601bd34f956ede104a71",
+  "schema": "growbunga-creator-template-v0.1.0",
+  "sourceFile": "Template.blend",
+  "sourceSha256": "e0a17e6eff0ec9b50fd1a7ffd3c4319e5860c6c5ca82be3f057ceb311b08fcf8",
+  "sourceVersion": "0.0.1"
+}

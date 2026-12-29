@@ -1,0 +1,111 @@
+{
+  "head": "97b60d65bb4bff702a1ca4e72090b7165114c509",
+  "base": "664d5b73ca4eb6e4ea6326282785aa9f38b928b7",
+  "checkout": "97b60d65bb4bff702a1ca4e72090b7165114c509",
+  "tree": "823441865a473b06ab5d22bd286250c6f42dc393",
+  "parents": [
+    "664d5b73ca4eb6e4ea6326282785aa9f38b928b7",
+    "625dd21a6707a69e7ff51a4471c62742c40d7b0b"
+  ],
+  "run": {
+    "id": 52406534118,
+    "attempt": 1,
+    "conclusion": "success"
+  },
+  "jobs": [
+    {
+      "id": 162107790782,
+      "name": "Verify (macos-latest / Node 24)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162107791177,
+      "name": "Verify (windows-latest / Node 24)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162107791254,
+      "name": "Dependency & static security audit",
+      "conclusion": "success"
+    },
+    {
+      "id": 162107791258,
+      "name": "Verify (ubuntu-24.04 / Node 22)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162107791324,
+      "name": "Verify (windows-latest / Node 22)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162107791468,
+      "name": "SAST (CodeQL javascript-typescript)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162107791496,
+      "name": "Verify (ubuntu-24.04 / Node 24)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162115137625,
+      "name": "Verify (macos-latest / Node 22)",
+      "conclusion": "success"
+    },
+    {
+      "id": 162115262196,
+      "name": "Cross-platform standalone build reproducibility",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18097321115,
+      "name": "growbunga-hash-ubuntu-24.04-node-24",
+      "sha256": "21575f8b7c708112b7e2f99ba8709f6b7aeaf363ec75d303b0a152b29e81c438"
+    },
+    {
+      "id": 18097281364,
+      "name": "growbunga-v0.1.6-codeql-sarif",
+      "sha256": "0fed5d4887127902bf479949745c145e87ccbbe641aee2c68bdb0bd0a7a27a99"
+    },
+    {
+      "id": 18096907327,
+      "name": "growbunga-hash-windows-latest-node-24",
+      "sha256": "db3aa5ffe117428395b6f30aab6c0538be30387835919258524b625797fb6614"
+    },
+    {
+      "id": 18096582962,
+      "name": "growbunga-v0.1.6-qualification",
+      "sha256": "3caa5bc7580aeff8575b1b62db69fa9f3be04f2b57a0f5644f9b7020d8fd7944"
+    },
+    {
+      "id": 18096539398,
+      "name": "growbunga-hash-macos-26-node-24",
+      "sha256": "55291f87a68e2f7a3fd212cb4f3cf2b633195d20d0ddf6e62228674ff075d4a6"
+    },
+    {
+      "id": 18095924464,
+      "name": "growbunga-hash-ubuntu-24.04-node-22",
+      "sha256": "533000c34e289d5833aa3974074248aea0c08d644e063e9e182520f7d01434d2"
+    },
+    {
+      "id": 18095703311,
+      "name": "growbunga-v0.1.6-standalone",
+      "sha256": "bdae70f59817e322743a88bec88e90342507487dc27b2d7c4a9a27a269a0625e"
+    },
+    {
+      "id": 18095573448,
+      "name": "growbunga-hash-windows-latest-node-22",
+      "sha256": "52d2946c60cdcdc08c972ef64b107d2e1a435bb04920858d0768b06e30aa75e5"
+    },
+    {
+      "id": 18095524339,
+      "name": "growbunga-hash-macos-26-node-22",
+      "sha256": "5a74032cf759e7f2cd7233c237a778c15270f175ff6d4644bead573d8bd18a93"
+    }
+  ],
+  "html_sha256": "df94a273223d0055bfe0b5581273b4a867884fc900d6b9c7ce227b54426f64d9",
+  "glb_sha256": "7ccb79280061607ffe5487a5e62962b75a0e99c0d14eece4025027b6539a9eb2"
+}

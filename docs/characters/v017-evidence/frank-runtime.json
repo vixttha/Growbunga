@@ -1,0 +1,67 @@
+{
+  "sha256": "74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44",
+  "source": "1b63b2d7f76abfd107cb80dcf9e32902eb9b52b15057181d6a34eaac5f898ce3",
+  "bytes": 5756128,
+  "textures": [
+    {
+      "name": "Image_0",
+      "original": [
+        1024,
+        1024
+      ],
+      "runtime": [
+        1024,
+        1024
+      ],
+      "bytes": 1408260
+    },
+    {
+      "name": "Frank_Roughness_Metallic",
+      "original": [
+        1024,
+        1024
+      ],
+      "runtime": [
+        1024,
+        1024
+      ],
+      "bytes": 450980
+    },
+    {
+      "name": "Glove-Normal-2K",
+      "original": [
+        2048,
+        2048
+      ],
+      "runtime": [
+        1024,
+        1024
+      ],
+      "bytes": 151823
+    },
+    {
+      "name": "Glove-BaseColor-2K",
+      "original": [
+        2048,
+        2048
+      ],
+      "runtime": [
+        1024,
+        1024
+      ],
+      "bytes": 1369860
+    },
+    {
+      "name": "Glove-Roughness-2K",
+      "original": [
+        2048,
+        2048
+      ],
+      "runtime": [
+        1024,
+        1024
+      ],
+      "bytes": 513056
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "format": "glb",
+  "inspection": "structure_only",
+  "limitations": "Does not prove manifoldness, printability, visual quality or game readiness. This format has metadata-only inspection without Blender.",
+  "name": "frank.glb",
+  "sha256": "74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44",
+  "size_bytes": 5756128
+}

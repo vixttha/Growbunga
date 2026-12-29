@@ -53,6 +53,10 @@ const motionData = {
  boss_entrance:[[0,{Head:[8,0,0],Chest:[7,0,0],LeftForearm:[-20,0,0],RightForearm:[-20,0,0]}],[.25,{Chest:[-7,0,0],Head:[-5,0,0],LeftUpperArm:[-35,0,16],RightUpperArm:[-35,0,-16]}],[.7,{LeftUpperArm:[8,0,13],RightUpperArm:[8,0,-13],LeftForearm:[-30,0,0],RightForearm:[-30,0,0]}],[1,rest]],
  wave_ready:[[0,rest],[.25,{Chest:[-4,0,0],LeftForearm:[-35,0,0],RightForearm:[-35,0,0],Head:[-6,0,0]}],[.6,{LeftUpperArm:[6,0,9],RightUpperArm:[6,0,-9],LeftForearm:[-22,0,0],RightForearm:[-22,0,0],Head:[2,0,0]}],[1,rest]],
  practice_reset:[[0,rest],[.25,{Head:[0,12,0],RightUpperArm:[-26,0,-8],RightForearm:[-28,0,0]}],[.54,{Head:[0,-5,0],RightUpperArm:[-10,0,-4],RightForearm:[-15,0,0],LeftForearm:[-8,0,0]}],[1,rest]],
+ // Bounded visual recovery and direction changes. Root motion stays authoritative.
+ guard_switch_l:[[0,guard],[.25,{...guard,LeftUpperArm:[4,0,12],RightUpperArm:[18,0,-9],LeftForearm:[-28,0,0],RightForearm:[-51,0,0],Chest:[-3,-7,2]}],[.62,{...guard,LeftForearm:[-55,0,0],RightForearm:[-39,0,0],Chest:[-3,6,-2],LeftUpperLeg:[-5,0,0]}],[1,guard]],
+ forward_to_l:[[0,{LeftUpperLeg:[-9,0,0],RightUpperLeg:[9,0,0],Chest:[-3,0,0]}],[.3,{LeftUpperLeg:[-7,0,12],LeftLowerLeg:[19,0,0],RightUpperLeg:[5,0,-5],Chest:[-2,4,-5],RightUpperArm:[5,0,-4]}],[.65,{LeftUpperLeg:[0,0,15],RightUpperLeg:[-3,0,-9],RightLowerLeg:[9,0,0],Chest:[0,-2,-6]}],[1,{LeftUpperLeg:[0,0,8],RightUpperLeg:[0,0,-4],Chest:[0,0,-4]}]],
+ backward_to_l:[[0,{LeftUpperLeg:[8,0,0],RightUpperLeg:[-8,0,0],Chest:[5,0,0]}],[.3,{LeftUpperLeg:[5,0,14],LeftLowerLeg:[17,0,0],RightUpperLeg:[-4,0,-6],Chest:[4,-4,-6],LeftForearm:[-12,0,0]}],[.65,{LeftUpperLeg:[0,0,12],RightUpperLeg:[2,0,-10],RightLowerLeg:[8,0,0],Chest:[2,2,-5]}],[1,{LeftUpperLeg:[0,0,8],RightUpperLeg:[0,0,-4],Chest:[0,0,-4]}]],
 } satisfies Record<string,Source>
 export const motionSources = Object.freeze(Object.fromEntries(Object.entries({...motionData,...emoteSources,...signatureSources}).map(([id,keys])=>[id,freezeSource(keys)])))
 type Method='authored'|'mirror'|'shared'|'procedural'
@@ -70,7 +74,8 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
  T01:role('link_arm_l_r'),T02:role('link_arm_l_r','mirror'),T03:role('link_arm_foot_l'),T04:role('link_arm_foot_l','mirror'),T05:role('link_foot_arm_l'),T06:role('link_foot_arm_l','mirror'),T07:role('link_foot_l_r'),T08:role('link_foot_l_r','mirror'),T09:role('link_into_head'),T10:role('link_from_head'),
  B01:role('ability_momentum'),B02:role('ability_crowd_breaker'),B03:role('ability_big_finale'),C01:role('combo_two'),C02:role('combo_three'),C03:role('combo_four'),S05:role('boss_entrance'),S06:role('wave_ready'),S07:role('practice_reset'),
  ...Object.fromEntries(Object.entries(emoteRoleSources).map(([id,source])=>[id,role(source)])),
- ...Object.fromEntries(Object.entries(signatureRoleSources).map(([id,source])=>[id,role(source,'authored',id==='FRK01'?'L':'O')]))
+ ...Object.fromEntries(Object.entries(signatureRoleSources).map(([id,source])=>[id,role(source,'authored',id==='FRK01'?'L':'O')])),
+ M16:role('guard_switch_l'),M17:role('guard_switch_l','mirror'),M18:role('forward_to_l'),M19:role('forward_to_l','mirror'),M20:role('backward_to_l'),M21:role('backward_to_l','mirror')
 })
 const rad=Math.PI/180
 const toQuat=(a:Angles|undefined)=>a?new Quaternion().setFromEuler(new Euler(a[0]*rad,a[1]*rad,a[2]*rad,'XYZ')):new Quaternion()
@@ -98,7 +103,7 @@ export type MotionSnapshot=Readonly<{
  attacks:readonly {part:number;stomp:boolean;windup:number;elapsed:number;landed:boolean}[];
  death:null|{part:number;stomp:boolean;age:number;duration:number};
  hit?:{part:number;stomp:boolean;phase:number};
- transition?:{kind:'start'|'stop'|'turnLeft'|'turnRight'|'spawn'|'boss'|'wave'|'practice';phase:number}
+ transition?:{kind:'start'|'stop'|'turnLeft'|'turnRight'|'spawn'|'boss'|'wave'|'practice'|'guardLeft'|'guardRight'|'forwardToLeft'|'forwardToRight'|'backToLeft'|'backToRight'|'settled';phase:number}
 }>
 const unit=(n:number)=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):0
 const partRole=(prefix:string,part:number,stomp:boolean)=>{
@@ -115,7 +120,7 @@ export function selectMotion(s:MotionSnapshot):MotionSelection{
  if(s.win)return {id:'S03',phase:unit(s.time/1.2)}
  if(s.ready)return {id:'S02',phase:0}
  if(s.lobby)return {id:'M14',phase:Number.isFinite(s.time)?s.time/2:0}
- if(s.transition&&s.transition.phase>=0&&s.transition.phase<1){const id={start:'M02',stop:'M09',turnLeft:'M07',turnRight:'M08',spawn:'S01',boss:'S05',wave:'S06',practice:'S07'}[s.transition.kind];return {id,phase:unit(s.transition.phase)}}
+ if(s.transition&&s.transition.kind!=='settled'&&s.transition.phase>=0&&s.transition.phase<1){const id={start:'M02',stop:'M09',turnLeft:'M07',turnRight:'M08',spawn:'S01',boss:'S05',wave:'S06',practice:'S07',guardLeft:'M16',guardRight:'M17',forwardToLeft:'M18',forwardToRight:'M19',backToLeft:'M20',backToRight:'M21'}[s.transition.kind];return {id,phase:unit(s.transition.phase)}}
  if(s.moving){const id={forward:'M03',back:'M04',left:'M05',right:'M06',forwardLeft:'M10',forwardRight:'M11',backLeft:'M12',backRight:'M13'}[s.direction??'forward'];return {id,phase:Number.isFinite(s.walk)?s.walk/(2*Math.PI):0}}
  if(s.curiousPhase!==undefined&&s.curiousPhase>=0&&s.curiousPhase<1)return {id:'M15',phase:s.curiousPhase}
  return {id:'M01',phase:Number.isFinite(s.time)?s.time/1.5:0}

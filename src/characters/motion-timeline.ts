@@ -9,9 +9,11 @@ type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
 type Accent={id:string;at:number;duration:number;attackId?:number}
 type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
-type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent}
+type Entry={x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number}
 export type MotionContext=Readonly<{wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string}>}>
 const letters='JKQEH'
+const directionTransitions=new Set<Transition>(['forwardToLeft','forwardToRight','backToLeft','backToRight'])
+const guardTransitions=new Set<Transition>(['guardLeft','guardRight'])
 const quietRoles=new Set(['M01','M07','M08','M14','M15','S02','FRK01'])
 export const emoteDuration:Readonly<Record<string,number>>=Object.freeze({E01:1.8,E02:1.5,E03:1.7,E04:1.5,E05:1.7,E06:1.7,E07:1.5,E08:2.5,E09:1.7,E10:1.8,E11:2.0,E12:1.8,E13:1.9,E14:1.8,E15:2.0,E16:1.5,E17:1.9,E18:1.7,E19:1.7,E20:1.9,E21:1.9,E22:2.0,E23:2.0,E24:1.9,E25:1.8,E26:2.1,E27:2.2,E28:2.0,E29:2.2,E30:2.0,E31:2.1,E32:2.2,E33:2.0,E34:2.2,E35:2.1,E36:2.4,FRK05:2.0,FRK06:2.0,FRK07:1.8,FRK08:2.0,FRK09:1.9,FRK10:1.8,FRK11:1.9,FRK12:2.1})
 const emoteEligible=(f:Fighter,c:MotionContext|undefined)=>!!c&&c.playerReady===true&&c.emoteAllowed===true&&f.player&&f.alive&&!f.moving&&!f.attacks.length&&!f.death&&f.stun<=0
@@ -59,7 +61,18 @@ export class MotionTimeline {
    if(dt>0){
     if(f.moving!==e.moving){e.transition=f.moving?'start':'stop';e.start=now}
     const dx=f.x-e.x,dz=f.z-e.z
-    if(f.moving&&Math.hypot(dx,dz)>1e-7)e.direction=localDirection(dx,dz,f.facing)
+    if(f.moving&&Math.hypot(dx,dz)>1e-7){
+     const previous=e.direction,next=localDirection(dx,dz,f.facing)
+     // No motion from camera changes or a direction inferred from zero displacement.
+     if(e.moving&&previous!==next){
+      if(directionTransitions.has(e.transition))e.transition='settled'
+      if(!f.attacks.length&&!f.death&&!this.hits.has(f.id)&&f.stun<=0&&winner!==f){
+       if(previous==='forward'&&(next==='left'||next==='right')){e.transition=next==='left'?'forwardToLeft':'forwardToRight';e.start=now}
+       if(previous==='back'&&(next==='left'||next==='right')){e.transition=next==='left'?'backToLeft':'backToRight';e.start=now}
+      }
+     }
+     e.direction=next
+    }
     const yaw=Math.atan2(Math.sin(f.facing-e.facing),Math.cos(f.facing-e.facing))
     if(!f.moving&&Math.abs(yaw)>.15&&now-e.start>=.22){e.transition=yaw<0?'turnLeft':'turnRight';e.start=now;e.idleAt=now}
     e.x=f.x;e.z=f.z;e.facing=f.facing;e.moving=f.moving
@@ -68,6 +81,26 @@ export class MotionTimeline {
    if(f.player&&practiceReset){e.transition='practice';e.start=now;e.eligible=undefined;e.link=undefined}
    if(winner===f&&e.wonAt===undefined)e.wonAt=now
    const hit=this.hits.get(f.id),a=f.attacks[0]
+   if(dt>0){
+    // Attack identity comes from the accepted simulation, not the requested key.
+    // Interruption discards recovery; no queued cosmetic event survives a KO/hit.
+    if(hit||f.death||winner===f||f.stun>0||!f.alive||waveChanged||practiceReset){
+     e.recoverySide=undefined;if(a&&Number.isSafeInteger(a.id))e.recoveryAttackId=a.id
+     if(directionTransitions.has(e.transition)||guardTransitions.has(e.transition))e.transition='settled'
+    }else if(a){
+     if(directionTransitions.has(e.transition)||guardTransitions.has(e.transition))e.transition='settled'
+     if(Number.isSafeInteger(a.id)&&a.id!==e.recoveryAttackId){
+      e.recoveryAttackId=a.id
+      e.recoverySide=a.part===0||a.part===2?'left':a.part===1||a.part===3?'right':undefined
+     }
+    }else if(e.recoverySide){
+     const side=e.recoverySide;e.recoverySide=undefined
+     if(!f.moving){
+      if(e.lead&&e.lead!==side){e.transition=side==='left'?'guardLeft':'guardRight';e.start=now}
+      e.lead=side
+     }
+    }
+   }
    if(f.moving||a||hit||f.death||winner===f)e.idleAt=now
    if(f.player&&context){
     if(comboEdge){const row=COMBOS.find(x=>x.id===context.combo.lastCombo);if(row){e.combo={id:row.seq.length===2?'C01':row.seq.length===3?'C02':'C03',at:now,duration:.40};if(context.combo.lastAbility)e.ability={id:roleByAbility[context.combo.lastAbility],at:now,duration:.22};else e.ability=undefined}}

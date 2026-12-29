@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {verifyTemplateWitness} from './template-motion-policy.mjs'
-const ids=readFileSync(new URL('../authoring/template/role-registry.csv',import.meta.url),'utf8').split(/\r?\n/).map(x=>x.split(',')).filter(r=>r[1]==='shared'&&(r[2]==='100'||/^E[23]\d$/.test(r[0]))).map(r=>r[0])
+const ids=readFileSync(new URL('../authoring/template/role-registry.csv',import.meta.url),'utf8').split(/\r?\n/).map(x=>x.split(',')).filter(r=>r[1]==='shared'&&(r[2]==='100'||/^M(?:1[6-9]|2[01])$/.test(r[0])||/^E[23]\d$/.test(r[0]))).map(r=>r[0])
 // Synthetic policy fixtures only, not rendering evidence. Actual browser rows
 // must pass the same policy on all six exact real template assets.
 const fixture=()=>ids.flatMap(id=>{
@@ -12,9 +12,9 @@ const fixture=()=>ids.flatMap(id=>{
   return {id,phase,levels:lv,min:[-.4,0,-.3],max:[.4,1.8,.3],quats:Array.from({length:21},()=>[0,0,0,1]),pixelHash:id==='S02'||id==='S04'?1:i+1,foreground:120,poseMs:1}
  }))
 })
-test('template motion evidence demands all 975 unique shared cases and rejects Frank roles',()=>{
- const rows=fixture();assert.equal(rows.length,975)
- const result=verifyTemplateWitness(rows,ids);assert.equal(result.roles,100);assert.equal(result.samples,975);assert.equal(result.productionAdmission,'UNQUALIFIED')
+test('template motion evidence demands all 1035 unique shared cases and rejects Frank roles',()=>{
+ const rows=fixture();assert.equal(rows.length,1035)
+ const result=verifyTemplateWitness(rows,ids);assert.equal(result.roles,106);assert.equal(result.samples,1035);assert.equal(result.productionAdmission,'UNQUALIFIED')
  assert.throws(()=>verifyTemplateWitness(rows.slice(1),ids),/case count/)
  assert.throws(()=>verifyTemplateWitness([...rows.slice(0,-1),rows[0]],ids),/duplicate|matrix/)
  const signature=fixture();signature[0].id='FRK01';assert.throws(()=>verifyTemplateWitness(signature,ids),/role/)

@@ -11,7 +11,7 @@ assert.equal(first64.length,64);
 const context=(ready=true,session='practice')=>({wave:1,session,combatCt:0,playerReady:ready,emoteAllowed:ready,combo:{lastCombo:null,lastComboAt:0,lastAbility:null,comboCount:0,chain:''}});
 function fixture(){const f=new Fighter(0,0,0,0),t=new MotionTimeline();for(let i=0;i<60;i++)t.update([f],1/60,undefined,context());return {f,t}}
 test('A05 keeps 64 roles and adds exactly 36 distinct original authored emotes',()=>{
- assert.deepEqual(Object.keys(motionRoles).filter(id=>!id.startsWith('FRK')).sort(),[...first64,...ids].sort());
+ assert.deepEqual(Object.keys(motionRoles).filter(id=>!id.startsWith('FRK')).sort(),[...first64,...ids,...Array.from({length:6},(_,i)=>'M'+String(16+i))].sort());
  const traces=new Set();
  for(const id of ids){
   const role=motionRoles[id]; assert.equal(role?.method,'authored',id);

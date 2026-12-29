@@ -45,7 +45,7 @@ let rows
 let externalRequests = []
 try {
   const context = await browser.newContext({ offline: true, viewport: { width: 900, height: 700 } })
-  await context.route(/^https?:\\/\\//, async route => {
+  await context.route(new RegExp('^https?://'), async route => {
     externalRequests.push(route.request().url())
     await route.abort('internetdisconnected')
   })

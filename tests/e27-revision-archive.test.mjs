@@ -12,5 +12,5 @@ test('E27 active balance preserves the frozen archive and prior three role revis
  for(let i=0;i<base.length;i++){assert.equal(r.keys[i][0],base[i][0]);assert.deepEqual(r.keys[i][1],Object.fromEntries(Object.entries(base[i][1]).filter(([joint])=>!/^Left(?:UpperLeg|LowerLeg|Foot|Toe)$/.test(joint))))}
  assert.equal(motionSourceForRole('E27'),r.keys);
  for(const [id,v] of [['E11','0.0.2.20'],['E15','0.0.2.21'],['E23','0.0.2.22']]){assert.equal(motionRevisions[id].version,v);assert.equal(motionSourceForRole(id),motionRevisions[id].keys)}
- for(const [id,role] of Object.entries(motionRoles))if(!['E11','E15','E23','E27','E32','FRK22'].includes(id))assert.equal(motionSourceForRole(id),motionSources[role.source],id);
+ for(const [id,role] of Object.entries(motionRoles))if(!['E11','E15','E23','E27','E32','FRK22','FRK27'].includes(id))assert.equal(motionSourceForRole(id),motionSources[role.source],id);
 });

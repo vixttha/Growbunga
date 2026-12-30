@@ -20,6 +20,6 @@ test('E15 explicit active source preserves original archive and earlier E11 revi
     assert.equal(motionRevisions.E11.version, '0.0.2.20');
     assert.equal(motionSourceForRole('E11'), motionRevisions.E11.keys);
     for (const [id, role] of Object.entries(motionRoles))
-        if (!['E11', 'E15', 'E23', 'E27', 'E32', 'FRK22'].includes(id))
+        if (!['E11', 'E15', 'E23', 'E27', 'E32', 'FRK22', 'FRK27'].includes(id))
             assert.equal(motionSourceForRole(id), motionSources[role.source], id);
 });

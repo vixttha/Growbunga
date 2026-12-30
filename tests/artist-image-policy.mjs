@@ -12,7 +12,7 @@ export function expectedArtistImageKeys(name,signatureCount=artistSignatureCount
  if(name!=='Frank'&&!/^GB-T0[1-6]$/.test(name))throw Error('Unknown artist asset')
  if(!Number.isInteger(signatureCount)||signatureCount<1||signatureCount>30)throw Error('Invalid Frank signature count')
  const frank=name==='Frank'
- return [...always.flatMap(id=>orientations.map(view=>id+'-'+view)),...shared.flatMap(id=>(frank?orientations:['front']).map(view=>id+'-'+view)),...(frank?ids('FRK',1,signatureCount).flatMap(id=>orientations.map(view=>id+'-'+view)):[]),...(frank&&signatureCount>=2?['FRK02-P25','FRK02-P75'].flatMap(id=>orientations.map(view=>id+'-'+view)):[]),...(frank&&signatureCount>=22?['FRK22-P14','FRK22-P18','FRK22-P39','FRK22-P58','FRK22-P80'].flatMap(id=>orientations.map(view=>id+'-'+view)):[])]
+ return [...always.flatMap(id=>orientations.map(view=>id+'-'+view)),...shared.flatMap(id=>(frank?orientations:['front']).map(view=>id+'-'+view)),...(frank?ids('FRK',1,signatureCount).flatMap(id=>orientations.map(view=>id+'-'+view)):[]),...(frank&&signatureCount>=2?['FRK02-P25','FRK02-P75'].flatMap(id=>orientations.map(view=>id+'-'+view)):[]),...(frank&&signatureCount>=22?['FRK22-P14','FRK22-P18','FRK22-P39','FRK22-P58','FRK22-P80'].flatMap(id=>orientations.map(view=>id+'-'+view)):[]),...(frank&&signatureCount>=27?['FRK27-P10','FRK27-P15','FRK27-P31','FRK27-P43','FRK27-P69','FRK27-P86'].flatMap(id=>orientations.map(view=>id+'-'+view)):[])]
 }
 export function verifyArtistImageKeys(name,keys,signatureCount=artistSignatureCount){
  const expected=expectedArtistImageKeys(name,signatureCount)

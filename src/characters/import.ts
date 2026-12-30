@@ -718,6 +718,14 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.bunSideShuffle(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
             }
+            if(canonical&&canonicalFixture==='frank'&&motion?.festivalExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.festivalFootwork(motion.festivalExit.phase,comfort*motion.festivalExit.weight,f.levels)
+            }
+            if(canonical&&canonicalFixture==='frank'&&motion?.id==='FRK27'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.festivalFootwork(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+            }
             if(canonical&&motion?.paradeExit&&!f.death&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.paradeSteps(motion.paradeExit.phase,comfort*motion.paradeExit.weight,f.levels)

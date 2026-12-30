@@ -184,12 +184,12 @@ export class MotionTimeline {
    // M03/M04 are presentation-only and follow actual directional translation, not
    // Fighter.walk (which advances even when the arena clamps movement).
    const walkProfile=profileOf(f,context)
-   if((primary.id==='M03'||primary.id==='M04'||primary.id==='M05')&&walkProfile){
-    const directedTravel = primary.id==='M05' ? lateralTravel : primary.id==='M04' ? -travel : travel
+   if((primary.id==='M03'||primary.id==='M04'||primary.id==='M05'||primary.id==='M06')&&walkProfile){
+    const directedTravel = primary.id==='M06' ? -lateralTravel : primary.id==='M05' ? lateralTravel : primary.id==='M04' ? -travel : travel
     if(e.walkPhase===undefined||e.walkProfile!==walkProfile||!sameSession||waveChanged||practiceReset||e.selection.id!==primary.id){e.walkPhase=0;e.walkAmount=0}
     else if(dt>0&&(!Number.isFinite(directedTravel)||Math.abs(directedTravel)>Math.min(dt,.5)*12)){e.walkPhase=0;e.walkAmount=0}
     else if(dt>0&&directedTravel>1e-7){
-     const stride=primary.id==='M05' ? .56 : .72*(1+.08*Math.min(12,Math.max(0,Math.min(f.levels[2],f.levels[3]))))
+     const stride=(primary.id==='M05'||primary.id==='M06') ? .56 : .72*(1+.08*Math.min(12,Math.max(0,Math.min(f.levels[2],f.levels[3]))))
      e.walkPhase=(e.walkPhase+directedTravel/stride)%1
      e.walkAmount=Math.min(1,(e.walkAmount??0)+dt*10)
     }else if(dt>0)e.walkAmount=Math.max(0,(e.walkAmount??0)-dt*10)
@@ -233,11 +233,11 @@ export class MotionTimeline {
    // previously composed pose. New attacks finish fading before impact.
    if(e.token!==undefined&&token!==e.token){
     const duration=a&&!a.landed?Math.min(.075,Math.max(0,a.windup-a.elapsed)*.5):.075
-    const priorWalk=e.selection.id==='M03'||e.selection.id==='M04'||e.selection.id==='M05'
-    const targetWalk=target.id==='M03'||target.id==='M04'||target.id==='M05'
+    const priorWalk=e.selection.id==='M03'||e.selection.id==='M04'||e.selection.id==='M05'||e.selection.id==='M06'
+    const targetWalk=target.id==='M03'||target.id==='M04'||target.id==='M05'||target.id==='M06'
     const walkExit=walkProfile&&!f.death
       ? (priorWalk&&target.id!==e.selection.id
-        ? {phase:e.selection.id==='M04' ? -e.selection.phase : e.selection.phase,weight:(e.selection.blend?.weight??1)*(e.selection.walkAmount??1),...(e.selection.id==='M05'?{lateral:true as const}:{})}
+        ? {phase:(e.selection.id==='M04'||e.selection.id==='M06') ? -e.selection.phase : e.selection.phase,weight:(e.selection.blend?.weight??1)*(e.selection.walkAmount??1),...((e.selection.id==='M05'||e.selection.id==='M06')?{lateral:true as const}:{})}
         : (!targetWalk ? e.selection.walkExit : undefined))
       : undefined
     e.fade=duration>0?{from:composeMotion(e.selection),at:now,duration,walkExit}:undefined

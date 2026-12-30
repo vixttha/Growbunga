@@ -607,7 +607,7 @@ export async function decodeFighter(data: ArrayBuffer) {
                 tmpRot.premultiply(tmpAimRot).multiply(tmpAimInverse)
               }
               if (!f.death && (i === 2 || i === 3)) {
-                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving && !(canonical && (motion?.id === 'M03' || motion?.id === 'M04' || motion?.id === 'M05')) ? 1 : 0))
+                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving && !(canonical && (motion?.id === 'M03' || motion?.id === 'M04' || motion?.id === 'M05' || motion?.id === 'M06')) ? 1 : 0))
                 tmpRot.multiply(tmpSubRot)
               }
               bone.quaternion.premultiply(tmpRot)
@@ -631,12 +631,13 @@ export async function decodeFighter(data: ArrayBuffer) {
                 }
               }
             }
-            if(canonical&&motion&&!f.death&&(motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.walkExit)&&!f.attacks.some(a=>a.landed)){
+            if(canonical&&motion&&!f.death&&(motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.walkExit)&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const amount=comfort*((motion.blend?.weight??1)*(motion.walkAmount??1))
               if(motion.id==='M03')canonical.walkForward(motion.phase,amount,f.levels)
               else if(motion.id==='M04')canonical.walkBackward(motion.phase,amount,f.levels)
               else if(motion.id==='M05')canonical.walkStrafeLeft(motion.phase,amount,f.levels)
+              else if(motion.id==='M06')canonical.walkStrafeRight(motion.phase,amount,f.levels)
               const exit=motion.walkExit
               if(exit){if(exit.lateral)canonical.walkStrafeLeft(exit.phase,comfort*exit.weight,f.levels);else canonical.walkForward(exit.phase,comfort*exit.weight,f.levels)}
             }

@@ -311,5 +311,6 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // its authored torso and guard remain independent of M03.
   const walkBackward=(phase:number,amount:number,levels:readonly number[])=>walkForward(-phase,amount,levels)
   const walkStrafeLeft=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft}
+  const walkStrafeRight=(phase:number,amount:number,levels:readonly number[])=>walkStrafeLeft(-phase,amount,levels)
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight}
 }

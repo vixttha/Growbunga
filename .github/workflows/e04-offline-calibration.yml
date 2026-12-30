@@ -1,4 +1,4 @@
-name: E04 mechanical offline calibration feasibility
+name: E04 mechanical offline calibration variant feasibility
 on:
   push:
     branches: [audit/v017-e04-offline-calibration]
@@ -10,9 +10,9 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 13
+      max-parallel: 5
       matrix:
-        left: [0,1,2,3,4,5,6,7,8,9,10,11,12]
+        left: [7,8,10,11,12]
     env:
       LEFT: ${{ matrix.left }}
     steps:
@@ -26,11 +26,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Generate exact growth-key candidate poses and validate variants
         run: |
-          OUT="$RUNNER_TEMP/e04-calibration" node --experimental-transform-types tests/e04-calibrate-offline.mjs
-          (cd "$RUNNER_TEMP/e04-calibration" && sha256sum calibration.json > SHA256SUMS)
+          OUT="$RUNNER_TEMP/e04-calibration" node --experimental-transform-types tests/e04-calibrate-variant.mjs
+          (cd "$RUNNER_TEMP/e04-calibration" && sha256sum variant-calibration.json > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: e04-calibration-${{ matrix.left }}
+          name: e04-variant-${{ matrix.left }}
           path: ${{ runner.temp }}/e04-calibration
           if-no-files-found: error
           retention-days: 2

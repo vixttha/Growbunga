@@ -359,7 +359,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // M09 reconstructs the incoming directional shoe placement on demand.
   // A stop is a sequential two-foot settle at the unchanged simulation root.
   // The callback is deterministic, not a cache of the last rendered frame.
-  const walkStop=(phase:number,amount:number,levels:readonly number[],direction:NonNullable<MotionSnapshot['direction']>='forward',sampleFrom?:()=>void,stationarySide?:0|1,style?:'weighIn'|'march'|'balance'|'parade')=>{
+  const walkStop=(phase:number,amount:number,levels:readonly number[],direction:NonNullable<MotionSnapshot['direction']>='forward',sampleFrom?:()=>void,stationarySide?:0|1,style?:'weighIn'|'march'|'balance'|'parade'|'shuffle')=>{
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const p=Math.max(0,Math.min(1,phase)),weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8||p>=1)return
@@ -404,13 +404,13 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       hip.quaternion.copy(seed[0]);shin.quaternion.copy(seed[1]);foot.quaternion.copy(seed[2])
       root.updateMatrixWorld(true)
       if(raw>=1-1e-8)continue
-      const lift=(style==='balance'?.045-.013*bias:style==='march'?.050-.017*bias:style==='parade'?.046-.014*bias:style==='weighIn'?.046-.015*bias:stationarySide===undefined?.055:.040-.015*bias)*Math.sin(Math.PI*raw)**1.4
+      const lift=(style==='balance'?.045-.013*bias:style==='march'?.050-.017*bias:style==='parade'?.046-.014*bias:style==='shuffle'?.046-.012*bias:style==='weighIn'?.046-.015*bias:stationarySide===undefined?.055:.040-.015*bias)*Math.sin(Math.PI*raw)**1.4
       const target=from[i].clone().lerp(to[i],t);target.y+=lift
       // A widened moving-foot arc keeps grown toe boxes from squeezing across the other shoe.
       if(stationarySide===undefined)target.x+=legSides[i]*bias*(.045*Math.sin(Math.PI*raw)**2+.010*Math.sin(Math.PI*p)**2)
       else{
         const outward=new T.Vector3(legSides[i],0,0).applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));outward.y=0;outward.normalize()
-        target.addScaledVector(outward,.030*bias*Math.sin(Math.PI*raw)**2)
+        target.addScaledVector(outward,(style==='shuffle'?.060-.018*bias:.030*bias)*Math.sin(Math.PI*raw)**2)
         if(style==='weighIn'){
           const forward=new T.Vector3(0,0,1).applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));forward.y=0;forward.normalize()
           target.addScaledVector(forward,.018*(1-.5*bias)*Math.sin(Math.PI*raw)**2)
@@ -565,6 +565,30 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
     // Open only the grown shoulders during the active parade. This avoids
     // the observed giant glove/sneaker intersections without a neutral offset.
+    const smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
+    const envelope=smooth(p/.12)*smooth((1-p)/.14)*Math.max(0,Math.min(1,amount))
+    for(let j=0;j<2;j++){
+      const angle=.38*smooth((cap(levels[j])-4)/8)*envelope
+      if(angle>1e-8){root.updateMatrixWorld(true);globalTurn(roots[j],zAxis,sides[j]*angle)}
+    }
+  }
+
+  // FRK22: two outward sneaker lifts at the authored shuffle beats.
+  // The other shoe remains planted and the simulation root never moves.
+  const bunSideShuffle=(phase:number,amount:number,levels:readonly number[])=>{
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const p=Math.max(0,Math.min(1,phase))
+    const knots=[[0,0],[.18,.22],[.39,.44],[.43,.56],[.58,.78],[.80,1],[1,1]]
+    const i=knots.findIndex((k,index)=>index<knots.length-1&&p>=k[0]&&p<=knots[index+1][0])
+    if(i>=0){
+      const a=knots[i],b=knots[i+1],mapped=a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])
+      walkStop(mapped,amount,levels,'left',()=>{
+        for(let j=0;j<2;j++){roots[j+2].quaternion.copy(active!.quats[j+2]);lowerLegs[j].quaternion.copy(active!.quats[j+7]);feet[j].quaternion.copy(active!.quats[j+9])}
+        rig.position.y=active!.rigHeight
+      },0,'shuffle')
+    }
+    // Preserve the original expressive upper body. Open only shoulders
+    // whose giant gloves need extra sneaker clearance during the shuffle.
     const smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
     const envelope=smooth(p/.12)*smooth((1-p)/.14)*Math.max(0,Math.min(1,amount))
     for(let j=0;j<2;j++){
@@ -1034,5 +1058,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
 }

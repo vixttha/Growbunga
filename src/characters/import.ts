@@ -710,6 +710,14 @@ export async function decodeFighter(data: ArrayBuffer) {
               if(motion.stationaryExit)(motion.stationaryExit.right?canonical.walkStationaryRight:canonical.walkStationaryLeft)(motion.stationaryExit.phase,comfort*motion.stationaryExit.weight,f.levels)
               if(motion.weighInExit)canonical.weighInWalk(motion.weighInExit.phase,comfort*motion.weighInExit.weight,f.levels)
             }
+            if(canonical&&canonicalFixture==='frank'&&motion?.shuffleExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.bunSideShuffle(motion.shuffleExit.phase,comfort*motion.shuffleExit.weight,f.levels)
+            }
+            if(canonical&&canonicalFixture==='frank'&&motion?.id==='FRK22'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.bunSideShuffle(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+            }
             if(canonical&&motion?.paradeExit&&!f.death&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.paradeSteps(motion.paradeExit.phase,comfort*motion.paradeExit.weight,f.levels)

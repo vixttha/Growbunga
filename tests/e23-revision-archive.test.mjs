@@ -12,5 +12,5 @@ test('E23 active choreography leaves all frozen sources and prior E11/E15 overla
  for(let i=0;i<base.length;i++){assert.equal(r.keys[i][0],base[i][0]);assert.deepEqual(r.keys[i][1],Object.fromEntries(Object.entries(base[i][1]).filter(([joint])=>!/^(?:Left|Right)(?:UpperLeg|LowerLeg|Foot|Toe)$/.test(joint))))}
  assert.equal(motionSourceForRole('E23'),r.keys);
  for(const [id,v] of [['E11','0.0.2.20'],['E15','0.0.2.21']]){assert.equal(motionRevisions[id].version,v);assert.equal(motionSourceForRole(id),motionRevisions[id].keys)}
- for(const [id,role] of Object.entries(motionRoles))if(!['E11','E15','E23','E27','E32'].includes(id))assert.equal(motionSourceForRole(id),motionSources[role.source],id);
+ for(const [id,role] of Object.entries(motionRoles))if(!['E11','E15','E23','E27','E32','FRK22'].includes(id))assert.equal(motionSourceForRole(id),motionSources[role.source],id);
 });

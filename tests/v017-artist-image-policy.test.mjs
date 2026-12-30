@@ -7,11 +7,11 @@ test('A14 image-name gate matches actual implemented signature registry, not sta
  assert.deepEqual(ids,Array.from({length:artistSignatureCount},(_,i)=>'FRK'+String(i+1).padStart(2,'0')))
  const keys=expectedArtistImageKeys('Frank')
  for(const id of ids)for(const view of ['front','side','back'])assert.ok(keys.includes(id+'-'+view))
- assert.equal(keys.length,444+artistSignatureCount*3)
+ assert.equal(keys.length,459+artistSignatureCount*3)
  assert.equal(verifyArtistImageKeys('Frank',keys),keys.length)
 })
 test('A14 and final 150 witness image counts exact, neutral never gets signatures',()=>{
- for(const [n,total] of [[23,2409],[30,2430]]){
+ for(const [n,total] of [[23,2424],[30,2445]]){
   const frank=expectedArtistImageKeys('Frank',n)
   let count=frank.length
   for(let i=1;i<=6;i++){

@@ -199,7 +199,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     b.parent!.getWorldQuaternion(gaitParent)
     b.quaternion.premultiply(gaitParent.clone().invert().multiply(gaitDelta).multiply(gaitParent)).normalize()
   }
-  function walkForward(phase:number,amount:number,levels:readonly number[],lateral=false){
+  function walkForward(phase:number,amount:number,levels:readonly number[],lateral=false,diagonal=false){
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8)return
@@ -216,7 +216,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     feet.forEach((foot,i)=>{foot.getWorldPosition(gaitAnkle[i]);foot.getWorldQuaternion(gaitFootQ[i])})
     const stretch=1+.08*Math.min(cap(levels[2]),cap(levels[3]))
     let widen=0
-    if(lateral){
+    if(lateral||diagonal){
       let gap=lateralGap.get(active)
       if(gap===undefined){
         const ranges=[[Infinity,-Infinity],[Infinity,-Infinity]]
@@ -241,9 +241,9 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
         if(!Number.isFinite(gap))gap=0
         lateralGap.set(active,gap)
       }
-      widen=Math.max(0,(.28+.025-gap)/2)
+      widen=Math.max(0,((diagonal?.32/Math.SQRT2:.28)+.025-gap)/2)
     }
-    const crouch=(lateral?.09:.065)*stretch
+    const crouch=(diagonal?.018:lateral?.09:.065)*stretch
     // Some extreme growth stances already place gloves close to the floor.
     // Limit pelvis lowering to the clearance available outside the feet.
     const clear=Math.max(0,Math.min(minY(0),minY(1),minY(4))+.004)
@@ -260,7 +260,15 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       gaitDirection.normalize()
       // The canonical knee flexes forward. Use its stable positive forward
       // plane rather than a singular near-straight rest axis.
-      gaitBend.copy(zAxis).addScaledVector(gaitDirection,-zAxis.dot(gaitDirection))
+      if(diagonal){
+        // Preserve the growth stance anatomical knee plane before projecting
+        // it onto the new ankle target, minimizing relative ankle rotation.
+        const axis=gaitEnd.clone().sub(gaitHip).normalize()
+        gaitBend.copy(gaitKnee).sub(gaitHip)
+        gaitBend.addScaledVector(axis,-gaitBend.dot(axis))
+        if(gaitBend.lengthSq()<1e-8)gaitBend.copy(zAxis)
+        gaitBend.addScaledVector(gaitDirection,-gaitBend.dot(gaitDirection))
+      }else gaitBend.copy(zAxis).addScaledVector(gaitDirection,-zAxis.dot(gaitDirection))
       if(gaitBend.lengthSq()<1e-8)gaitBend.copy(xAxis).addScaledVector(gaitDirection,-xAxis.dot(gaitDirection))
       gaitBend.normalize()
       const along=(upper*upper-lower*lower+distance*distance)/(2*distance)
@@ -281,9 +289,13 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       // Half a cycle planted; the other half advances with zero endpoint
       // lift and matching endpoint velocity. The stance travel opposes root travel.
       const z=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.18*stretch
-      const lift = swing ? .07*stretch*Math.sin(Math.PI*s)**2 : 0
+      const lift = swing ? (diagonal?.038:.07)*stretch*Math.sin(Math.PI*s)**2 : 0
       target.copy(gaitAnkle[i])
-      if(lateral){
+      if(diagonal){
+        const d=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.16/Math.SQRT2
+        target.x+=d+legSides[i]*widen
+        target.z+=d
+      }else if(lateral){
         const x=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.14
         target.x+=x+legSides[i]*widen
       }else target.z+=z
@@ -312,6 +324,8 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   const walkBackward=(phase:number,amount:number,levels:readonly number[])=>walkForward(-phase,amount,levels)
   const walkStrafeLeft=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,true)
   const walkStrafeRight=(phase:number,amount:number,levels:readonly number[])=>walkStrafeLeft(-phase,amount,levels)
+  // M10 uses a fixed .64m diagonal stride matching its projected travel clock.
+  const walkDiagonalForwardLeft=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,false,true)
 
   // Role-local E08 contact calibration. Absolute peak rotations are derived
   // once from the authored clap beat and actual grown glove skin, then cached
@@ -466,5 +480,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,clap,applause}
 }

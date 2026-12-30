@@ -63,3 +63,18 @@ test('CI-SCHED-04: allocated non-Mac cells have bounded headroom for complete qu
     ['Offline mobile Chromium smoke tests',6]
   ])assert.ok(ordinary.includes('name: '+name+'\n        timeout-minutes: '+minutes+'\n'),name+' per-step bound must remain intact')
 })
+
+// M07's actual allocated two-cell Mac job passed in 48m18s, just 102s
+// before its 50m cap. The growing suite must not be cancelled at teardown.
+test('CI-SCHED-05: one allocated Mac has finite headroom for both real cells',()=>{
+  const mac=yaml.match(/\n  verify-macos:\n([\s\S]*?)(?=\n  [a-z][a-z-]*:\n)/)?.[1]
+  assert.ok(mac,'single physical Mac job missing')
+  const budget=Number(mac.match(/^    timeout-minutes: (\d+)$/m)?.[1])
+  assert.ok(Number.isFinite(budget)&&budget>=65&&budget<=80,'two-cell Mac job budget must be 65–80 minutes')
+  assert.equal((mac.match(/runs-on: macos-26\b/g)||[]).length,1)
+  for(const [node,dir] of [[24,'macos-node24'],[22,'macos-node22']]){
+    for(const [name,minutes] of [['mechanical, import, browser verification',10],['actual 150-role Frank and 120-role shared motion witnesses',8],['artist render and contact witnesses',8],['offline desktop browser smoke tests',5],['offline Combo Book and practice replay',6],['offline mobile Chromium smoke tests',6]])assert.ok(mac.includes(`name: Mac Node ${node} ${name}\n        working-directory: ${dir}\n        timeout-minutes: ${minutes}\n`),`Mac Node ${node} ${name} bound`)
+    assert.ok(mac.includes(`name: Mac Node ${node} unit and regression tests\n        working-directory: ${dir}\n        run: npm test\n`))
+  }
+  for(const name of ['Network-isolated mobile WebKit smoke tests (Mac Node 24)','Mac WebKit shared emote UI witnesses','Mac WebKit actual 150-role Frank and 120-role shared motion witnesses'])assert.ok(mac.includes(`name: ${name}\n`),name)
+})

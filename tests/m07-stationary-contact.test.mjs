@@ -132,7 +132,7 @@ test('M07 rapid alternating yaw reentry preserves a bounded visible handoff and 
    for(let i=0;i<100;i++)step(0)
    for(let i=0;i<16;i++){
     let s=step(-Math.PI/2);assert.equal(s.id,'M07')
-    s=step(-Math.PI/2);s=step(-Math.PI/2);const prior=pose(s)
+    step(-Math.PI/2);s=step(-Math.PI/2);const prior=pose(s)
     s=step(Math.PI/2);assert.notEqual(s.id,'M07')
     const right=pose(s);assert.ok(right.every((p,k)=>p.distanceTo(prior[k])<.035),'right reversal dropped active stationary support')
     s=step(-Math.PI/2);assert.equal(s.id,'M07');const left=pose(s);assert.ok(left.every((p,k)=>p.distanceTo(right[k])<.035),'rapid M07 reentry popped shoe support')

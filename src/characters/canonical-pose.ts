@@ -125,6 +125,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   }
   let active:Stance|undefined
   const cache=new Map<string,Stance>()
+  const lateralGap=new WeakMap<Stance,number>()
   function restore(a:Stance) {
     controlled.forEach((b,i)=>{b.quaternion.copy(a.quats[i]);b.scale.copy(a.scales[i])})
     head.position.copy(a.headPosition);rig.position.y=a.rigHeight
@@ -198,7 +199,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     b.parent!.getWorldQuaternion(gaitParent)
     b.quaternion.premultiply(gaitParent.clone().invert().multiply(gaitDelta).multiply(gaitParent)).normalize()
   }
-  function walkForward(phase:number,amount:number,levels:readonly number[]){
+  function walkForward(phase:number,amount:number,levels:readonly number[],lateral=false){
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8)return
@@ -214,7 +215,35 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     root.updateMatrixWorld(true)
     feet.forEach((foot,i)=>{foot.getWorldPosition(gaitAnkle[i]);foot.getWorldQuaternion(gaitFootQ[i])})
     const stretch=1+.08*Math.min(cap(levels[2]),cap(levels[3]))
-    const crouch=.065*stretch
+    let widen=0
+    if(lateral){
+      let gap=lateralGap.get(active)
+      if(gap===undefined){
+        const ranges=[[Infinity,-Infinity],[Infinity,-Infinity]]
+        const v=new T.Vector3()
+        model.traverse(o=>{
+          if(!(o instanceof T.SkinnedMesh))return
+          const ix=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight')
+          if(!ix||!wt)return
+          for(let j=0;j<ix.count;j++){
+            for(let k=0;k<2;k++){
+              const side=k?'Right':'Left'
+              let influence=0
+              for(let m=0;m<4;m++){
+                const name=o.skeleton.bones[ix.getComponent(j,m)]?.name
+                if(name===side+'Foot'||name===side+'Toe')influence+=wt.getComponent(j,m)
+              }
+              if(influence>.5){const x=o.getVertexPosition(j,v).applyMatrix4(o.matrixWorld).x;ranges[k][0]=Math.min(ranges[k][0],x);ranges[k][1]=Math.max(ranges[k][1],x)}
+            }
+          }
+        })
+        ranges.sort((a,b)=>a[0]-b[0]);gap=ranges[1][0]-ranges[0][1]
+        if(!Number.isFinite(gap))gap=0
+        lateralGap.set(active,gap)
+      }
+      widen=Math.max(0,(.28+.025-gap)/2)
+    }
+    const crouch=(lateral?.09:.065)*stretch
     // Some extreme growth stances already place gloves close to the floor.
     // Limit pelvis lowering to the clearance available outside the feet.
     const clear=Math.max(0,Math.min(minY(0),minY(1),minY(4))+.004)
@@ -253,7 +282,12 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       // lift and matching endpoint velocity. The stance travel opposes root travel.
       const z=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.18*stretch
       const lift = swing ? .07*stretch*Math.sin(Math.PI*s)**2 : 0
-      target.copy(gaitAnkle[i]);target.z+=z;target.y+=lift
+      target.copy(gaitAnkle[i])
+      if(lateral){
+        const x=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.14
+        target.x+=x+legSides[i]*widen
+      }else target.z+=z
+      target.y+=lift
       solve(i,target)
       // Solve for actual skinned shoe contact; an ankle proxy alone cannot
       // tell us whether the sole penetrates or floats above the ground.
@@ -276,5 +310,6 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // M04 uses the same calibrated contact solver with reversed local travel;
   // its authored torso and guard remain independent of M03.
   const walkBackward=(phase:number,amount:number,levels:readonly number[])=>walkForward(-phase,amount,levels)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward}
+  const walkStrafeLeft=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,true)
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft}
 }

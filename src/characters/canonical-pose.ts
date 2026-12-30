@@ -359,7 +359,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // M09 reconstructs the incoming directional shoe placement on demand.
   // A stop is a sequential two-foot settle at the unchanged simulation root.
   // The callback is deterministic, not a cache of the last rendered frame.
-  const walkStop=(phase:number,amount:number,levels:readonly number[],direction:NonNullable<MotionSnapshot['direction']>='forward',sampleFrom?:()=>void,stationarySide?:0|1,style?:'weighIn'|'march')=>{
+  const walkStop=(phase:number,amount:number,levels:readonly number[],direction:NonNullable<MotionSnapshot['direction']>='forward',sampleFrom?:()=>void,stationarySide?:0|1,style?:'weighIn'|'march'|'balance')=>{
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const p=Math.max(0,Math.min(1,phase)),weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8||p>=1)return
@@ -404,7 +404,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       hip.quaternion.copy(seed[0]);shin.quaternion.copy(seed[1]);foot.quaternion.copy(seed[2])
       root.updateMatrixWorld(true)
       if(raw>=1-1e-8)continue
-      const lift=(style==='march'?.050-.017*bias:style==='weighIn'?.046-.015*bias:stationarySide===undefined?.055:.040-.015*bias)*Math.sin(Math.PI*raw)**1.4
+      const lift=(style==='balance'?.045-.013*bias:style==='march'?.050-.017*bias:style==='weighIn'?.046-.015*bias:stationarySide===undefined?.055:.040-.015*bias)*Math.sin(Math.PI*raw)**1.4
       const target=from[i].clone().lerp(to[i],t);target.y+=lift
       // A widened moving-foot arc keeps grown toe boxes from squeezing across the other shoe.
       if(stationarySide===undefined)target.x+=legSides[i]*bias*(.045*Math.sin(Math.PI*raw)**2+.010*Math.sin(Math.PI*p)**2)
@@ -540,6 +540,25 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     const envelope=smooth(p/.12)*smooth((1-p)/.12)*Math.max(0,Math.min(1,amount))
     for(let j=0;j<2;j++){
       const growth=smooth((cap(levels[j])-4)/8),angle=.33*growth*envelope
+      if(angle>1e-8){root.updateMatrixWorld(true);globalTurn(roots[j],zAxis,sides[j]*angle)}
+    }
+  }
+
+  // E27: keep one shoe raised for a sustained balance, then settle it
+  // onto the original plant. The opposite foot and authoritative root stay put.
+  const balanceHold=(phase:number,amount:number,levels:readonly number[])=>{
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const p=Math.max(0,Math.min(1,phase)),smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
+    const mapped=p<=.22?.22*smooth(p/.22):p<=.76?.22:.22+.22*smooth((p-.76)/.24)
+    walkStop(mapped,amount,levels,'left',()=>{
+      for(let j=0;j<2;j++){roots[j+2].quaternion.copy(active!.quats[j+2]);lowerLegs[j].quaternion.copy(active!.quats[j+7]);feet[j].quaternion.copy(active!.quats[j+9])}
+      rig.position.y=active!.rigHeight
+    },0,'balance')
+    // The balancing arm's existing expressive spread nearly clears giant
+    // shoes; a small same-side growth-only shoulder margin prevents overlap.
+    const envelope=smooth(p/.15)*smooth((1-p)/.15)*Math.max(0,Math.min(1,amount))
+    for(let j=0;j<2;j++){
+      const angle=.19*smooth((cap(levels[j])-4)/8)*envelope
       if(angle>1e-8){root.updateMatrixWorld(true);globalTurn(roots[j],zAxis,sides[j]*angle)}
     }
   }
@@ -986,5 +1005,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
 }

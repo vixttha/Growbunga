@@ -32,6 +32,7 @@ window.motionWitness=async(raw,templateOnly=false)=>{
     retarget.captureBase();const sampled=composeMotion(motion);retarget.apply(sampled,1)
     if(canonical.minimumGroundY()<-.009){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(sampled,m);if(canonical.minimumGroundY()>=-.009)lo=m;else hi=m}retarget.apply(sampled,lo)}
     if(motion.id==='M03')canonical.walkForward(motion.phase,1,fighter.levels)
+    if(motion.id==='M04')canonical.walkBackward(motion.phase,1,fighter.levels)
    }
   }
   if(!pose)throw new Error('Canonical runtime motion adapter absent')

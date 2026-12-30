@@ -180,15 +180,16 @@ export class MotionTimeline {
     else if(quietRoles.has(primary.id)&&f.maxHP>0&&f.hp/f.maxHP<=.25)primary={id:'H13',phase:now/1.8}
    }
    primary=selectSignatureMotion(primary,profileOf(f,context),context?.signatureContext===true)
-   // M03 is presentation-only and follows actual forward translation, not
+   // M03/M04 are presentation-only and follow actual directional translation, not
    // Fighter.walk (which advances even when the arena clamps movement).
    const walkProfile=profileOf(f,context)
-   if(primary.id==='M03'&&walkProfile){
-    if(e.walkPhase===undefined||e.walkProfile!==walkProfile||!sameSession||waveChanged||practiceReset||e.selection.id!=='M03'){e.walkPhase=0;e.walkAmount=0}
-    else if(dt>0&&(!Number.isFinite(travel)||Math.abs(travel)>Math.min(dt,.5)*12)){e.walkPhase=0;e.walkAmount=0}
-    else if(dt>0&&travel>1e-7){
+   if((primary.id==='M03'||primary.id==='M04')&&walkProfile){
+    const directedTravel = primary.id==='M04' ? -travel : travel
+    if(e.walkPhase===undefined||e.walkProfile!==walkProfile||!sameSession||waveChanged||practiceReset||e.selection.id!==primary.id){e.walkPhase=0;e.walkAmount=0}
+    else if(dt>0&&(!Number.isFinite(directedTravel)||Math.abs(directedTravel)>Math.min(dt,.5)*12)){e.walkPhase=0;e.walkAmount=0}
+    else if(dt>0&&directedTravel>1e-7){
      const stride=.72*(1+.08*Math.min(12,Math.max(0,Math.min(f.levels[2],f.levels[3]))))
-     e.walkPhase=(e.walkPhase+travel/stride)%1
+     e.walkPhase=(e.walkPhase+directedTravel/stride)%1
      e.walkAmount=Math.min(1,(e.walkAmount??0)+dt*10)
     }else if(dt>0)e.walkAmount=Math.max(0,(e.walkAmount??0)-dt*10)
     e.walkProfile=walkProfile
@@ -231,8 +232,12 @@ export class MotionTimeline {
    // previously composed pose. New attacks finish fading before impact.
    if(e.token!==undefined&&token!==e.token){
     const duration=a&&!a.landed?Math.min(.075,Math.max(0,a.windup-a.elapsed)*.5):.075
-    const walkExit=walkProfile&&target.id!=='M03'&&!f.death
-      ? (e.selection.id==='M03' ? {phase:e.selection.phase,weight:(e.selection.blend?.weight??1)*(e.selection.walkAmount??1)} : e.selection.walkExit)
+    const priorWalk=e.selection.id==='M03'||e.selection.id==='M04'
+    const targetWalk=target.id==='M03'||target.id==='M04'
+    const walkExit=walkProfile&&!f.death
+      ? (priorWalk&&target.id!==e.selection.id
+        ? {phase:e.selection.id==='M04' ? -e.selection.phase : e.selection.phase,weight:(e.selection.blend?.weight??1)*(e.selection.walkAmount??1)}
+        : (!targetWalk ? e.selection.walkExit : undefined))
       : undefined
     e.fade=duration>0?{from:composeMotion(e.selection),at:now,duration,walkExit}:undefined
    }

@@ -273,5 +273,8 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     const ground=minimumGroundY()
     if(ground<-.008)rig.position.y+=-ground-.008
   }
-  return {prepare,clampContact,minimumGroundY,walkForward}
+  // M04 uses the same calibrated contact solver with reversed local travel;
+  // its authored torso and guard remain independent of M03.
+  const walkBackward=(phase:number,amount:number,levels:readonly number[])=>walkForward(-phase,amount,levels)
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward}
 }

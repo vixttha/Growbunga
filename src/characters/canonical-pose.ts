@@ -199,7 +199,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     b.parent!.getWorldQuaternion(gaitParent)
     b.quaternion.premultiply(gaitParent.clone().invert().multiply(gaitDelta).multiply(gaitParent)).normalize()
   }
-  function walkForward(phase:number,amount:number,levels:readonly number[],lateral=false,diagonal=false){
+  function walkForward(phase:number,amount:number,levels:readonly number[],lateral=false,diagonal=false,diagonalRight=false){
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8)return
@@ -293,7 +293,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       target.copy(gaitAnkle[i])
       if(diagonal){
         const d=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.16/Math.SQRT2
-        target.x+=d+legSides[i]*widen
+        target.x+=(diagonalRight?-d:d)+legSides[i]*widen
         target.z+=d
       }else if(lateral){
         const x=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.14
@@ -326,6 +326,9 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   const walkStrafeRight=(phase:number,amount:number,levels:readonly number[])=>walkStrafeLeft(-phase,amount,levels)
   // M10 uses a fixed .64m diagonal stride matching its projected travel clock.
   const walkDiagonalForwardLeft=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,false,true)
+
+  // M11 reverses only lateral travel, preserving the forward stance stride.
+  const walkDiagonalForwardRight=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,false,true,true)
 
   // Role-local E08 contact calibration. Absolute peak rotations are derived
   // once from the authored clap beat and actual grown glove skin, then cached
@@ -480,5 +483,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,clap,applause}
 }

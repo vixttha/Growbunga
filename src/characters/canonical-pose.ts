@@ -359,7 +359,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // M09 reconstructs the incoming directional shoe placement on demand.
   // A stop is a sequential two-foot settle at the unchanged simulation root.
   // The callback is deterministic, not a cache of the last rendered frame.
-  const walkStop=(phase:number,amount:number,levels:readonly number[],direction:NonNullable<MotionSnapshot['direction']>='forward',sampleFrom?:()=>void)=>{
+  const walkStop=(phase:number,amount:number,levels:readonly number[],direction:NonNullable<MotionSnapshot['direction']>='forward',sampleFrom?:()=>void,stationarySide?:0|1)=>{
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const p=Math.max(0,Math.min(1,phase)),weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8||p>=1)return
@@ -390,9 +390,9 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     const toFloor=feet.map((_,i)=>minY(i+2))
     // First settle the shoe already in flight; if both are planted, choose
     // the larger remaining displacement. The other remains the support.
-    const first=Math.abs(fromFloor[0]-fromFloor[1])>.004
+    const first=stationarySide??(Math.abs(fromFloor[0]-fromFloor[1])>.004
       ? (fromFloor[0]>fromFloor[1]?0:1)
-      : (from[0].distanceToSquared(to[0])>=from[1].distanceToSquared(to[1])?0:1)
+      : (from[0].distanceToSquared(to[0])>=from[1].distanceToSquared(to[1])?0:1))
     // Finish the pelvis settle with the first foot, so that shoe can then
     // remain exactly at the canonical endpoint while the other foot moves.
     rig.position.y=priorHeight+(active.rigHeight-priorHeight)*smooth((p-.22)/.22)
@@ -404,10 +404,14 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       hip.quaternion.copy(seed[0]);shin.quaternion.copy(seed[1]);foot.quaternion.copy(seed[2])
       root.updateMatrixWorld(true)
       if(raw>=1-1e-8)continue
-      const lift=.055*Math.sin(Math.PI*raw)**1.4
+      const lift=(stationarySide===undefined?.055:.040-.015*bias)*Math.sin(Math.PI*raw)**1.4
       const target=from[i].clone().lerp(to[i],t);target.y+=lift
       // A widened moving-foot arc keeps grown toe boxes from squeezing across the other shoe.
-      target.x+=legSides[i]*bias*(.045*Math.sin(Math.PI*raw)**2+.010*Math.sin(Math.PI*p)**2)
+      if(stationarySide===undefined)target.x+=legSides[i]*bias*(.045*Math.sin(Math.PI*raw)**2+.010*Math.sin(Math.PI*p)**2)
+      else{
+        const outward=new T.Vector3(legSides[i],0,0).applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));outward.y=0;outward.normalize()
+        target.addScaledVector(outward,.030*bias*Math.sin(Math.PI*raw)**2)
+      }
       const desiredFloor=fromFloor[i]+(toFloor[i]-fromFloor[i])*t+lift
       const targetQ=fromQ[i].clone().slerp(toQ[i],t)
       const solve=()=>{
@@ -437,6 +441,11 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
         foot.quaternion.copy(gaitParent).multiply(targetQ).normalize()
         // The growth stance keeps ankle-relative deformation bounded.
         foot.quaternion.slerp(seed[2],bias).normalize()
+        if(stationarySide!==undefined&&bias>0){
+          root.updateMatrixWorld(true)
+          const world=foot.getWorldQuaternion(new T.Quaternion()),angle=targetQ.angleTo(world)
+          if(angle>.26){world.slerp(targetQ,1-.26/angle);foot.parent!.getWorldQuaternion(gaitParent).invert();foot.quaternion.copy(gaitParent).multiply(world).normalize()}
+        }
       }
       solve()
       for(let k=0;k<3;k++){
@@ -463,6 +472,20 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
     const ground=minimumGroundY()
     if(ground<-.008)rig.position.y+=-ground-.008
+  }
+
+  // M07: the actual aim direction snaps immediately. A small alternating
+  // foot lift restores the visible stationary support without moving the actor.
+  const walkStationaryLeft=(phase:number,amount:number,levels:readonly number[])=>{
+    if(!active)return
+    walkStop(phase,amount,levels,'left',()=>{
+      for(let i=0;i<2;i++){
+        roots[i+2].quaternion.copy(active!.quats[i+2])
+        lowerLegs[i].quaternion.copy(active!.quats[i+7])
+        feet[i].quaternion.copy(active!.quats[i+9])
+      }
+      rig.position.y=active!.rigHeight
+    },0)
   }
 
   // M18/M19: translation-driven direction-specific cross-step.
@@ -822,5 +845,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
 }

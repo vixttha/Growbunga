@@ -199,7 +199,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     b.parent!.getWorldQuaternion(gaitParent)
     b.quaternion.premultiply(gaitParent.clone().invert().multiply(gaitDelta).multiply(gaitParent)).normalize()
   }
-  function walkForward(phase:number,amount:number,levels:readonly number[],lateral=false,diagonal=false,diagonalRight=false){
+  function walkForward(phase:number,amount:number,levels:readonly number[],lateral=false,diagonal=false,diagonalRight=false,diagonalBack=false){
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8)return
@@ -294,7 +294,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       if(diagonal){
         const d=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.16/Math.SQRT2
         target.x+=(diagonalRight?-d:d)+legSides[i]*widen
-        target.z+=d
+        target.z+=diagonalBack?-d:d
       }else if(lateral){
         const x=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.14
         target.x+=x+legSides[i]*widen
@@ -329,6 +329,9 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
 
   // M11 reverses only lateral travel, preserving the forward stance stride.
   const walkDiagonalForwardRight=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,false,true,true)
+
+  // M12 reverses the forward axis only for backward-left travel.
+  const walkDiagonalBackwardLeft=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,false,true,false,true)
 
   // Role-local E08 contact calibration. Absolute peak rotations are derived
   // once from the authored clap beat and actual grown glove skin, then cached
@@ -483,5 +486,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,clap,applause}
 }

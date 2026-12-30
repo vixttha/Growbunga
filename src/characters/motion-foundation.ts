@@ -99,7 +99,8 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
 // Approved one-role revisions are explicit active choreography overlays, not
 // edits to old source payloads or changes to the role registry.
 export const motionRevisions:Readonly<Record<string,Readonly<{version:string;originalSource:string;keys:Source}>>>=Object.freeze({
- E11:Object.freeze({version:'0.0.2.20',originalSource:'emote_shuffle',keys:freezeSource(motionSources.emote_shuffle.map(([t,pose]):Key=>t===.53?[t,{...pose,LeftUpperLeg:[-14,0,4],LeftLowerLeg:[19,0,0],LeftFoot:[8,0,0]}]:t===.72?[t,{...pose,RightUpperLeg:[-12,0,-4],RightLowerLeg:[17,0,0],RightFoot:[8,0,0]}]:[t,pose]))})
+ E11:Object.freeze({version:'0.0.2.20',originalSource:'emote_shuffle',keys:freezeSource(motionSources.emote_shuffle.map(([t,pose]):Key=>t===.53?[t,{...pose,LeftUpperLeg:[-14,0,4],LeftLowerLeg:[19,0,0],LeftFoot:[8,0,0]}]:t===.72?[t,{...pose,RightUpperLeg:[-12,0,-4],RightLowerLeg:[17,0,0],RightFoot:[8,0,0]}]:[t,pose]))}),
+ E15:Object.freeze({version:'0.0.2.21',originalSource:'emote_toe_tap',keys:freezeSource(motionSources.emote_toe_tap.map(([t,pose]):Key=>[t,Object.fromEntries(Object.entries(pose).filter(([joint])=>!/^Right(?:UpperLeg|LowerLeg|Foot|Toe)$/.test(joint)))]))})
 })
 export function motionSourceForRole(id:string):Source{
  const r=Object.hasOwn(motionRoles,id)?motionRoles[id]:undefined

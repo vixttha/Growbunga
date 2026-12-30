@@ -710,6 +710,10 @@ export async function decodeFighter(data: ArrayBuffer) {
               if(motion.stationaryExit)(motion.stationaryExit.right?canonical.walkStationaryRight:canonical.walkStationaryLeft)(motion.stationaryExit.phase,comfort*motion.stationaryExit.weight,f.levels)
               if(motion.weighInExit)canonical.weighInWalk(motion.weighInExit.phase,comfort*motion.weighInExit.weight,f.levels)
             }
+            if(canonical&&motion?.id==='E15'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.toeTap(motion.phase,comfort,f.levels)
+            }
             applyKnockout(root, f)
             // The knockout root tilt runs after local contact solving. A grown
             // limb can otherwise swing below the arena even when its local

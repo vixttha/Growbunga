@@ -520,6 +520,91 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     },0,'weighIn')
   }
 
+  // E15: anchor the weighted heel of the right shoe on the grown rest
+  // support. The authored source owns the upper-body acting; this isolated
+  // mechanical layer supplies the three toe taps without moving the actor.
+  let toeTapSamples:{heel:Sample[];toe:Sample[]}|undefined
+  const tapV=new T.Vector3()
+  function tapCentroid(samples:Sample[]){
+    root.updateMatrixWorld(true);const center=new T.Vector3();let n=0
+    for(const {mesh,vertices} of samples)for(const i of vertices){center.add(mesh.getVertexPosition(i,tapV).applyMatrix4(mesh.matrixWorld));n++}
+    return n?center.divideScalar(n):feet[1].getWorldPosition(center)
+  }
+  function sampleTapSole(levels:readonly number[]){
+    if(toeTapSamples)return
+    // Pick vertex identities on the original neutral rest pose, not whichever
+    // asymmetric growth or active motion first happens to use this fighter.
+    const incoming=joints.map(b=>b.quaternion.clone()),savedRoot=root.position.clone(),savedRotation=root.quaternion.clone(),savedScale=root.scale.clone(),savedRig=rig.position.clone(),savedRigScale=rig.scale.clone()
+    prepare([0,0,0,0,0]);root.updateMatrixWorld(true)
+    const candidates:{mesh:T.SkinnedMesh;id:number;y:number;z:number}[]=[]
+    model.traverse(o=>{
+      if(!(o instanceof T.SkinnedMesh))return
+      const ix=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight')
+      if(!ix||!wt)return
+      for(let i=0;i<ix.count;i++){
+        let w=0;for(let k=0;k<4;k++)if(['RightFoot','RightToe'].includes(o.skeleton.bones[ix.getComponent(i,k)]?.name))w+=wt.getComponent(i,k)
+        if(w>.5){o.getVertexPosition(i,tapV).applyMatrix4(o.matrixWorld);candidates.push({mesh:o,id:i,y:tapV.y,z:tapV.z})}
+      }
+    })
+    const lowY=Math.min(...candidates.map(v=>v.y)),low=candidates.filter(v=>v.y<=lowY+.025),lo=Math.min(...low.map(v=>v.z)),hi=Math.max(...low.map(v=>v.z))
+    const collect=(items:typeof candidates)=>{const byMesh=new Map<T.SkinnedMesh,number[]>();for(const v of items){const ids=byMesh.get(v.mesh)??[];ids.push(v.id);byMesh.set(v.mesh,ids)}return [...byMesh].map(([mesh,ids])=>({mesh,vertices:Uint32Array.from(ids)}))}
+    toeTapSamples={heel:collect(low.filter(v=>v.z<lo+(hi-lo)*.25)),toe:collect(low.filter(v=>v.z>hi-(hi-lo)*.25))}
+    prepare(levels);joints.forEach((b,i)=>b.quaternion.copy(incoming[i]));root.position.copy(savedRoot);root.quaternion.copy(savedRotation);root.scale.copy(savedScale);rig.position.copy(savedRig);rig.scale.copy(savedRigScale);root.updateMatrixWorld(true)
+  }
+  function toeTap(phase:number,amount:number,levels:readonly number[]){
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const weight=Math.max(0,Math.min(1,amount)),p=Math.max(0,Math.min(1,phase))
+    if(weight<=1e-8)return
+    sampleTapSole(levels)
+    if(!toeTapSamples?.heel.length||!toeTapSamples.toe.length)return
+    const hip=roots[3],shin=lowerLegs[1],foot=feet[1],incoming=[hip.quaternion.clone(),shin.quaternion.clone(),foot.quaternion.clone()]
+    const seed=[active.quats[3],active.quats[8],active.quats[10]]
+    hip.quaternion.copy(seed[0]);shin.quaternion.copy(seed[1]);foot.quaternion.copy(seed[2]);root.updateMatrixWorld(true)
+    const heel=tapCentroid(toeTapSamples.heel),toe=tapCentroid(toeTapSamples.toe),restAnkle=foot.getWorldPosition(new T.Vector3()),baseQ=foot.getWorldQuaternion(new T.Quaternion())
+    const length=Math.hypot(toe.x-heel.x,toe.z-heel.z)
+    if(!Number.isFinite(length)||length<.015){hip.quaternion.copy(incoming[0]);shin.quaternion.copy(incoming[1]);foot.quaternion.copy(incoming[2]);return}
+    const smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
+    const beat=p<=.32?smooth(p<=.2?p/.2:(.32-p)/.12):p<=.58?smooth(p<=.46?(p-.32)/.14:(.58-p)/.12):smooth(p<=.72?(p-.58)/.14:(1-p)/.28)
+    const grown=cap(levels[3])/12,clearance=profile==='frank'?.028+.002*grown:.023+.014*grown
+    const angle=Math.min(.24,Math.asin(Math.min(.9,clearance/length)))*beat*weight
+    const targetQ=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(root.getWorldQuaternion(new T.Quaternion())),-angle).multiply(baseQ).normalize()
+    const target=restAnkle.clone()
+    foot.parent!.getWorldQuaternion(gaitParent).invert();foot.quaternion.copy(gaitParent).multiply(targetQ).normalize();root.updateMatrixWorld(true)
+    target.add(heel.clone().sub(tapCentroid(toeTapSamples.heel)))
+    const rigHeight=rig.position.y,leftHip=roots[2],leftShin=lowerLegs[0],leftFoot=feet[0],leftSeed=[leftHip.quaternion.clone(),leftShin.quaternion.clone(),leftFoot.quaternion.clone()],leftAnkle=leftFoot.getWorldPosition(new T.Vector3()),leftQ=leftFoot.getWorldQuaternion(new T.Quaternion())
+    const solve=(index:number,goal:T.Vector3,orientation:T.Quaternion,base:readonly T.Quaternion[])=>{
+      const upperLeg=roots[index+2],lowerLeg=lowerLegs[index],shoe=feet[index]
+      upperLeg.quaternion.copy(base[0]);lowerLeg.quaternion.copy(base[1]);shoe.quaternion.copy(base[2]);root.updateMatrixWorld(true)
+      upperLeg.getWorldPosition(gaitHip);lowerLeg.getWorldPosition(gaitKnee);shoe.getWorldPosition(gaitEnd)
+      const upper=gaitHip.distanceTo(gaitKnee),lower=gaitKnee.distanceTo(gaitEnd)
+      gaitDirection.copy(goal).sub(gaitHip)
+      if(!Number.isFinite(upper+lower)||Math.min(upper,lower)<1e-6||gaitDirection.lengthSq()<1e-12)return
+      const distance=Math.max(Math.abs(upper-lower)+.0001,Math.min(upper+lower-.0001,gaitDirection.length()));gaitDirection.normalize()
+      const line=gaitEnd.clone().sub(gaitHip).normalize();gaitBend.copy(gaitKnee).sub(gaitHip).addScaledVector(line,-gaitKnee.clone().sub(gaitHip).dot(line))
+      if(gaitBend.lengthSq()<1e-8)gaitBend.copy(zAxis)
+      gaitBend.addScaledVector(gaitDirection,-gaitBend.dot(gaitDirection));if(gaitBend.lengthSq()<1e-8)gaitBend.copy(xAxis).addScaledVector(gaitDirection,-xAxis.dot(gaitDirection));gaitBend.normalize()
+      const along=(upper*upper-lower*lower+distance*distance)/(2*distance);gaitJoint.copy(gaitHip).addScaledVector(gaitDirection,along).addScaledVector(gaitBend,Math.sqrt(Math.max(0,upper*upper-along*along)));gaitTarget.copy(gaitHip).addScaledVector(gaitDirection,distance)
+      if(gaitEnd.distanceTo(goal)>1e-6){aimBone(upperLeg,gaitFrom.copy(gaitKnee).sub(gaitHip),gaitTo.copy(gaitJoint).sub(gaitHip));root.updateMatrixWorld(true);lowerLeg.getWorldPosition(gaitKnee);shoe.getWorldPosition(gaitEnd);aimBone(lowerLeg,gaitFrom.copy(gaitEnd).sub(gaitKnee),gaitTo.copy(gaitTarget).sub(gaitKnee));root.updateMatrixWorld(true)}
+      shoe.parent!.getWorldQuaternion(gaitParent).invert();shoe.quaternion.copy(gaitParent).multiply(orientation).normalize();root.updateMatrixWorld(true)
+    }
+    if(angle>1e-7){
+      solve(1,target,targetQ,seed)
+      for(let k=0;k<5;k++){
+        const error=heel.clone().sub(tapCentroid(toeTapSamples.heel));if(error.length()<.0005)break
+        target.add(error)
+        // A straighter template's right leg may not reach down to a fixed
+        // heel at this angle. Lower only the visual pelvis within measured
+        // non-leg clearance, then hold the opposite ankle in world space.
+        if(error.y<-.003){const room=Math.max(0,Math.min(minY(0),minY(1),minY(4))+.007),drop=Math.min(-error.y,room,.035);if(drop>.0001){rig.position.y-=drop;solve(0,leftAnkle,leftQ,leftSeed)}}
+        solve(1,target,targetQ,seed)
+      }
+    }else{hip.quaternion.copy(seed[0]);shin.quaternion.copy(seed[1]);foot.quaternion.copy(seed[2])}
+    // The anchored heel must never punch through the measured floor. If a
+    // pathological input violates the contact envelope, retain the rest leg.
+    if(minimumGroundY()<-.009&&rig.position.y<rigHeight-1e-6){rig.position.y=rigHeight;leftHip.quaternion.copy(leftSeed[0]);leftShin.quaternion.copy(leftSeed[1]);leftFoot.quaternion.copy(leftSeed[2]);solve(1,target,targetQ,seed)}
+    if(minY(3)<-.009){const q0=hip.quaternion.clone(),q1=shin.quaternion.clone(),q2=foot.quaternion.clone();let lo=0,hi=1;for(let i=0;i<8;i++){const t=(lo+hi)/2;hip.quaternion.copy(seed[0]).slerp(q0,t);shin.quaternion.copy(seed[1]).slerp(q1,t);foot.quaternion.copy(seed[2]).slerp(q2,t);if(minY(3)>=-.009)lo=t;else hi=t}hip.quaternion.copy(seed[0]).slerp(q0,lo);shin.quaternion.copy(seed[1]).slerp(q1,lo);foot.quaternion.copy(seed[2]).slerp(q2,lo)}
+  }
+
   // M18/M19: translation-driven direction-specific cross-step.
   let turnSoles:Sample[][]|undefined
   const soleV=new T.Vector3()
@@ -877,5 +962,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
 }

@@ -19,7 +19,11 @@ test('BL16-01/03/06: exact maintained Node and CodeQL pins, no persisted checkou
   assert.doesNotThrow(()=>verifyNode('v22.24.0','22'))
   assert.doesNotThrow(()=>verifyNode('v24.24.0','24'))
   for(const version of ['v22.23.5','v22.24.1','v22.24.0-rc.1','v22.24.0\n','v24.24.0'])assert.throws(()=>verifyNode(version,'22'))
-  assert.equal((workflow.match(/persist-credentials: false/g)||[]).length,8)
+  // MAC-DEFER-02 adds a separately named draft-only four-cell receipt gate.
+  assert.equal((workflow.match(/persist-credentials: false/g)||[]).length,9)
   assert.equal((workflow.match(/github\/codeql-action\/(?:init|analyze)@536ab0cf61cdc964bbc218ac93b5274e7c297b2c/g)||[]).length,2)
-  assert.equal((workflow.match(/node tests\/verify-toolchain.mjs/g)||[]).length,7)
+  assert.equal((workflow.match(/node tests\/verify-toolchain.mjs/g)||[]).length,8)
+  const dev=workflow.split('  animation-development-reproducibility:')[1];assert.ok(dev);
+  assert.match(dev,/persist-credentials: false/);assert.match(dev,/node-version: '22\.24\.0'/);
+  assert.match(dev,/run: node tests\/verify-toolchain.mjs 22/)
 })

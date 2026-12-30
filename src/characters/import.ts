@@ -657,7 +657,7 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.applause(motion.applauseExit.phase,comfort*motion.applauseExit.weight,f.levels)
             }
-            if(canonical&&motion&&!f.death&&(motion.id==='M02'||motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M09'||motion.id==='M18'||motion.id==='M19'||motion.id==='M20'||motion.id==='M21'||motion.id==='M07'||motion.stationaryExit||motion.turnExit||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.id==='M13'||motion.walkExit||motion.startExit||motion.stopExit)&&!f.attacks.some(a=>a.landed)){
+            if(canonical&&motion&&!f.death&&(motion.id==='M02'||motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M09'||motion.id==='M18'||motion.id==='M19'||motion.id==='M20'||motion.id==='M21'||motion.id==='M07'||motion.id==='M08'||motion.stationaryExit||motion.turnExit||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.id==='M13'||motion.walkExit||motion.startExit||motion.stopExit)&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const gaitBaseHeight=rig.position.y
               const turnWeight=(phase:number)=>comfort+(1-comfort)*(1-phase)*(1-phase)
@@ -692,6 +692,7 @@ export async function decodeFighter(data: ArrayBuffer) {
                 }
               }:undefined
               if(motion.id==='M07')canonical.walkStationaryLeft(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+              else if(motion.id==='M08')canonical.walkStationaryRight(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
               else if(motion.id==='M18')canonical.walkForwardToLeft(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
               else if(motion.id==='M19')canonical.walkForwardToRight(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
               else if(motion.id==='M20')canonical.walkBackwardToLeft(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
@@ -705,7 +706,7 @@ export async function decodeFighter(data: ArrayBuffer) {
                 const exit=motion.stopExit
                 if(exit)canonical.walkStop(exit.phase,exit.weight,f.levels,exit.direction,stopSource(exit.from))
               }
-              if(motion.stationaryExit)canonical.walkStationaryLeft(motion.stationaryExit.phase,comfort*motion.stationaryExit.weight,f.levels)
+              if(motion.stationaryExit)(motion.stationaryExit.right?canonical.walkStationaryRight:canonical.walkStationaryLeft)(motion.stationaryExit.phase,comfort*motion.stationaryExit.weight,f.levels)
             }
             applyKnockout(root, f)
             // The knockout root tilt runs after local contact solving. A grown

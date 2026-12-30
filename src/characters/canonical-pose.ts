@@ -488,6 +488,20 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     },0)
   }
 
+  // M08: stationary right turn uses the same calibrated support solver with
+  // a right-leading step, preserving the independent M07 left-turn path.
+  const walkStationaryRight=(phase:number,amount:number,levels:readonly number[])=>{
+    if(!active)return
+    walkStop(phase,amount,levels,'right',()=>{
+      for(let i=0;i<2;i++){
+        roots[i+2].quaternion.copy(active!.quats[i+2])
+        lowerLegs[i].quaternion.copy(active!.quats[i+7])
+        feet[i].quaternion.copy(active!.quats[i+9])
+      }
+      rig.position.y=active!.rigHeight
+    },1)
+  }
+
   // M18/M19: translation-driven direction-specific cross-step.
   let turnSoles:Sample[][]|undefined
   const soleV=new T.Vector3()
@@ -845,5 +859,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
 }

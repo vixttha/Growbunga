@@ -1194,21 +1194,22 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // shoulder clearance to the specific gesture; unaffected arms stay put.
   let shoeSamples:Sample[][]|undefined
   function shoeRegions(){if(!shoeSamples){shoeSamples=[[],[]];model.traverse(o=>{if(!(o instanceof T.SkinnedMesh))return;const ix=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight');if(!ix||!wt)return;for(let k=0;k<2;k++){const foot=feet[k],toe=named.get((k===0?'Left':'Right')+'Toe'),ids:number[]=[];for(let j=0;j<ix.count;j++){let w=0;for(let m=0;m<4;m++){const b=o.skeleton.bones[ix.getComponent(j,m)];if(b===foot||b===toe)w+=wt.getComponent(j,m)}if(w>.5)ids.push(j)}if(ids.length)shoeSamples![k].push({mesh:o,vertices:Uint32Array.from(ids)})}})}return shoeSamples}
-  function regionInterval(samples:Sample[],direction:T.Vector3){let lo=Infinity,hi=-Infinity;for(const {mesh,vertices} of samples){const probe=probes.get(mesh)!,a=probe.extremeProjection(vertices,direction,1),b=probe.extremeProjection(vertices,direction,-1);if(a>=0)lo=Math.min(lo,mesh.getVertexPosition(a,handVertex).applyMatrix4(mesh.matrixWorld).dot(direction));if(b>=0)hi=Math.max(hi,mesh.getVertexPosition(b,handVertex).applyMatrix4(mesh.matrixWorld).dot(direction))}return [lo,hi] as const}
+  function regionIntervals(samples:Sample[],directions:readonly T.Vector3[]){const out=directions.map(()=>[Infinity,-Infinity] as [number,number]);for(const {mesh,vertices} of samples){const rows=probes.get(mesh)!.projectionIntervals(vertices,directions);rows.forEach(([lo,hi],i)=>{out[i][0]=Math.min(out[i][0],lo);out[i][1]=Math.max(out[i][1],hi)})}return out}
   function gestureClearance(id:string,phase:number,amount:number,levels:readonly number[]){
-    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount)||Math.max(...levels.map(cap))===0)return
     const p=Math.max(0,Math.min(1,phase)),smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)},e=smooth(p/.10)*smooth((1-p)/.10)*Math.max(0,Math.min(1,amount));if(e<1e-7)return
-    handInner(0);const shoes=shoeRegions(),axes=[xAxis,up,zAxis,new T.Vector3(1,1,0).normalize(),new T.Vector3(1,-1,0).normalize(),new T.Vector3(1,0,1).normalize(),new T.Vector3(1,0,-1).normalize(),new T.Vector3(0,1,1).normalize(),new T.Vector3(0,1,-1).normalize()],fixed=shoes.map(samples=>axes.map(a=>regionInterval(samples,a)))
+    handInner(0);const shoes=shoeRegions(),axes=[xAxis,up,zAxis,new T.Vector3(1,1,0).normalize(),new T.Vector3(1,-1,0).normalize(),new T.Vector3(1,0,1).normalize(),new T.Vector3(1,0,-1).normalize(),new T.Vector3(0,1,1).normalize(),new T.Vector3(0,1,-1).normalize()],fixed=shoes.map(samples=>regionIntervals(samples,axes))
     for(let j=0;j<2;j++){
       if(id==='E04'&&j===0)continue
-      const gap=()=>{const h=axes.map(a=>regionInterval(handSamples![j],a));return Math.min(...fixed.map(s=>Math.max(...h.map(([lo,hi],i)=>Math.max(lo-s[i][1],s[i][0]-hi)))))}
-      if(gap()>=.006)continue
-      const arm=roots[j],elbow=forearms[j],initial=[arm.quaternion.clone(),elbow.quaternion.clone()],max=.54*Math.max(.2,smooth((cap(levels[j])-3)/9))*e
-      const candidates=[{bone:elbow,axis:zAxis,sign:sides[j],cost:.7},{bone:elbow,axis:xAxis,sign:-1,cost:.7},{bone:elbow,axis:up,sign:-sides[j],cost:.7},{bone:arm,axis:zAxis,sign:sides[j],cost:1},{bone:arm,axis:xAxis,sign:-1,cost:1},{bone:arm,axis:up,sign:-sides[j],cost:1}];let best=Infinity,bestQ=initial,bestGap=gap()
-      for(const {bone,axis,sign,cost} of candidates){const apply=(a:number)=>{arm.quaternion.copy(initial[0]);elbow.quaternion.copy(initial[1]);globalTurn(bone,axis,sign*a);root.updateMatrixWorld(true)};apply(max);const g=gap();if(!Number.isFinite(best)&&g>bestGap&&minimumGroundY()>=-.0091){bestGap=g;bestQ=[arm.quaternion.clone(),elbow.quaternion.clone()]}
-       if(g>=.006&&minimumGroundY()>=-.0091){let lo=0,hi=max;for(let k=0;k<7;k++){const m=(lo+hi)/2;apply(m);if(gap()>=.006&&minimumGroundY()>=-.0091)hi=m;else lo=m}apply(hi);if(hi*cost<best){best=hi*cost;bestGap=gap();bestQ=[arm.quaternion.clone(),elbow.quaternion.clone()]}}
+      const separation=()=>{const h=regionIntervals(handSamples![j],axes);return fixed.map(s=>{let best=-Infinity,direction=xAxis;for(let k=0;k<axes.length;k++){const [lo,hi]=h[k],a=lo-s[k][1],b=s[k][0]-hi;if(a>best){best=a;direction=axes[k]}if(b>best){best=b;direction=axes[k].clone().negate()}}return {gap:best,direction}}).sort((a,b)=>a.gap-b.gap)[0]}
+      let sep=separation();if(sep.gap>=.006)continue
+      const arm=roots[j],elbow=forearms[j],limit=.54*Math.max(.2,smooth((cap(levels[j])-3)/9))*e;let remaining=limit
+      for(let iter=0;iter<3&&remaining>1e-5&&sep.gap<.006;iter++){
+        const glove=pos(ends[j]),candidates=[{bone:elbow,cost:.7},{bone:arm,cost:1}].map(x=>{const lever=glove.clone().sub(pos(x.bone)),cross=lever.clone().cross(sep.direction),derivative=cross.length();return {...x,axis:cross.normalize(),amount:derivative<1e-5?Infinity:Math.min(remaining,Math.asin(Math.min(.95,(.009-sep.gap)/derivative)))}}).sort((a,b)=>a.amount*a.cost-b.amount*b.cost)
+        const before=[arm.quaternion.clone(),elbow.quaternion.clone()];let accepted=false
+        for(const {bone,axis,amount} of candidates){if(!Number.isFinite(amount)||axis.lengthSq()<1e-8)continue;arm.quaternion.copy(before[0]);elbow.quaternion.copy(before[1]);globalTurn(bone,axis,amount);root.updateMatrixWorld(true);const next=separation();if(next.gap>sep.gap&&minimumGroundY()>=-.0091){sep=next;remaining-=amount;accepted=true;break}}
+        if(!accepted){arm.quaternion.copy(before[0]);elbow.quaternion.copy(before[1]);root.updateMatrixWorld(true);break}
       }
-      arm.quaternion.copy(bestQ[0]);elbow.quaternion.copy(bestQ[1]);root.updateMatrixWorld(true)
     }
   }
   return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,thanks,polish,hug,gestureClearance}

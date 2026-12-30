@@ -1,4 +1,4 @@
-name: Animation batch 01 individual role evidence
+name: Animation batch 01 clearance/contact repair verification
 on:
   push:
     branches: ['animation/v017-batch-01-candidate']
@@ -30,9 +30,9 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 6
       matrix:
-        role: [S03, E09, E16, FRK03, FRK11, E33, E34, E10, E20, E24, E30, FRK16, FRK19, FRK20, FRK28, B02, E04, E22, FRK07, FRK08]
+        role: [B02, E30, E33, FRK08, E04, FRK07]
     env:
       ROLE_ID: ${{ matrix.role }}
     steps:
@@ -63,13 +63,15 @@ jobs:
               seq 0 12 | xargs -P 2 -I{} sh -c 'LEFT={} node --experimental-transform-types --test tests/frk19-growth-strain.test.mjs > "$EVIDENCE_DIR/polish-{}.log" 2>&1' ;;
             E04)
               node --experimental-transform-types --test tests/e04-thanks-contact.test.mjs tests/e04-template-contact.test.mjs | tee "$EVIDENCE_DIR/contact.log"
-              seq 0 12 | xargs -P 2 -I{} sh -c 'LEFT={} node --experimental-transform-types --test tests/e04-contact-grid.test.mjs > "$EVIDENCE_DIR/thanks-{}.log" 2>&1' ;;
+              seq 0 12 | xargs -P 2 -I{} sh -c 'LEFT={} node --experimental-transform-types --test tests/e04-contact-grid.test.mjs > "$EVIDENCE_DIR/thanks-{}.log" 2>&1 || { cat "$EVIDENCE_DIR/thanks-{}.log"; exit 1; }' ;;
             FRK07)
               node --experimental-transform-types --test tests/frk07-hug-contact.test.mjs tests/batch01-contact-transition.test.mjs | tee "$EVIDENCE_DIR/contact.log" ;;
           esac
           case "$ROLE_ID" in
             B02|E30|E33|FRK08|E04|FRK07) node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch01-gesture-clearance.test.mjs | tee "$EVIDENCE_DIR/clearance.log" ;;
           esac
+      - name: Record actual warm and cold pose latency
+        run: node --experimental-transform-types tests/batch01-role-perf.mjs "$EVIDENCE_DIR/pose-performance.json"
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: batch-01-game

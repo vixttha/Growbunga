@@ -79,5 +79,17 @@ export function createSkinFloorProbe(mesh:T.SkinnedMesh){
    value*=sign;if(!Number.isFinite(value))return fallback();if(value<min){min=value;index=i}
   }return index
  }
- return {minimumY,extremeX,extremeProjection}
+ // All requested exact affine projections in a single weighted-vertex
+ // pass. This avoids recomputing joint matrices for every separating axis.
+ const worldRows=new Float64Array(mesh.skeleton.bones.length*12)
+ function projectionIntervals(ids:Uint32Array,directions:readonly T.Vector3[]){
+  const out=directions.map(()=>[Infinity,-Infinity] as [number,number]);const add=(x:number,y:number,z:number)=>{for(let j=0;j<directions.length;j++){const d=directions[j],p=d.x*x+d.y*y+d.z*z;out[j][0]=Math.min(out[j][0],p);out[j][1]=Math.max(out[j][1],p)}}
+  const fallback=()=>{for(const i of ids){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);add(point.x,point.y,point.z)}return out}
+  if(!usable||!mesh.bindMatrix.equals(bind)||!affine(mesh.bindMatrixInverse)||!affine(mesh.matrixWorld)||mesh.geometry.getAttribute('position')!==pos||mesh.geometry.getAttribute('skinIndex')!==idx||mesh.geometry.getAttribute('skinWeight')!==wt||mesh.geometry.morphAttributes.position?.length)return fallback()
+  post.multiplyMatrices(mesh.matrixWorld,mesh.bindMatrixInverse);const p=post.elements
+  for(let b=0;b<mesh.skeleton.bones.length;b++){const bone=mesh.skeleton.bones[b],inv=mesh.skeleton.boneInverses[b];if(!inv||!affine(bone.matrixWorld)||!affine(inv))return fallback();combined.multiplyMatrices(bone.matrixWorld,inv);const a=combined.elements,j=b*12
+   for(let i=0;i<3;i++){const ux=p[i],uy=p[i+4],uz=p[i+8],k=j+4*i;worldRows[k]=ux*a[0]+uy*a[1]+uz*a[2];worldRows[k+1]=ux*a[4]+uy*a[5]+uz*a[6];worldRows[k+2]=ux*a[8]+uy*a[9]+uz*a[10];worldRows[k+3]=ux*a[12]+uy*a[13]+uz*a[14]}}
+  for(const i of ids){const b=i*3,k=i*4,x=xyz[b],y=xyz[b+1],z=xyz[b+2];let fx=p[12],fy=p[13],fz=p[14];for(let w=k;w<k+4;w++){const weight=weights[w];if(weight===0)continue;const j=indices[w]*12;fx+=weight*(worldRows[j]*x+worldRows[j+1]*y+worldRows[j+2]*z+worldRows[j+3]);fy+=weight*(worldRows[j+4]*x+worldRows[j+5]*y+worldRows[j+6]*z+worldRows[j+7]);fz+=weight*(worldRows[j+8]*x+worldRows[j+9]*y+worldRows[j+10]*z+worldRows[j+11])}add(fx,fy,fz)}return out
+ }
+ return {minimumY,extremeX,extremeProjection,projectionIntervals}
 }

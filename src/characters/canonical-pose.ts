@@ -318,6 +318,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // per neutral growth stance. No new geometry, hit authority or source edits.
   const clapBones=[roots[0],roots[1],...forearms]
   const clapCache=new WeakMap<Stance,T.Quaternion[]>()
+  const applauseCache=new WeakMap<Stance,T.Quaternion[]>()
   let handSamples:Sample[][]|undefined
   const handVertex=new T.Vector3()
   function handInner(i:number){
@@ -366,14 +367,20 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     aimBone(e,pos(h).sub(pos(e)),goal.sub(pos(e)))
     root.updateMatrixWorld(true)
   }
-  function clap(phase:number,amount:number,levels:readonly number[],peak?:()=>void){
+  function clap(phase:number,amount:number,levels:readonly number[],peak?:()=>void,polite=false){
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const p=Math.max(0,Math.min(1,phase))
     const ramp=(t:number)=>{const a=Math.max(0,Math.min(1,t));return a*a*(3-2*a)}
-    const envelope=p<.35?ramp((p-.18)/.17):p<.57?ramp((.57-p)/.22):p<.75?ramp((p-.57)/.18):ramp((1-p)/.25)
+    // The validated mechanical glove-contact pose is reusable, but
+    // applause has three quick, individually separated taps and its own
+    // authored head/torso performance rather than the two slow beats.
+    const envelope=polite
+      ? p<.29?ramp((p-.18)/.11):p<.4?ramp((.4-p)/.11):p<.51?ramp((p-.4)/.11):p<.62?ramp((.62-p)/.11):p<.73?ramp((p-.62)/.11):ramp((1-p)/.27)
+      : p<.35?ramp((p-.18)/.17):p<.57?ramp((.57-p)/.22):p<.75?ramp((p-.57)/.18):ramp((1-p)/.25)
     const weight=Math.max(0,Math.min(1,amount))*envelope
     if(weight<1e-7)return
-    let target=clapCache.get(active)
+    const contactCache=polite?applauseCache:clapCache
+    let target=contactCache.get(active)
     if(!target&&peak){
       const incoming=joints.map(b=>b.quaternion.clone())
       peak();root.updateMatrixWorld(true)
@@ -443,7 +450,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
         }
         clapBones.forEach((b,i)=>b.quaternion.copy(bestQ[i]));root.updateMatrixWorld(true)
       }
-      target=clapBones.map(b=>b.quaternion.clone());clapCache.set(active,target)
+      target=clapBones.map(b=>b.quaternion.clone());contactCache.set(active,target)
       joints.forEach((b,i)=>b.quaternion.copy(incoming[i]));root.updateMatrixWorld(true)
     }
     if(!target)return
@@ -458,5 +465,6 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       apply(lo)
     }
   }
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,clap}
+  const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,clap,applause}
 }

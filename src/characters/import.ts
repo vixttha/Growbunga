@@ -639,9 +639,23 @@ export async function decodeFighter(data: ArrayBuffer) {
                 if(!baseGrounded()){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(peak,lo,regionalWeight)}
               })
             }
+            if(canonical&&retarget&&motion&&!f.death&&motion.id==='E29'&&!f.attacks.length){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.applause(motion.phase,comfort*(motion.blend?.weight??1),f.levels,()=>{
+                // Reuse the certified anatomical glove contact, not E08's
+                // animation timing or head and torso pose.
+                const peak=composeMotion({id:'E08',phase:.35})
+                retarget.apply(peak,1,regionalWeight)
+                if(!baseGrounded()){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(peak,lo,regionalWeight)}
+              })
+            }
             if(canonical&&motion?.clapExit&&!f.death&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.clap(motion.clapExit.phase,comfort*motion.clapExit.weight,f.levels)
+            }
+            if(canonical&&motion?.applauseExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.applause(motion.applauseExit.phase,comfort*motion.applauseExit.weight,f.levels)
             }
             if(canonical&&motion&&!f.death&&(motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.walkExit)&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1

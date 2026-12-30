@@ -181,5 +181,97 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       }
     })
   }
-  return {prepare,clampContact,minimumGroundY}
+
+  // This solver is invoked only by M03. Its targets are actual shoe-space
+  // positions in the canonical stance, not arbitrary Euler swing angles.
+  const gaitFootQ=feet.map(()=>new T.Quaternion())
+  const gaitAnkle=feet.map(()=>new T.Vector3())
+  const gaitHip=new T.Vector3(),gaitKnee=new T.Vector3(),gaitEnd=new T.Vector3()
+  const gaitTarget=new T.Vector3(),gaitDirection=new T.Vector3(),gaitBend=new T.Vector3()
+  const gaitJoint=new T.Vector3(),gaitFrom=new T.Vector3(),gaitTo=new T.Vector3()
+  const gaitDelta=new T.Quaternion(),gaitParent=new T.Quaternion()
+  const gaitBones=[roots[2],roots[3],...lowerLegs,...feet]
+  const gaitIncoming=gaitBones.map(()=>new T.Quaternion())
+  function aimBone(b:T.Bone,from:T.Vector3,to:T.Vector3){
+    if(from.lengthSq()<1e-12||to.lengthSq()<1e-12)return
+    gaitDelta.setFromUnitVectors(from.normalize(),to.normalize())
+    b.parent!.getWorldQuaternion(gaitParent)
+    b.quaternion.premultiply(gaitParent.clone().invert().multiply(gaitDelta).multiply(gaitParent)).normalize()
+  }
+  function walkForward(phase:number,amount:number,levels:readonly number[]){
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const weight=Math.max(0,Math.min(1,amount))
+    if(weight<=1e-8)return
+    gaitBones.forEach((b,i)=>gaitIncoming[i].copy(b.quaternion))
+    const incomingHeight=rig.position.y
+    // Start from the exact neutral growth stance and preserve skin and scales.
+    for(let i=0;i<2;i++){
+      roots[i+2].quaternion.copy(active.quats[i+2])
+      lowerLegs[i].quaternion.copy(active.quats[i+7])
+      feet[i].quaternion.copy(active.quats[i+9])
+    }
+    rig.position.y=active.rigHeight
+    root.updateMatrixWorld(true)
+    feet.forEach((foot,i)=>{foot.getWorldPosition(gaitAnkle[i]);foot.getWorldQuaternion(gaitFootQ[i])})
+    const stretch=1+.08*Math.min(cap(levels[2]),cap(levels[3]))
+    const crouch=.065*stretch
+    // Some extreme growth stances already place gloves close to the floor.
+    // Limit pelvis lowering to the clearance available outside the feet.
+    const clear=Math.max(0,Math.min(minY(0),minY(1),minY(4))+.004)
+    rig.position.y-=Math.min(crouch,clear)
+    const solve=(i:number,target:T.Vector3)=>{
+      const hip=roots[i+2],shin=lowerLegs[i],foot=feet[i]
+      hip.quaternion.copy(active!.quats[i+2]);shin.quaternion.copy(active!.quats[i+7]);foot.quaternion.copy(active!.quats[i+9])
+      root.updateMatrixWorld(true)
+      hip.getWorldPosition(gaitHip);shin.getWorldPosition(gaitKnee);foot.getWorldPosition(gaitEnd)
+      const upper=gaitHip.distanceTo(gaitKnee),lower=gaitKnee.distanceTo(gaitEnd)
+      gaitDirection.copy(target).sub(gaitHip)
+      if(!Number.isFinite(upper+lower)||Math.min(upper,lower)<1e-6)return
+      const distance=Math.max(Math.abs(upper-lower)+.0001,Math.min(upper+lower-.0001,gaitDirection.length()))
+      gaitDirection.normalize()
+      // The canonical knee flexes forward. Use its stable positive forward
+      // plane rather than a singular near-straight rest axis.
+      gaitBend.copy(zAxis).addScaledVector(gaitDirection,-zAxis.dot(gaitDirection))
+      if(gaitBend.lengthSq()<1e-8)gaitBend.copy(xAxis).addScaledVector(gaitDirection,-xAxis.dot(gaitDirection))
+      gaitBend.normalize()
+      const along=(upper*upper-lower*lower+distance*distance)/(2*distance)
+      gaitJoint.copy(gaitHip).addScaledVector(gaitDirection,along).addScaledVector(gaitBend,Math.sqrt(Math.max(0,upper*upper-along*along)))
+      gaitTarget.copy(gaitHip).addScaledVector(gaitDirection,distance)
+      aimBone(hip,gaitFrom.copy(gaitKnee).sub(gaitHip),gaitTo.copy(gaitJoint).sub(gaitHip))
+      root.updateMatrixWorld(true)
+      shin.getWorldPosition(gaitKnee);foot.getWorldPosition(gaitEnd)
+      aimBone(shin,gaitFrom.copy(gaitEnd).sub(gaitKnee),gaitTo.copy(gaitTarget).sub(gaitKnee))
+      root.updateMatrixWorld(true)
+      foot.parent!.getWorldQuaternion(gaitParent).invert()
+      foot.quaternion.copy(gaitParent).multiply(gaitFootQ[i]).normalize()
+    }
+    const target=new T.Vector3()
+    for(let i=0;i<2;i++){
+      const p=((phase+i*.5)%1+1)%1
+      const swing=p>=.5,s=swing?(p-.5)*2:p*2
+      // Half a cycle planted; the other half advances with zero endpoint
+      // lift and matching endpoint velocity. The stance travel opposes root travel.
+      const z=(swing?(-1-2*s+12*s*s-8*s*s*s):(1-2*s))*.18*stretch
+      const lift = swing ? .07*stretch*Math.sin(Math.PI*s)**2 : 0
+      target.copy(gaitAnkle[i]);target.z+=z;target.y+=lift
+      solve(i,target)
+      // Solve for actual skinned shoe contact; an ankle proxy alone cannot
+      // tell us whether the sole penetrates or floats above the ground.
+      for(let k=0;k<3;k++){
+        const error=lift-minY(i+2)
+        if(Math.abs(error)<.002)break
+        target.y+=error
+        solve(i,target)
+      }
+    }
+    if(weight<1){
+      gaitBones.forEach((b,i)=>b.quaternion.slerp(gaitIncoming[i],1-weight))
+      rig.position.y=incomingHeight+(rig.position.y-incomingHeight)*weight
+    }
+    // Absolute safety for extreme asymmetric/surface cases; never move the
+    // authoritative fighter. Only the presentation root may shift.
+    const ground=minimumGroundY()
+    if(ground<-.008)rig.position.y+=-ground-.008
+  }
+  return {prepare,clampContact,minimumGroundY,walkForward}
 }

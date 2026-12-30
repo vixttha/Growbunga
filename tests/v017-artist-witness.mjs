@@ -12,7 +12,7 @@ try{
   await context.route(/^https?:\/\//,async route=>{requests.push(route.request().url());await route.abort('internetdisconnected')})
   try{const page=await context.newPage();await page.goto(pathToFileURL(resolve('dist/Growbunga.html')).href,{waitUntil:'domcontentloaded'});await page.evaluate(()=>window.advanceTime(0));await page.evaluate(bundle)
    const data=readFileSync(file).toString('base64');const report=await page.evaluate(async ({data,save})=>window.artistWitness(Array.from(Uint8Array.from(atob(data),c=>c.charCodeAt(0))),save),{data,save})
-   assert.equal(report.production,name==='Frank');assert.equal(report.rows.length,name==='Frank'?438+artistSignatureCount*6:438);assert.deepEqual(requests,[])
+   assert.equal(report.production,name==='Frank');assert.equal(report.rows.length,name==='Frank'?450+artistSignatureCount*6:450);assert.deepEqual(requests,[])
    if(save){const entries=Object.entries(report.images);verifyArtistImageKeys(name,entries.map(([id])=>id));const decoded=entries.map(([id,url])=>[id,decodeArtistPng(url)]);mkdirSync('qualification/artist',{recursive:true});for(const [id,bytes] of decoded)writeFileSync('qualification/artist/'+name+'-'+id+'.png',bytes)}
    reports.push({name,production:report.production,rows:report.rows});console.log('ARTIST_RENDER_PASS',name,report.rows.length,'fixed cameras, contact, nonempty silhouette; runtime eligibility',report.production)
   }finally{await context.close()}

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 export const artistSignatureCount=30
 const orientations=['front','side','back']
 const ids=(prefix,start,count)=>Array.from({length:count},(_,i)=>prefix+String(start+i).padStart(2,'0'))
-const always=['M01','A01','S03']
+const always=['M01','M03','M03-P25','M03-P75','A01','S03']
 const shared=[...ids('M',16,6),...ids('H',8,6),...ids('H01+H',8,4),...ids('S',8,4),'M01+S10',...ids('U',1,4),...ids('M01+U',1,4),...ids('E',1,36)]
 export function expectedArtistImageKeys(name,signatureCount=artistSignatureCount){
  if(name!=='Frank'&&!/^GB-T0[1-6]$/.test(name))throw Error('Unknown artist asset')

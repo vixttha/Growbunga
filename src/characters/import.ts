@@ -607,7 +607,7 @@ export async function decodeFighter(data: ArrayBuffer) {
                 tmpRot.premultiply(tmpAimRot).multiply(tmpAimInverse)
               }
               if (!f.death && (i === 2 || i === 3)) {
-                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0))
+                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving && !(canonical && motion?.id === 'M03') ? 1 : 0))
                 tmpRot.multiply(tmpSubRot)
               }
               bone.quaternion.premultiply(tmpRot)
@@ -630,6 +630,11 @@ export async function decodeFighter(data: ArrayBuffer) {
                   retarget.apply(sampled,lo,regionalWeight)
                 }
               }
+            }
+            if(canonical&&motion&&!f.death&&(motion.id==='M03'||motion.walkExit)&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              const exit=motion.walkExit
+              canonical.walkForward(exit?.phase??motion.phase,comfort*(exit?.weight??((motion.blend?.weight??1)*(motion.walkAmount??1))),f.levels)
             }
             applyKnockout(root, f)
             // The knockout root tilt runs after local contact solving. A grown

@@ -627,7 +627,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
     if(sign===-1&&sampleFrom&&bias>0){
       const growth=Math.max(cap(levels[2]),cap(levels[3]))
-      if(cap(levels[3])>cap(levels[2])&&(growth<=1||growth>=5&&growth<10)){
+      if(cap(levels[3])>cap(levels[2])&&((!back&&growth<=1)||growth>=5&&growth<10)){
         // Preserve the entry ankle's local skin deformation while the leg
         // translates, then ease to the validated destination orientation.
         const settle=smooth((p-.80)/.20)
@@ -638,7 +638,8 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     if(back&&sampleFrom&&bias>0&&Math.max(cap(levels[2]),cap(levels[3]))<=1){
       const settle=smooth((p-.80)/.20)
       for(let i=0;i<2;i++)if(cap(levels[i+2])>cap(levels[3-i])){
-        roots[i+2].quaternion.slerp(prior[i],.55*(1-settle));lowerLegs[i].quaternion.slerp(prior[i+2],.55*(1-settle))
+        const hold=sign===-1?.42:.55
+        roots[i+2].quaternion.slerp(prior[i],hold*(1-settle));lowerLegs[i].quaternion.slerp(prior[i+2],hold*(1-settle))
         feet[i].quaternion.copy(prior[i+4]).slerp(neutral[i+4],settle)
         root.updateMatrixWorld(true)
         const world=feet[i].getWorldQuaternion(new T.Quaternion()),angle=flatQ[i].angleTo(world)
@@ -665,6 +666,8 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   const walkForwardToRight=(phase:number,amount:number,levels:readonly number[],sampleFrom?:()=>void)=>walkForwardTurn(phase,amount,levels,sampleFrom,-1)
 
   const walkBackwardToLeft=(phase:number,amount:number,levels:readonly number[],sampleFrom?:()=>void)=>walkForwardTurn(phase,amount,levels,sampleFrom,1,true)
+
+  const walkBackwardToRight=(phase:number,amount:number,levels:readonly number[],sampleFrom?:()=>void)=>walkForwardTurn(phase,amount,levels,sampleFrom,-1,true)
 
   // Role-local E08 contact calibration. Absolute peak rotations are derived
   // once from the authored clap beat and actual grown glove skin, then cached
@@ -819,5 +822,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
 }

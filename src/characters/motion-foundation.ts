@@ -113,7 +113,7 @@ export function sampleMotion(id:string,phase:number):MotionPose{
  return out
 }
 
-export type MotionSelection=Readonly<{id:string;phase:number;holdSource?:string;walkAmount?:number;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true}>;clapExit?:Readonly<{phase:number;weight:number}>;applauseExit?:Readonly<{phase:number;weight:number}>;overlay?:Readonly<{id:string;phase:number}>;blend?:Readonly<{from:MotionPose;weight:number}>}>
+export type MotionSelection=Readonly<{id:string;phase:number;holdSource?:string;walkAmount?:number;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>;clapExit?:Readonly<{phase:number;weight:number}>;applauseExit?:Readonly<{phase:number;weight:number}>;overlay?:Readonly<{id:string;phase:number}>;blend?:Readonly<{from:MotionPose;weight:number}>}>
 export type MotionSnapshot=Readonly<{
  facing:number;walk:number;moving:boolean;time:number;ready?:boolean;win?:boolean;
  direction?:'left'|'right'|'forward'|'back'|'forwardLeft'|'forwardRight'|'backLeft'|'backRight';

@@ -333,6 +333,9 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // M12 reverses the forward axis only for backward-left travel.
   const walkDiagonalBackwardLeft=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,false,true,false,true)
 
+  // M13 reverses both axes, preserving backward-right phase and support.
+  const walkDiagonalBackwardRight=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,false,true,true,true)
+
   // Role-local E08 contact calibration. Absolute peak rotations are derived
   // once from the authored clap beat and actual grown glove skin, then cached
   // per neutral growth stance. No new geometry, hit authority or source edits.
@@ -486,5 +489,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,clap,applause}
 }

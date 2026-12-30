@@ -607,7 +607,7 @@ export async function decodeFighter(data: ArrayBuffer) {
                 tmpRot.premultiply(tmpAimRot).multiply(tmpAimInverse)
               }
               if (!f.death && (i === 2 || i === 3)) {
-                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving && !(canonical && (motion?.id === 'M03' || motion?.id === 'M04' || motion?.id === 'M05' || motion?.id === 'M06' || motion?.id === 'M10' || motion?.id === 'M11' || motion?.id === 'M12')) ? 1 : 0))
+                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving && !(canonical && (motion?.id === 'M03' || motion?.id === 'M04' || motion?.id === 'M05' || motion?.id === 'M06' || motion?.id === 'M10' || motion?.id === 'M11' || motion?.id === 'M12' || motion?.id === 'M13')) ? 1 : 0))
                 tmpRot.multiply(tmpSubRot)
               }
               bone.quaternion.premultiply(tmpRot)
@@ -657,7 +657,7 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.applause(motion.applauseExit.phase,comfort*motion.applauseExit.weight,f.levels)
             }
-            if(canonical&&motion&&!f.death&&(motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.walkExit)&&!f.attacks.some(a=>a.landed)){
+            if(canonical&&motion&&!f.death&&(motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.id==='M13'||motion.walkExit)&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const amount=comfort*((motion.blend?.weight??1)*(motion.walkAmount??1))
               if(motion.id==='M03')canonical.walkForward(motion.phase,amount,f.levels)
@@ -667,8 +667,9 @@ export async function decodeFighter(data: ArrayBuffer) {
               else if(motion.id==='M10')canonical.walkDiagonalForwardLeft(motion.phase,amount,f.levels)
               else if(motion.id==='M11')canonical.walkDiagonalForwardRight(motion.phase,amount,f.levels)
               else if(motion.id==='M12')canonical.walkDiagonalBackwardLeft(motion.phase,amount,f.levels)
+              else if(motion.id==='M13')canonical.walkDiagonalBackwardRight(motion.phase,amount,f.levels)
               const exit=motion.walkExit
-              if(exit){if(exit.diagonalBackLeft)canonical.walkDiagonalBackwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalRight)canonical.walkDiagonalForwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonal)canonical.walkDiagonalForwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.lateral)canonical.walkStrafeLeft(exit.phase,comfort*exit.weight,f.levels);else canonical.walkForward(exit.phase,comfort*exit.weight,f.levels)}
+              if(exit){if(exit.diagonalBackRight)canonical.walkDiagonalBackwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalBackLeft)canonical.walkDiagonalBackwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalRight)canonical.walkDiagonalForwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonal)canonical.walkDiagonalForwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.lateral)canonical.walkStrafeLeft(exit.phase,comfort*exit.weight,f.levels);else canonical.walkForward(exit.phase,comfort*exit.weight,f.levels)}
             }
             applyKnockout(root, f)
             // The knockout root tilt runs after local contact solving. A grown

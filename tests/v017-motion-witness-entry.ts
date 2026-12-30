@@ -38,6 +38,7 @@ window.motionWitness=async(raw,templateOnly=false)=>{
     if(motion.id==='M10')canonical.walkDiagonalForwardLeft(motion.phase,1,fighter.levels)
     if(motion.id==='M11')canonical.walkDiagonalForwardRight(motion.phase,1,fighter.levels)
     if(motion.id==='M12')canonical.walkDiagonalBackwardLeft(motion.phase,1,fighter.levels)
+    if(motion.id==='M18')canonical.walkForwardToLeft(motion.phase,1,fighter.levels)
     if(motion.id==='M09')canonical.walkStop(motion.phase,1,fighter.levels)
     if(motion.id==='M02')canonical.walkStart(motion.phase,1,fighter.levels)
     if(motion.id==='M13')canonical.walkDiagonalBackwardRight(motion.phase,1,fighter.levels)

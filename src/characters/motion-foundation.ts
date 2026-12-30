@@ -113,8 +113,19 @@ export function sampleMotion(id:string,phase:number):MotionPose{
  return out
 }
 
-export type StopSource=Readonly<{id:string;phase:number;amount:number;pose:MotionPose;startDirection?:NonNullable<MotionSnapshot['direction']>;startExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>}>;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>}>
-export type MotionSelection=Readonly<{id:string;phase:number;holdSource?:string;walkAmount?:number;stopDirection?:NonNullable<MotionSnapshot['direction']>;stopFrom?:StopSource;stopExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>;from?:StopSource}>;startDirection?:NonNullable<MotionSnapshot['direction']>;startExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>}>;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>;clapExit?:Readonly<{phase:number;weight:number}>;applauseExit?:Readonly<{phase:number;weight:number}>;overlay?:Readonly<{id:string;phase:number}>;blend?:Readonly<{from:MotionPose;weight:number}>}>
+// M18 presentation clock and shoe anchor share the same lateral travel.
+export const FORWARD_LEFT_TURN_DISTANCE=.36
+// Asymmetric grown legs have a shorter safe cross-step. The timeline and
+// actual shoe-anchor solver consume the same travel budget, rather than
+// letting a visually shortened step skate across a full-length root path.
+export function forwardLeftTurnDistance(levels:readonly number[]){
+ const l=Number.isFinite(levels[2])?Math.min(12,Math.max(0,levels[2])):0
+ const r=Number.isFinite(levels[3])?Math.min(12,Math.max(0,levels[3])):0
+ return FORWARD_LEFT_TURN_DISTANCE*(1-.68*Math.min(1,Math.max(l,r)/2)*Math.min(1,Math.abs(l-r)/2))
+}
+export type GaitSource=Readonly<{id:string;phase:number;amount:number;pose:MotionPose;startDirection?:NonNullable<MotionSnapshot['direction']>;startExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>}>;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>}>
+export type StopSource=GaitSource & Readonly<{turnFrom?:GaitSource}>
+export type MotionSelection=Readonly<{id:string;phase:number;holdSource?:string;turnFrom?:GaitSource;turnExit?:Readonly<{phase:number;weight:number;from?:GaitSource}>;walkAmount?:number;stopDirection?:NonNullable<MotionSnapshot['direction']>;stopFrom?:StopSource;stopExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>;from?:StopSource}>;startDirection?:NonNullable<MotionSnapshot['direction']>;startExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>}>;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>;clapExit?:Readonly<{phase:number;weight:number}>;applauseExit?:Readonly<{phase:number;weight:number}>;overlay?:Readonly<{id:string;phase:number}>;blend?:Readonly<{from:MotionPose;weight:number}>}>
 export type MotionSnapshot=Readonly<{
  facing:number;walk:number;moving:boolean;time:number;ready?:boolean;win?:boolean;
  direction?:'left'|'right'|'forward'|'back'|'forwardLeft'|'forwardRight'|'backLeft'|'backRight';

@@ -6,7 +6,7 @@ import {createSkinFloorProbe} from './skin-floor.ts'
  * Other custom imports retain the existing five-region fallback.
  */
 import type {MotionProfile} from './signature-sources.ts'
-import type {MotionSnapshot} from './motion-foundation.ts'
+import {FORWARD_LEFT_TURN_DISTANCE,forwardLeftTurnDistance,type MotionSnapshot} from './motion-foundation.ts'
 const scopedAssets = new Map<number,{sha:string;profile:MotionProfile}>([
   [5756128,{sha:'6e0726501a1a994b3bb629cfb0278bb8e8f1e1ef5fa1bad64bc1da26b606968b',profile:'frank'}],
   [421208,{sha:'e02fb2e5c36c6e731a082e9cc07e3a878eabf5acbb4772840e8a70808f0b8727',profile:'shared'}],
@@ -465,6 +465,142 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     if(ground<-.008)rig.position.y+=-ground-.008
   }
 
+  // M18: translation-driven forward-to-left cross-step only.
+  const walkForwardToLeft=(phase:number,amount:number,levels:readonly number[],sampleFrom?:()=>void)=>{
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const p=Math.max(0,Math.min(1,phase)),weight=Math.max(0,Math.min(1,amount))
+    if(weight<=1e-8)return
+    const smooth=(n:number)=>{const t=Math.max(0,Math.min(1,n));return t*t*(3-2*t)}
+    const current=joints.map(b=>b.quaternion.clone()),currentHeight=rig.position.y
+    const incoming=gaitBones.map(b=>b.quaternion.clone())
+    const bias=Math.min(1,Math.max(cap(levels[2]),cap(levels[3]))/2)
+    if(sampleFrom)sampleFrom()
+    else if(bias===0)walkStart(1,1,levels,'forward')
+    else {
+      for(let i=0;i<2;i++){
+        roots[i+2].quaternion.copy(active.quats[i+2])
+        lowerLegs[i].quaternion.copy(active.quats[i+7])
+        feet[i].quaternion.copy(active.quats[i+9])
+      }
+      rig.position.y=active.rigHeight
+      walkForward(0,.16,levels)
+    }
+    root.updateMatrixWorld(true)
+    const prior=gaitBones.map(b=>b.quaternion.clone()),priorHeight=rig.position.y
+    const from=feet.map(b=>b.getWorldPosition(new T.Vector3())),fromQ=feet.map(b=>b.getWorldQuaternion(new T.Quaternion()))
+    const fromFloor=feet.map((_,i)=>minY(i+2))
+    joints.forEach((b,i)=>b.quaternion.copy(current[i]))
+    rig.position.y=currentHeight
+    if(p<=1e-8){
+      gaitBones.forEach((b,i)=>b.quaternion.copy(incoming[i]).slerp(prior[i],weight))
+      rig.position.y=currentHeight+(priorHeight-currentHeight)*weight
+      return
+    }
+    for(let i=0;i<2;i++){
+      roots[i+2].quaternion.copy(active.quats[i+2])
+      lowerLegs[i].quaternion.copy(active.quats[i+7])
+      feet[i].quaternion.copy(active.quats[i+9])
+    }
+    rig.position.y=active.rigHeight
+    root.updateMatrixWorld(true)
+    // Destination uses the calibrated lateral stance. The neutral model
+    // reaches a real M05 phase-zero or half-cycle plant; grown legs use
+    // a shallow lateral stance, retaining the original sole orientation.
+    const support=Math.abs(fromFloor[0]-fromFloor[1])>.004?(fromFloor[0]<fromFloor[1]?0:1):(from[0].x>from[1].x?0:1)
+    const endPhase=support===0?0:.5
+    const flatQ=feet.map(b=>b.getWorldQuaternion(new T.Quaternion()))
+    walkStrafeLeft(endPhase,bias===0?1:.20,levels)
+    root.updateMatrixWorld(true)
+    const neutral=gaitBones.map(b=>b.quaternion.clone()),destinationHeight=rig.position.y
+    const to=feet.map(b=>b.getWorldPosition(new T.Vector3())),toQ=feet.map(b=>b.getWorldQuaternion(new T.Quaternion()))
+    const toFloor=feet.map((_,i)=>minY(i+2))
+    if(p>=1-1e-8){
+      joints.forEach((b,i)=>b.quaternion.copy(current[i]))
+      gaitBones.forEach((b,i)=>b.quaternion.copy(incoming[i]).slerp(neutral[i],weight))
+      rig.position.y=currentHeight+(destinationHeight-currentHeight)*weight
+      return
+    }
+    joints.forEach((b,i)=>b.quaternion.copy(current[i]))
+    // Choose the already-grounded support, with a stable tie-break. The
+    // second shoe is placed at its final lateral plant plus the remaining
+    // root travel, so its world-space anchor does not skate after landing.
+    const distance=sampleFrom?forwardLeftTurnDistance(levels):FORWARD_LEFT_TURN_DISTANCE*(1-.68*bias),half=distance*.5
+    rig.position.y=priorHeight+(destinationHeight-priorHeight)*smooth(bias>0?p*2:p)
+    for(let i=0;i<2;i++){
+      const firstSupport=i===support
+      const raw=Math.max(0,Math.min(1,firstSupport?(p-.5)*2:p*2)),t=smooth(raw)
+      const hip=roots[i+2],shin=lowerLegs[i],foot=feet[i],indices=[i,i+2,i+4]
+      const seed=indices.map(j=>prior[j].clone().slerp(neutral[j],bias>0?t:smooth(p)))
+      hip.quaternion.copy(seed[0]);shin.quaternion.copy(seed[1]);foot.quaternion.copy(seed[2])
+      root.updateMatrixWorld(true)
+      const lift=.042*Math.sin(Math.PI*raw)**2
+      const target=firstSupport
+        ? from[i].clone().addScaledVector(xAxis,-half*Math.min(1,p*2)).lerp(to[i],t)
+        : from[i].clone().lerp(to[i].clone().addScaledVector(xAxis,half),t).addScaledVector(xAxis,-distance*Math.max(0,p-.5))
+      target.y+=lift
+      target.x+=legSides[i]*(bias*.012*Math.sin(Math.PI*raw)**2+(!sampleFrom ? (.055+.025*bias)*Math.sin(Math.PI*p)**2+.055*bias*Math.sin(Math.PI*p)*(1-Math.sin(Math.PI*p)) : 0))
+      const desiredFloor=fromFloor[i]+(toFloor[i]-fromFloor[i])*t+lift
+      const targetQ=fromQ[i].clone().slerp(toQ[i],t).slerp(flatQ[i],bias*Math.sin(Math.PI*p))
+      const solve=()=>{
+        hip.quaternion.copy(seed[0]);shin.quaternion.copy(seed[1]);foot.quaternion.copy(seed[2])
+        root.updateMatrixWorld(true)
+        hip.getWorldPosition(gaitHip);shin.getWorldPosition(gaitKnee);foot.getWorldPosition(gaitEnd)
+        if(gaitEnd.distanceTo(target)<1e-5)return
+        const upper=gaitHip.distanceTo(gaitKnee),lower=gaitKnee.distanceTo(gaitEnd)
+        gaitDirection.copy(target).sub(gaitHip)
+        if(!Number.isFinite(upper+lower)||Math.min(upper,lower)<1e-6||gaitDirection.lengthSq()<1e-12)return
+        const distance=Math.max(Math.abs(upper-lower)+.0001,Math.min(upper+lower-.0001,gaitDirection.length()))
+        gaitDirection.normalize()
+        const axis=gaitEnd.clone().sub(gaitHip).normalize()
+        gaitBend.copy(gaitKnee).sub(gaitHip).addScaledVector(axis,-gaitKnee.clone().sub(gaitHip).dot(axis))
+        if(gaitBend.lengthSq()<1e-8)gaitBend.copy(zAxis)
+        gaitBend.addScaledVector(gaitDirection,-gaitBend.dot(gaitDirection))
+        if(gaitBend.lengthSq()<1e-8)gaitBend.copy(xAxis).addScaledVector(gaitDirection,-xAxis.dot(gaitDirection))
+        gaitBend.normalize()
+        const along=(upper*upper-lower*lower+distance*distance)/(2*distance)
+        gaitJoint.copy(gaitHip).addScaledVector(gaitDirection,along).addScaledVector(gaitBend,Math.sqrt(Math.max(0,upper*upper-along*along)))
+        gaitTarget.copy(gaitHip).addScaledVector(gaitDirection,distance)
+        aimBone(hip,gaitFrom.copy(gaitKnee).sub(gaitHip),gaitTo.copy(gaitJoint).sub(gaitHip))
+        root.updateMatrixWorld(true);shin.getWorldPosition(gaitKnee);foot.getWorldPosition(gaitEnd)
+        aimBone(shin,gaitFrom.copy(gaitEnd).sub(gaitKnee),gaitTo.copy(gaitTarget).sub(gaitKnee))
+        root.updateMatrixWorld(true)
+        foot.parent!.getWorldQuaternion(gaitParent).invert()
+        foot.quaternion.copy(gaitParent).multiply(targetQ).normalize()
+        // The growth stance keeps ankle-relative deformation bounded.
+        foot.quaternion.slerp(seed[2],.65*bias).normalize()
+        if(bias>0){
+          root.updateMatrixWorld(true)
+          const world=foot.getWorldQuaternion(new T.Quaternion()),angle=flatQ[i].angleTo(world)
+          if(angle>.30){world.slerp(flatQ[i],1-.30/angle);foot.parent!.getWorldQuaternion(gaitParent).invert();foot.quaternion.copy(gaitParent).multiply(world).normalize()}
+        }
+      }
+      solve()
+      for(let k=0;k<3;k++){
+        const error=desiredFloor-minY(i+2)
+        if(Math.abs(error)<.002)break
+        target.y+=error;solve()
+      }
+      // Avoid a nearly straight IK knee changing its bend plane on the last
+      // two planted frames. The actual neutral joint endpoint is already safe.
+      const settle=firstSupport?smooth((raw-.87)/.13):0
+      if(settle>0){hip.quaternion.slerp(neutral[indices[0]],settle);shin.quaternion.slerp(neutral[indices[1]],settle);foot.quaternion.slerp(neutral[indices[2]],settle)}
+    }
+    if(weight<1){
+      gaitBones.forEach((b,i)=>b.quaternion.slerp(incoming[i],1-weight))
+      rig.position.y=currentHeight+(rig.position.y-currentHeight)*weight
+    }
+    // The first shoe's last settling frames may briefly outrun the
+    // reachable incoming support as the pelvis rises. Correct the visual
+    // pelvis only within measured non-leg clearance, never move the actor.
+    const supported=Math.min(minY(2),minY(3))
+    if(supported>.02){
+      const clearance=Math.max(0,Math.min(minY(0),minY(1),minY(4))+.008)
+      rig.position.y-=Math.min(supported-.02,clearance)
+    }
+    const ground=minimumGroundY()
+    if(ground<-.008)rig.position.y+=-ground-.008
+  }
+
   // Role-local E08 contact calibration. Absolute peak rotations are derived
   // once from the authored clap beat and actual grown glove skin, then cached
   // per neutral growth stance. No new geometry, hit authority or source edits.
@@ -618,5 +754,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkForwardToLeft,clap,applause}
 }

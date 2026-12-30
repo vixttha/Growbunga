@@ -1,7 +1,7 @@
 import type {Fighter,Impact,Mode} from '../game/arena.ts'
 import {classifyCombo,COMBOS,type Ability} from '../game/combos.ts'
 import {FOLLOWUP_CT} from '../game/combat.ts'
-import {selectMotion,type MotionSelection,type MotionSnapshot,type MotionPose,type StopSource} from './motion-foundation.ts'
+import {selectMotion,forwardLeftTurnDistance,type MotionSelection,type MotionSnapshot,type MotionPose,type StopSource,type GaitSource} from './motion-foundation.ts'
 import {selectLink,composeMotion} from './motion-expansion.ts'
 import {emoteRoleSources} from './emote-sources.ts'
 import {isSignatureEmote,selectSignatureMotion,type MotionProfile} from './signature-sources.ts'
@@ -9,7 +9,7 @@ type Transition=NonNullable<MotionSnapshot['transition']>['kind']
 type Direction=NonNullable<MotionSnapshot['direction']>
 type Accent={id:string;at:number;duration:number;attackId?:number}
 type Eligible={id:number;part:number;impact:number;wave:number;chain:string}
-type Entry={startPhase?:number;stopFrom?:StopSource;walkPhase?:number;walkAmount?:number;walkProfile?:MotionProfile;x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;practiceQuietAt?:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number;stopExit?:NonNullable<MotionSelection['stopExit']>;startExit?:NonNullable<MotionSelection['startExit']>;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>;clapExit?:Readonly<{phase:number;weight:number}>;applauseExit?:Readonly<{phase:number;weight:number}>};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number;milestoneAt?:number;milestonePending?:boolean;retryAt?:number;unlockMask?:number;unlockProfile?:MotionProfile;unlockAttackId?:number;unlockQueue?:string[];unlockCue?:Accent}
+type Entry={turnPhase?:number;turnFrom?:GaitSource;startPhase?:number;stopFrom?:StopSource;walkPhase?:number;walkAmount?:number;walkProfile?:MotionProfile;x:number;z:number;facing:number;moving:boolean;direction:Direction;transition:Transition;start:number;idleAt:number;practiceQuietAt?:number;wonAt?:number;selection:MotionSelection;attackId?:number;lastLandedId?:number;eligible?:Eligible;link?:Accent;combo?:Accent;ability?:Accent;fade?:{from:MotionPose;at:number;duration:number;stopExit?:NonNullable<MotionSelection['stopExit']>;startExit?:NonNullable<MotionSelection['startExit']>;turnExit?:NonNullable<MotionSelection['turnExit']>;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>;clapExit?:Readonly<{phase:number;weight:number}>;applauseExit?:Readonly<{phase:number;weight:number}>};token?:string;emote?:Accent;lead?:'left'|'right';recoverySide?:'left'|'right';recoveryAttackId?:number;previousStun?:number;releasePending?:boolean;releaseAt?:number;milestoneAt?:number;milestonePending?:boolean;retryAt?:number;unlockMask?:number;unlockProfile?:MotionProfile;unlockAttackId?:number;unlockQueue?:string[];unlockCue?:Accent}
 export type MotionContext=Readonly<{mode?:Mode;result?:'win'|'loss'|null;wave:number;session:'live'|'practice'|'preview';combatCt:number;practiceTarget?:number;playerReady?:boolean;emoteAllowed?:boolean;presentationAllowed?:boolean;motionProfile?:MotionProfile;signatureContext?:boolean;profileFor?:(fighter:Fighter)=>MotionProfile|undefined;combo:Readonly<{lastCombo:string|null;lastComboAt:number;lastAbility:Ability|null;comboCount:number;chain:string;abilities?:Readonly<Partial<Record<Ability,Readonly<{unlocked:boolean}>>>>}>}>
 const letters='JKQEH'
 const directionTransitions=new Set<Transition>(['forwardToLeft','forwardToRight','backToLeft','backToRight'])
@@ -79,14 +79,14 @@ export class MotionTimeline {
   for(const f of fighters){
    let e=this.entries.get(f)
    if(!e){e={x:f.x,z:f.z,facing:f.facing,moving:false,direction:'forward',transition:f.boss?'boss':'spawn',start:now,idleAt:now,selection:{id:'S01',phase:0}};this.entries.set(f,e)}
-   let travel=0,lateralTravel=0
+   let travel=0,lateralTravel=0,turnStarted=false
    if(dt>0){
     if(f.moving!==e.moving){
      e.transition=f.moving?'start':'stop';e.start=now;e.startPhase=undefined
      if(f.moving)e.stopFrom=undefined
      else if(profileOf(f,context)){
       const prior=e.selection
-      e.stopFrom={id:prior.id,phase:prior.phase,amount:(prior.startExit&&prior.id!=='M02'?1:prior.blend?.weight??1)*(prior.walkAmount??1),pose:composeMotion(prior),startDirection:prior.startDirection,startExit:prior.startExit,walkExit:prior.walkExit}
+      e.stopFrom={id:prior.id,phase:prior.phase,amount:(prior.startExit&&prior.id!=='M02'?1:prior.blend?.weight??1)*(prior.walkAmount??1),pose:composeMotion(prior),startDirection:prior.startDirection,startExit:prior.startExit,walkExit:prior.walkExit,...(prior.turnFrom?{turnFrom:prior.turnFrom}:{})}
      }
     }
     const dx=f.x-e.x,dz=f.z-e.z
@@ -98,7 +98,9 @@ export class MotionTimeline {
      if(e.moving&&previous!==next){
       if(directionTransitions.has(e.transition))e.transition='settled'
       if(!f.attacks.length&&!f.death&&!this.hits.has(f.id)&&f.stun<=0&&winner!==f){
-       if(previous==='forward'&&(next==='left'||next==='right')){e.transition=next==='left'?'forwardToLeft':'forwardToRight';e.start=now}
+       if(previous==='forward'&&(next==='left'||next==='right')){e.transition=next==='left'?'forwardToLeft':'forwardToRight';e.start=now
+        if(next==='left'&&profileOf(f,context)){const prior=e.selection;turnStarted=true;e.turnPhase=0;e.turnFrom={id:prior.id,phase:prior.phase,amount:(prior.startExit&&prior.id!=='M02'?1:prior.blend?.weight??1)*(prior.walkAmount??1),pose:composeMotion(prior),startDirection:prior.startDirection,startExit:prior.startExit,walkExit:prior.walkExit}}
+       }
        if(previous==='back'&&(next==='left'||next==='right')){e.transition=next==='left'?'backToLeft':'backToRight';e.start=now}
       }
      }
@@ -191,6 +193,11 @@ export class MotionTimeline {
     }
     phase=e.startPhase
    }
+   if(e.transition==='forwardToLeft'&&walkProfile){
+    if(!sameSession||waveChanged||practiceReset){e.transition='settled';e.turnPhase=undefined;e.turnFrom=undefined}
+    else if(!turnStarted&&dt>0&&lateralTravel>1e-7&&lateralTravel<=Math.min(dt,.5)*12)e.turnPhase=Math.min(1,(e.turnPhase??0)+lateralTravel/forwardLeftTurnDistance(f.levels))
+    if(e.transition==='forwardToLeft')phase=e.turnPhase??0
+   }
    const quiet=now-e.idleAt,curious=quiet>=4?(quiet-4)%8:Infinity
    let primary=selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:e.wonAt===undefined?now:now-e.wonAt,direction:e.direction,attacks:f.attacks,death:f.death,win:winner===f,hit:hit?{part:hit.part,stomp:hit.stomp,phase:(now-hit.at)/.25}:undefined,transition:{kind:e.transition,phase},curiousPhase:curious<.65?curious/.65:undefined})
    if(!a&&!hit&&!f.moving&&!f.death&&winner!==f&&f.alive&&f.stun<=0){
@@ -201,6 +208,7 @@ export class MotionTimeline {
    // M03/M04 are presentation-only and follow actual directional translation, not
    // Fighter.walk (which advances even when the arena clamps movement).
    if(primary.id==='M02'&&walkProfile)primary={...primary,startDirection:e.direction}
+   if(primary.id==='M18'&&walkProfile)primary={...primary,turnFrom:e.turnFrom}
    if(primary.id==='M09'&&walkProfile)primary={...primary,stopDirection:e.direction,stopFrom:e.stopFrom}
    if((primary.id==='M03'||primary.id==='M04'||primary.id==='M05'||primary.id==='M06'||primary.id==='M10'||primary.id==='M11'||primary.id==='M12'||primary.id==='M13')&&walkProfile){
     const directedTravel = primary.id==='M13' ? (-lateralTravel-travel)/Math.SQRT2 : primary.id==='M12' ? (lateralTravel-travel)/Math.SQRT2 : primary.id==='M11' ? (travel-lateralTravel)/Math.SQRT2 : primary.id==='M10' ? (travel+lateralTravel)/Math.SQRT2 : primary.id==='M06' ? -lateralTravel : primary.id==='M05' ? lateralTravel : primary.id==='M04' ? -travel : travel
@@ -259,6 +267,11 @@ export class MotionTimeline {
         ? {phase:(e.selection.id==='M04'||e.selection.id==='M06') ? -e.selection.phase : e.selection.phase,weight:(e.selection.blend?.weight??1)*(e.selection.walkAmount??1),...((e.selection.id==='M05'||e.selection.id==='M06')?{lateral:true as const}:e.selection.id==='M10'?{diagonal:true as const}:e.selection.id==='M11'?{diagonalRight:true as const}:e.selection.id==='M12'?{diagonalBackLeft:true as const}:e.selection.id==='M13'?{diagonalBackRight:true as const}:{})}
         : (!targetWalk ? e.selection.walkExit : undefined))
       : undefined
+    const turnExit=walkProfile&&!f.death&&target.id!=='M09'
+      ? e.selection.id==='M18'&&target.id!=='M18'
+        ? {phase:e.selection.phase,weight:1,from:e.selection.turnFrom}
+        : target.id!=='M18'?e.selection.turnExit:undefined
+      : undefined
     const startExit=walkProfile&&!f.death
       ? e.selection.id==='M02'&&e.selection.startDirection&&target.id!=='M02'
         ? {phase:e.selection.phase,weight:e.selection.blend?.weight??1,direction:e.selection.startDirection}
@@ -279,7 +292,7 @@ export class MotionTimeline {
         ? {phase:e.selection.phase,weight:e.selection.blend?.weight??1}
         : target.id!=='E29'?e.selection.applauseExit:undefined
       : undefined
-    e.fade=duration>0?{from:composeMotion(e.selection),at:now,duration,stopExit,startExit,walkExit,clapExit,applauseExit}:undefined
+    e.fade=duration>0?{from:composeMotion(e.selection),at:now,duration,stopExit,startExit,turnExit,walkExit,clapExit,applauseExit}:undefined
    }
    e.token=token
    if(e.fade&&now-e.fade.at>=e.fade.duration)e.fade=undefined
@@ -288,10 +301,11 @@ export class MotionTimeline {
     const weight=e.fade.startExit?fraction*fraction*(3-2*fraction):fraction
     const walkExit=e.fade.walkExit&&!f.death&&!(a&&a.landed)?{phase:e.fade.walkExit.phase,weight:(1-weight)*e.fade.walkExit.weight,...(e.fade.walkExit.lateral?{lateral:true as const}:e.fade.walkExit.diagonal?{diagonal:true as const}:e.fade.walkExit.diagonalRight?{diagonalRight:true as const}:e.fade.walkExit.diagonalBackLeft?{diagonalBackLeft:true as const}:e.fade.walkExit.diagonalBackRight?{diagonalBackRight:true as const}:{})}:undefined
     const startExit=e.fade.startExit&&!f.death&&!(a&&a.landed)?{phase:e.fade.startExit.phase,weight:(1-weight)*e.fade.startExit.weight,direction:e.fade.startExit.direction}:undefined
+    const turnExit=e.fade.turnExit&&!f.death&&!(a&&a.landed)?{...e.fade.turnExit,weight:(1-weight)*e.fade.turnExit.weight}:undefined
     const stopExit=e.fade.stopExit&&!f.death&&!(a&&a.landed)?{...e.fade.stopExit,weight:(1-weight)*e.fade.stopExit.weight}:undefined
     const clapExit=e.fade.clapExit&&!f.death&&!(a&&a.landed)?{phase:e.fade.clapExit.phase,weight:(1-weight)*e.fade.clapExit.weight}:undefined
     const applauseExit=e.fade.applauseExit&&!f.death&&!(a&&a.landed)?{phase:e.fade.applauseExit.phase,weight:(1-weight)*e.fade.applauseExit.weight}:undefined
-    e.selection={...target,blend:{from:e.fade.from,weight},...(walkExit?{walkExit}:{}),...(startExit?{startExit}:{}),...(stopExit?{stopExit}:{}),...(clapExit?{clapExit}:{}),...(applauseExit?{applauseExit}:{})}
+    e.selection={...target,blend:{from:e.fade.from,weight},...(walkExit?{walkExit}:{}),...(startExit?{startExit}:{}),...(stopExit?{stopExit}:{}),...(turnExit?{turnExit}:{}),...(clapExit?{clapExit}:{}),...(applauseExit?{applauseExit}:{})}
    }else e.selection=target
   }
   if(context){this.previousWave=context.wave;this.previousSession=context.session;this.previousMode=context.mode;this.previousPracticeTarget=context.practiceTarget;this.previousComboCount=context.combo.comboCount}

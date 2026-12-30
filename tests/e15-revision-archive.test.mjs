@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { motionRoles, motionSources, motionRevisions, motionSourceForRole } from '../src/characters/motion-foundation.ts';
 test('E15 explicit active source preserves original archive and earlier E11 revision, other roles unchanged', () => {
-    assert.deepEqual(Object.keys(motionRevisions), ['E11', 'E15']);
+    assert.deepEqual(Object.keys(motionRevisions).filter(id => motionRevisions[id].version === '0.0.2.20' || motionRevisions[id].version === '0.0.2.21'), ['E11', 'E15']);
     const r = motionRevisions.E15, base = motionSources.emote_toe_tap;
     assert.equal(r.version, '0.0.2.21');
     assert.equal(r.originalSource, 'emote_toe_tap');
@@ -20,6 +20,6 @@ test('E15 explicit active source preserves original archive and earlier E11 revi
     assert.equal(motionRevisions.E11.version, '0.0.2.20');
     assert.equal(motionSourceForRole('E11'), motionRevisions.E11.keys);
     for (const [id, role] of Object.entries(motionRoles))
-        if (!['E11', 'E15'].includes(id))
+        if (!['E11', 'E15', 'E23'].includes(id))
             assert.equal(motionSourceForRole(id), motionSources[role.source], id);
 });

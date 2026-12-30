@@ -1,0 +1,104 @@
+name: Parallel audit of 125 remaining animation roles
+on:
+  push:
+    branches: [audit/v017-parallel-125]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: growbunga-parallel-125-audit
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: node --experimental-transform-types tests/parallel-125/preflight.mjs
+      - run: npm run build
+      - name: Build isolated immutable witness and exact role plan
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/parallel-build"
+          cp dist/Growbunga.html "$RUNNER_TEMP/parallel-build/Growbunga.html"
+          node --experimental-transform-types --input-type=module -e 'import {build} from "esbuild";import {readFileSync,writeFileSync} from "node:fs";import {createHash} from "node:crypto";import {execFileSync} from "node:child_process";import {batches} from "./tests/parallel-125/plan.mjs";const d=process.env.RUNNER_TEMP+"/parallel-build";const b=await build({entryPoints:["tests/parallel-125/entry.ts"],bundle:true,write:false,format:"iife"});const js=b.outputFiles[0].contents;writeFileSync(d+"/witness.js",js);const sha=x=>createHash("sha256").update(x).digest("hex");writeFileSync(d+"/identity.json",JSON.stringify({checkout:process.env.GITHUB_SHA,tree:execFileSync("git",["rev-parse","HEAD^{tree}"],{encoding:"utf8"}).trim(),gameSha:sha(readFileSync(d+"/Growbunga.html")),harnessSha:sha(js),batches}));'
+          git diff --exit-code
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: parallel-125-build
+          path: ${{ runner.temp }}/parallel-build
+          retention-days: 1
+          if-no-files-found: error
+  render:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: parallel-125-build
+          path: ${{ runner.temp }}/parallel-build
+      - name: Run exact role batch, Frank and all applicable neutral templates
+        env:
+          AUDIT_BUILD: ${{ runner.temp }}/parallel-build
+          AUDIT_OUT: ${{ runner.temp }}/parallel-125-evidence
+        run: node --experimental-transform-types tests/parallel-125/run.mjs ${{ matrix.shard }}
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: parallel-125-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/parallel-125-evidence
+          retention-days: 1
+          if-no-files-found: error
+  aggregate:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: parallel-125-shard-*
+          path: ${{ runner.temp }}/parallel-125-shards
+          merge-multiple: false
+      - name: Verify all 125 distinct role receipts and image hashes
+        env:
+          AUDIT_ROOT: ${{ runner.temp }}/parallel-125-shards
+          AUDIT_OUT: ${{ runner.temp }}/parallel-125-aggregate
+        run: node --experimental-transform-types tests/parallel-125/aggregate.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: parallel-125-report
+          path: ${{ runner.temp }}/parallel-125-aggregate
+          retention-days: 1
+          if-no-files-found: error

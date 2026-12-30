@@ -13,7 +13,7 @@ test('CI-SCHED-01: one automatic matrix per main-target PR revision and main pus
     '    branches: [main]',
     '  pull_request:',
     '    branches: [main]',
-    '    types: [opened, synchronize, reopened]',
+    '    types: [opened, synchronize, reopened, ready_for_review]',
     '  workflow_dispatch:',
   ].join('\n'))
 })
@@ -40,8 +40,8 @@ test('CI-SCHED-03: receipts follow runtime tests and bind actual artifact bytes 
   assert.doesNotMatch(yaml,/actions: write/)
 })
 
-test('MAC-SCHED: one repository-wide active qualification; never cancel a running predecessor',()=>{
-  assert.match(yaml,/concurrency:\n  group: growbunga-qualification\n  cancel-in-progress: false\n  queue: max/)
+test('MAC-SCHED: exact draft animation lane distinct; one active full qualification, no cancellation',()=>{
+  assert.match(yaml,/concurrency:\n(?:  #.*\n)?  group: .*growbunga-animation-development.*growbunga-qualification.*\n  cancel-in-progress: false\n  queue: max/)
   assert.equal((yaml.match(/runs-on: macos-26\b/g)||[]).length,1)
 })
 

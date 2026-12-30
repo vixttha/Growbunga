@@ -5,11 +5,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
-  group: growbunga-qualification
+  # Separate this exact draft animation lane from full release qualification.
+  group: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository && 'growbunga-animation-development' || 'growbunga-qualification' }}
   cancel-in-progress: false
   queue: max
 
@@ -131,6 +132,7 @@ jobs:
     # Preserve existing protected-branch context; this job executes BOTH real Mac cells.
     name: Verify (macos-latest / Node 24)
     runs-on: macos-26
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository) }}
     timeout-minutes: 70
     steps:
       - name: Bind one ARM64 allocation to both Mac cells
@@ -357,6 +359,7 @@ jobs:
     name: Verify (macos-latest / Node 22)
     needs: [verify-macos]
     runs-on: ubuntu-24.04
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -435,6 +438,7 @@ jobs:
     name: Cross-platform standalone build reproducibility
     needs: [verify, verify-macos, macos-receipts, dependency-audit, sast-codeql]
     runs-on: ubuntu-24.04
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -453,3 +457,30 @@ jobs:
           merge-multiple: false
       - name: Require byte-identical standalone builds across all runners
         run: node tests/check-cross-platform-hashes.mjs
+
+
+  animation-development-reproducibility:
+    # MAC-DEFER-02: owner-directed, exact draft-only animation development.
+    # This separately named four-cell gate cannot certify the six-cell release.
+    name: Animation development (macOS deferred; not release certification)
+    needs: [verify, dependency-audit, sast-codeql]
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22.24.0'
+      - name: Require exact Node security patch
+        run: node tests/verify-toolchain.mjs 22
+      - name: Download four Linux and Windows receipts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: growbunga-hash-*
+          path: hashes
+          merge-multiple: false
+      - name: Verify four actual development builds; Mac explicitly deferred
+        run: node tests/check-animation-development-hashes.mjs

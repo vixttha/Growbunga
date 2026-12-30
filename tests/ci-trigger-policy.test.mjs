@@ -44,3 +44,22 @@ test('MAC-SCHED: one repository-wide active qualification; never cancel a runnin
   assert.match(yaml,/concurrency:\n  group: growbunga-qualification\n  cancel-in-progress: false\n  queue: max/)
   assert.equal((yaml.match(/runs-on: macos-26\b/g)||[]).length,1)
 })
+
+test('CI-SCHED-04: allocated non-Mac cells have bounded headroom for complete qualification',()=>{
+  // M21 Windows22 finished all tests and uploaded its valid receipt at
+  // 24m58s, yet the 25m job cap cancelled its terminal result (1502s).
+  // Budget room for teardown without shortening or skipping any witness.
+  const ordinary=yaml.match(/\n  verify:\n([\s\S]*?)(?=\n  [a-z][a-z-]*:\n)/)?.[1]
+  assert.ok(ordinary,'ordinary matrix job missing')
+  const budget=Number(ordinary.match(/^    timeout-minutes: (\d+)$/m)?.[1])
+  assert.ok(Number.isFinite(budget)&&budget>=45&&budget<=60,'non-Mac job budget must be 45–60 minutes')
+  for(const [name,minutes] of [
+    ['Mechanical, import, and browser verification',10],
+    ['Actual Frank and neutral 150-role Frank and 120-role shared motion witnesses',8],
+    ['Six-template complete shared role witnesses',8],
+    ['Artist fixed-camera seven-model render and contact witnesses',8],
+    ['Offline desktop browser smoke tests',5],
+    ['Offline Combo Book and practice replay',6],
+    ['Offline mobile Chromium smoke tests',6]
+  ])assert.ok(ordinary.includes('name: '+name+'\n        timeout-minutes: '+minutes+'\n'),name+' per-step bound must remain intact')
+})

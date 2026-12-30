@@ -1,0 +1,36 @@
+name: E04 mechanical offline calibration feasibility
+on:
+  push:
+    branches: [audit/v017-e04-offline-calibration]
+permissions:
+  contents: read
+jobs:
+  calibrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 13
+      matrix:
+        left: [0,1,2,3,4,5,6,7,8,9,10,11,12]
+    env:
+      LEFT: ${{ matrix.left }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Generate exact growth-key candidate poses and validate variants
+        run: |
+          OUT="$RUNNER_TEMP/e04-calibration" node --experimental-transform-types tests/e04-calibrate-offline.mjs
+          (cd "$RUNNER_TEMP/e04-calibration" && sha256sum calibration.json > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e04-calibration-${{ matrix.left }}
+          path: ${{ runner.temp }}/e04-calibration
+          if-no-files-found: error
+          retention-days: 2

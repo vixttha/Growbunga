@@ -382,7 +382,7 @@ export class MotionTimeline {
         ? {phase:e.selection.phase,weight:e.selection.blend?.weight??1}
         : target.id!=='E29'?e.selection.applauseExit:undefined
       : undefined
-    const gestureRole:'FRK19'|undefined=e.selection.id==='FRK19'?e.selection.id:undefined
+    const gestureRole:'E04'|'FRK19'|undefined=e.selection.id==='E04'||e.selection.id==='FRK19'?e.selection.id:undefined
     const gestureExit=walkProfile&&!f.death
       ? gestureRole&&target.id!==gestureRole?{id:gestureRole,phase:e.selection.phase,weight:e.selection.blend?.weight??1}
       : target.id!==e.selection.gestureExit?.id?e.selection.gestureExit:undefined

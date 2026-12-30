@@ -24,7 +24,26 @@ function reservedBones(id:string,base:MotionPose){
 function composeTarget(selection:MotionSelection):MotionPose{
  const source=selection.id==='S04'?selection.holdSource:selection.id
  if(!source)throw new Error('No terminal motion source')
- const base=sampleMotion(source,selection.phase)
+ let base=sampleMotion(source,selection.phase)
+ // The start keeps its authored first-step preparation. Only its final
+ // segment reconciles upper-body pose with the selected directional gait.
+ if(selection.id==='M02'){
+  const directions={forward:'M03',back:'M04',left:'M05',right:'M06',forwardLeft:'M10',forwardRight:'M11',backLeft:'M12',backRight:'M13'} as const
+  const id=directions[selection.startDirection??'forward']
+  const p=Number.isFinite(selection.phase)?Math.max(0,Math.min(1,(selection.phase-.65)/.35)):0
+  if(id&&p>0){
+   const endpoint=sampleMotion(id,0)
+   if(p>=1)base=endpoint
+   else{
+    const w=p*p*(3-2*p),out:Record<string,readonly [number,number,number,number]>={}
+    const a=new Quaternion(),b=new Quaternion()
+    for(const n of new Set([...Object.keys(base),...Object.keys(endpoint)])){
+     a.fromArray(base[n]??[0,0,0,1]);b.fromArray(endpoint[n]??[0,0,0,1]);a.slerp(b,w).normalize();out[n]=[a.x,a.y,a.z,a.w]
+    }
+    base=out
+   }
+  }
+ }
  const overlay=selection.overlay
  if(!overlay)return base
  const directional=/^H(?:08|09|10|11)$/.test(overlay.id)&&/^H0[1-7]$/.test(selection.id)

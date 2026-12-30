@@ -38,6 +38,7 @@ window.motionWitness=async(raw,templateOnly=false)=>{
     if(motion.id==='M10')canonical.walkDiagonalForwardLeft(motion.phase,1,fighter.levels)
     if(motion.id==='M11')canonical.walkDiagonalForwardRight(motion.phase,1,fighter.levels)
     if(motion.id==='M12')canonical.walkDiagonalBackwardLeft(motion.phase,1,fighter.levels)
+    if(motion.id==='M09')canonical.walkStop(motion.phase,1,fighter.levels)
     if(motion.id==='M02')canonical.walkStart(motion.phase,1,fighter.levels)
     if(motion.id==='M13')canonical.walkDiagonalBackwardRight(motion.phase,1,fighter.levels)
     if(motion.id==='E08')canonical.clap(motion.phase,1,fighter.levels,()=>{const peak=composeMotion({id:'E08',phase:.35});retarget.apply(peak,1);if(canonical.minimumGroundY()<-.009){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m);if(canonical.minimumGroundY()>=-.009)lo=m;else hi=m}retarget.apply(peak,lo)}})

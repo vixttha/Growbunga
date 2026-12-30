@@ -657,21 +657,38 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.applause(motion.applauseExit.phase,comfort*motion.applauseExit.weight,f.levels)
             }
-            if(canonical&&motion&&!f.death&&(motion.id==='M02'||motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.id==='M13'||motion.walkExit||motion.startExit)&&!f.attacks.some(a=>a.landed)){
+            if(canonical&&motion&&!f.death&&(motion.id==='M02'||motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M09'||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.id==='M13'||motion.walkExit||motion.startExit||motion.stopExit)&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
-              const amount=comfort*((motion.startExit&&motion.id!=='M02'?1:motion.blend?.weight??1)*(motion.walkAmount??1))
-              if(motion.id==='M02')canonical.walkStart(motion.phase,amount,f.levels,motion.startDirection)
-              else if(motion.id==='M03')canonical.walkForward(motion.phase,amount,f.levels)
-              else if(motion.id==='M04')canonical.walkBackward(motion.phase,amount,f.levels)
-              else if(motion.id==='M05')canonical.walkStrafeLeft(motion.phase,amount,f.levels)
-              else if(motion.id==='M06')canonical.walkStrafeRight(motion.phase,amount,f.levels)
-              else if(motion.id==='M10')canonical.walkDiagonalForwardLeft(motion.phase,amount,f.levels)
-              else if(motion.id==='M11')canonical.walkDiagonalForwardRight(motion.phase,amount,f.levels)
-              else if(motion.id==='M12')canonical.walkDiagonalBackwardLeft(motion.phase,amount,f.levels)
-              else if(motion.id==='M13')canonical.walkDiagonalBackwardRight(motion.phase,amount,f.levels)
-              if(motion.startExit)canonical.walkStart(motion.startExit.phase,comfort*motion.startExit.weight,f.levels,motion.startExit.direction)
-              const exit=motion.walkExit
-              if(exit){if(exit.diagonalBackRight)canonical.walkDiagonalBackwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalBackLeft)canonical.walkDiagonalBackwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalRight)canonical.walkDiagonalForwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonal)canonical.walkDiagonalForwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.lateral)canonical.walkStrafeLeft(exit.phase,comfort*exit.weight,f.levels);else canonical.walkForward(exit.phase,comfort*exit.weight,f.levels)}
+              const gaitBaseHeight=rig.position.y
+              const applyGait=(id:string,phase:number,amount:number,startDirection:MotionSelection['startDirection'],startExit:MotionSelection['startExit'],exit:MotionSelection['walkExit'])=>{
+                const w=comfort*amount
+                if(id==='M02')canonical.walkStart(phase,w,f.levels,startDirection)
+                else if(id==='M03')canonical.walkForward(phase,w,f.levels)
+                else if(id==='M04')canonical.walkBackward(phase,w,f.levels)
+                else if(id==='M05')canonical.walkStrafeLeft(phase,w,f.levels)
+                else if(id==='M06')canonical.walkStrafeRight(phase,w,f.levels)
+                else if(id==='M10')canonical.walkDiagonalForwardLeft(phase,w,f.levels)
+                else if(id==='M11')canonical.walkDiagonalForwardRight(phase,w,f.levels)
+                else if(id==='M12')canonical.walkDiagonalBackwardLeft(phase,w,f.levels)
+                else if(id==='M13')canonical.walkDiagonalBackwardRight(phase,w,f.levels)
+                if(startExit)canonical.walkStart(startExit.phase,comfort*startExit.weight,f.levels,startExit.direction)
+                if(exit){if(exit.diagonalBackRight)canonical.walkDiagonalBackwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalBackLeft)canonical.walkDiagonalBackwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalRight)canonical.walkDiagonalForwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonal)canonical.walkDiagonalForwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.lateral)canonical.walkStrafeLeft(exit.phase,comfort*exit.weight,f.levels);else canonical.walkForward(exit.phase,comfort*exit.weight,f.levels)}
+              }
+              const stopSource=(source:MotionSelection['stopFrom'])=>source&&retarget?()=>{
+                // Use the exact captured additive pose on the same grounded
+                // base, then replay only its mechanical locomotion layers.
+                rig.position.y=gaitBaseHeight
+                retarget.apply(source.pose,comfort,regionalWeight)
+                if(!baseGrounded()){let lo=0,hi=comfort;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(source.pose,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(source.pose,lo,regionalWeight)}
+                applyGait(source.id,source.phase,source.amount,source.startDirection,source.startExit,source.walkExit)
+              }:undefined
+              if(motion.id==='M09')canonical.walkStop(motion.phase,1,f.levels,motion.stopDirection,stopSource(motion.stopFrom))
+              else{
+                const amount=(motion.startExit&&motion.id!=='M02'?1:motion.blend?.weight??1)*(motion.walkAmount??1)
+                applyGait(motion.id,motion.phase,amount,motion.startDirection,motion.stopExit?undefined:motion.startExit,motion.stopExit?undefined:motion.walkExit)
+                const exit=motion.stopExit
+                if(exit)canonical.walkStop(exit.phase,exit.weight,f.levels,exit.direction,stopSource(exit.from))
+              }
             }
             applyKnockout(root, f)
             // The knockout root tilt runs after local contact solving. A grown

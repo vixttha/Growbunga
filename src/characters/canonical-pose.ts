@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {createSkinFloorProbe} from './skin-floor.ts'
+import {thanksLut} from './thanks-lut.ts'
+import {hugLut} from './hug-lut.ts'
 
 /** Only byte-identical reviewed authoring fixtures are eligible for this
  * first canonical pose adapter. Structural validity is not a motion receipt.
@@ -965,14 +967,14 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     return best
   }
   const pos=(b:T.Bone)=>b.getWorldPosition(new T.Vector3())
-  function armSolve(i:number,target:T.Vector3){
+  function armSolve(i:number,target:T.Vector3,poleMode=0){
     const a=roots[i],e=forearms[i],h=ends[i],A=pos(a),E=pos(e),H=pos(h)
     const l=A.distanceTo(E),m=E.distanceTo(H),dir=target.clone().sub(A)
     if(Math.min(l,m)<1e-6||dir.lengthSq()<1e-12)return
     const d=Math.max(Math.abs(l-m)+.001,Math.min(l+m-.001,dir.length()))
     dir.normalize()
     // Bend in the original elbow plane; do not arbitrarily twist the wrist.
-    const pole=E.clone().sub(A);pole.addScaledVector(dir,-pole.dot(dir))
+    const pole=poleMode===1?new T.Vector3(sides[i],-.6,.1):poleMode===2?new T.Vector3(sides[i]*.6,-.9,-.4):E.clone().sub(A);pole.addScaledVector(dir,-pole.dot(dir))
     if(pole.lengthSq()<1e-8){pole.set(sides[i],-.65,.15);pole.addScaledVector(dir,-pole.dot(dir))}
     pole.normalize()
     const along=(l*l-m*m+d*d)/(2*d)
@@ -1082,6 +1084,97 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
+  // The E04 thank-you pose targets the actual front-of-chest surface, not
+  // a fixed world point. Cache the bounded two-bone correction per stance.
+  const thanksCache=new WeakMap<Stance,T.Quaternion[]|null>()
+  const thanksNormal=new WeakMap<Stance,T.Vector3>()
+  const chestBone=get('Chest'),spineBone=get('Spine')
+  let chestSamples:Sample[]|undefined
+  function chestPoints(){
+    if(!chestSamples){chestSamples=[];model.traverse(o=>{if(!(o instanceof T.SkinnedMesh))return
+      const ix=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight');if(!ix||!wt)return
+      const vertices:number[]=[];for(let j=0;j<ix.count;j++){let w=0;for(let k=0;k<4;k++){const b=o.skeleton.bones[ix.getComponent(j,k)];if(b===chestBone||b===spineBone)w+=wt.getComponent(j,k)}if(w>.5)vertices.push(j)}
+      if(vertices.length)chestSamples!.push({mesh:o,vertices:Uint32Array.from(vertices)})})}
+    return chestSamples.flatMap(({mesh,vertices})=>Array.from(vertices,j=>mesh.getVertexPosition(j,new T.Vector3()).applyMatrix4(mesh.matrixWorld)))
+  }
+  function chestPointAt(index:number){for(const {mesh,vertices} of chestSamples!){if(index<vertices.length)return mesh.getVertexPosition(vertices[index],new T.Vector3()).applyMatrix4(mesh.matrixWorld);index-=vertices.length}throw Error('Invalid chest surface witness')}
+  function chestMaxProjection(normal:T.Vector3){let max=-Infinity;for(const {mesh,vertices} of chestSamples!){const j=probes.get(mesh)!.extremeProjection(vertices,normal,-1);if(j>=0)max=Math.max(max,mesh.getVertexPosition(j,handVertex).applyMatrix4(mesh.matrixWorld).dot(normal))}return max}
+  function handExtreme(i:number,normal:T.Vector3){let min=Infinity,best=new T.Vector3();for(const {mesh,vertices} of handSamples![i]){const j=probes.get(mesh)!.extremeProjection(vertices,normal,1);if(j<0)continue;mesh.getVertexPosition(j,handVertex).applyMatrix4(mesh.matrixWorld);const value=handVertex.dot(normal);if(value<min){min=value;best=handVertex.clone()}}return best}
+  // Exact same-growth shoulder skin envelope, measured once during a
+  // contact calibration. Bounds are unchanged from the director gate.
+  let contactEdges:{mesh:T.SkinnedMesh;edges:[number,number][]}[]|undefined
+  const skinPositions=(mesh:T.SkinnedMesh)=>{const p=new Float64Array(mesh.geometry.getAttribute('position').count*3);for(let i=0;i<p.length/3;i++)mesh.getVertexPosition(i,handVertex).applyMatrix4(mesh.matrixWorld).toArray(p,i*3);return p}
+  const edgeLength=(p:Float64Array,i:number,j:number)=>Math.hypot(p[i*3]-p[j*3],p[i*3+1]-p[j*3+1],p[i*3+2]-p[j*3+2])
+  function strainReference(){if(!contactEdges){contactEdges=[];model.traverse(o=>{if(!(o instanceof T.SkinnedMesh)||!o.geometry.index)return;const index=o.geometry.index,m=new Map<string,[number,number]>();for(let n=0;n<index.count;n+=3){const t=[index.getX(n),index.getX(n+1),index.getX(n+2)];for(let k=0;k<3;k++){let a=t[k],b=t[(k+1)%3];if(a>b)[a,b]=[b,a];m.set(a+','+b,[a,b])}}contactEdges!.push({mesh:o,edges:[...m.values()]})})}return contactEdges.map(({mesh,edges})=>{const p=skinPositions(mesh);return {mesh,edges:edges.map(([a,b])=>[a,b,edgeLength(p,a,b)] as const).filter(x=>x[2]>1e-5)}})}
+  function strainPass(refs:ReturnType<typeof strainReference>){let count=0,stretch=0,rank=0;for(const {mesh,edges} of refs){const p=skinPositions(mesh);for(const [a,b,d] of edges){const ratio=edgeLength(p,a,b)/d;if(!Number.isFinite(ratio)||ratio>4)return false;stretch+=Number(ratio>2);if(stretch>100)return false;rank+=Number(ratio<=1.65);count++}}return rank>=Math.floor(count*.99)+1}
+  function thanks(phase:number,amount:number,levels:readonly number[],peak?:()=>void,baseline?:()=>void){
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const p=Math.max(0,Math.min(1,phase)),ramp=(t:number)=>{const a=Math.max(0,Math.min(1,t));return a*a*(3-2*a)}
+    const weight=Math.max(0,Math.min(1,amount))*(p<.48?ramp((p-.12)/.36):ramp((.88-p)/.40))
+    if(weight<1e-7)return
+    const bones=[roots[0],forearms[0],chestBone];let target=thanksCache.get(active)
+    if(profile==='frank'&&!thanksCache.has(active)&&peak&&baseline){
+      const incoming=joints.map(b=>b.quaternion.clone()),key=[cap(levels[0]),cap(levels[1]),Math.max(...levels.map(cap))].join(','),distance=(w:readonly number[])=>Math.abs(w[0]-cap(levels[2]))+Math.abs(w[1]-cap(levels[3]))+Math.abs(w[2]-cap(levels[4])),candidates=(thanksLut[key]??[]).map(c=>({c,distance:Math.min(...c[2].map(distance))})).sort((a,b)=>a.distance-b.distance)
+      // Known offline witnesses avoid recomputing the heavy skin audit in a
+      // frame. For an unseen stance, prove the envelope once, then cache.
+      let reference:ReturnType<typeof strainReference>|undefined
+      if(!candidates.some(x=>x.distance===0)){baseline();root.updateMatrixWorld(true);reference=strainReference()}
+      peak();root.updateMatrixWorld(true);const authored=joints.map(b=>b.quaternion.clone());handInner(0);chestPoints()
+      let selected:T.Quaternion[]|null=null
+      for(const {c:[quats,d],distance:match} of candidates){if(match!==0&&!reference)continue;
+        joints.forEach((b,i)=>b.quaternion.copy(authored[i]));bones.forEach((b,i)=>b.quaternion.fromArray(quats[i]));root.updateMatrixWorld(true)
+        const normal=new T.Vector3(...d).normalize(),gap=handExtreme(0,normal).dot(normal)-chestMaxProjection(normal)
+        if(gap<-.005||gap>.025||minimumGroundY()<-.0091||(match!==0&&reference&&!strainPass(reference)))continue
+        // True sampled skin near-contact, not just a projected plane gap.
+        const all=chestPoints(),box=new T.Box3().setFromPoints(all),size=box.getSize(new T.Vector3()),front=all.filter(v=>v.z>box.min.z+size.z*.55&&v.y>box.min.y+size.y*.20&&v.y<box.min.y+size.y*.95)
+        let near=false;search:for(const {mesh,vertices} of handSamples![0])for(const i of vertices){mesh.getVertexPosition(i,handVertex).applyMatrix4(mesh.matrixWorld);for(const b of front)if(handVertex.distanceToSquared(b)<=.025*.025){near=true;break search}}
+        if(!near)continue
+        selected=bones.map(b=>b.quaternion.clone());thanksNormal.set(active,normal);break
+      }
+      target=selected;thanksCache.set(active,selected);joints.forEach((b,i)=>b.quaternion.copy(incoming[i]));root.updateMatrixWorld(true)
+    }
+    if(profile!=='frank'&&!thanksCache.has(active)&&peak){
+      const incoming=joints.map(b=>b.quaternion.clone());let reference:ReturnType<typeof strainReference>|undefined;if(baseline){baseline();root.updateMatrixWorld(true);reference=strainReference()}peak();root.updateMatrixWorld(true)
+      const authored=joints.map(b=>b.quaternion.clone());handInner(0)
+      const l=cap(levels[0]),r=cap(levels[1]),primary=l>=9?[[0,2,0],[0,2,.12],[.25,1,0],[.5,2,0]]:r>=9?(l<2?[[1,1,0],[.75,1,0],[.5,2,0],[0,2,0]]:[[.75,1,0],[1,1,0],[.5,2,0],[0,2,0]]):[[.75,2,0],[.5,2,0],[1,1,0],[0,2,0]]
+      const extras=[0,.25,.5,.75,1].flatMap(d=>[2,1,0].flatMap(p=>[0,.12,-.12].map(t=>[d,p,t])))
+      // Mid/large-arm seam calibration uses an oblique lower chest plane and
+      // turns the torso toward the presenting glove rather than folding the
+      // enlarged shoulder across its compressed neutral seam.
+      const oblique=l===5||l===6?[[.5,r>=10?0:2,0,1,0,0],[.5,0,0,1,0,0],[.5,2,.12,1,0,0],[0,0,0,1,-.5,.24]]:l>=7&&l<=11?[[0,0,0,1,-.5,.24],[.25,2,-.12,1,0,0],[.25,0,0,1,-.5,.24],[.5,2,0,1,0,0]]:l===12?[[0,2,-.12,1,0,0],[0,2,0,1,-.5,-.24]]:[]
+      const obliqueFallback=l>=5?[0,.25,.5].flatMap(d=>[-.5,-.2,.2,.5].flatMap(v=>[.24,-.24].flatMap(y=>[0,2,1].map(p=>[d,p,0,1,v,y])))):[]
+      const choices=[...oblique,...[...primary,...extras.filter(x=>!primary.some(y=>x.every((v,i)=>v===y[i])))].flatMap((x,i)=>i<primary.length?[[...x,0,0,0],[...x,1,0,0]]:[[...x,1,0,0]]),...obliqueFallback]
+      let bestQ:T.Quaternion[]|undefined
+      for(const [direction,pole,tilt,dynamic,vertical,yaw] of choices){
+        joints.forEach((b,i)=>b.quaternion.copy(authored[i]));globalTurn(chestBone,xAxis,tilt);globalTurn(chestBone,up,yaw);root.updateMatrixWorld(true)
+        const all=chestPoints(),box=new T.Box3().setFromPoints(all),size=box.getSize(new T.Vector3()),front=all.filter(v=>v.z>box.min.z+size.z*.6&&v.y>box.min.y+size.y*.25&&v.y<box.min.y+size.y*.92)
+        if(!front.length)continue
+        const normal=new T.Vector3(direction,vertical,1).normalize(),extreme=(vs:T.Vector3[],sign:number)=>vs.reduce((a,b)=>sign*a.dot(normal)>sign*b.dot(normal)?a:b),surface=extreme(front,1),surfaceIndex=all.indexOf(surface),point=surface.clone().addScaledVector(normal,Math.max(.005,extreme(all,1).dot(normal)-surface.dot(normal)+.005))
+        const livePoint=()=>{const p=chestPointAt(surfaceIndex);return p.addScaledVector(normal,Math.max(.005,chestMaxProjection(normal)-p.dot(normal)+.005))}
+        const seed=[roots[0].quaternion.clone(),forearms[0].quaternion.clone()],goal=pos(ends[0]).add(point.clone().sub(handExtreme(0,normal)))
+        for(let i=0;i<16;i++){roots[0].quaternion.copy(seed[0]);forearms[0].quaternion.copy(seed[1]);root.updateMatrixWorld(true);armSolve(0,goal,pole);const error=(dynamic?livePoint():point.clone()).sub(handExtreme(0,normal));if(error.length()<.003)break;goal.addScaledVector(error,.7)}
+        const pointOnHand=handExtreme(0,normal),gap=pointOnHand.dot(normal)-chestMaxProjection(normal),nearest=pointOnHand.distanceTo(chestPointAt(surfaceIndex)),ground=minimumGroundY()
+        if(nearest<=.025&&gap>=-.005&&ground>=-.0091&&(!reference||strainPass(reference))){bestQ=bones.map(b=>b.quaternion.clone());thanksNormal.set(active,normal.clone());break}
+      }
+      target=bestQ??null;thanksCache.set(active,target)
+      joints.forEach((b,i)=>b.quaternion.copy(incoming[i]));root.updateMatrixWorld(true)
+    }
+    if(!target)return
+    const base=bones.map(b=>b.quaternion.clone()),apply=(w:number)=>{bones.forEach((b,i)=>b.quaternion.copy(base[i]).slerp(target![i],w));root.updateMatrixWorld(true)}
+    const safe=()=>minimumGroundY()>=-.0091&&[thanksNormal.get(active!),...[0,.25,.5,.75,1].map(x=>new T.Vector3(x,0,1).normalize())].some(n=>!!n&&handExtreme(0,n).dot(n)-chestMaxProjection(n)>=-.005)
+    apply(weight);if(!safe()){let lo=0,hi=weight;for(let i=0;i<8;i++){const m=(lo+hi)/2;apply(m);if(safe())lo=m;else hi=m}apply(lo)}
+  }
+  // Neutral arms wrap the bun with real calibrated side contact. Enlarged
+  // arms retain the authored reach-and-release (a deliberate failed self-hug),
+  // rather than forcing a physically impossible arm fold through the body.
+  function hug(phase:number,amount:number,levels:readonly number[]){
+    if(profile!=='frank'||cap(levels[0])!==0||cap(levels[1])!==0||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const target=hugLut[String(Math.max(...levels.map(cap)))];if(!target)return
+    const p=Math.max(0,Math.min(1,phase)),ramp=(t:number)=>{const a=Math.max(0,Math.min(1,t));return a*a*(3-2*a)},w=Math.max(0,Math.min(1,amount))*(p<.46?ramp((p-.1)/.36):ramp((.94-p)/.48));if(w<1e-7)return
+    const base=clapBones.map(b=>b.quaternion.clone()),apply=(a:number)=>{clapBones.forEach((b,i)=>b.quaternion.copy(base[i]).slerp(new T.Quaternion().fromArray(target[i]),a));root.updateMatrixWorld(true)}
+    const safe=()=>minimumGroundY()>=-.0091&&handInner(sides[0]>0?0:1).x-handInner(sides[0]>0?1:0).x>=-.003
+    apply(w);if(!safe()){let lo=0,hi=w;for(let i=0;i<8;i++){const m=(lo+hi)/2;apply(m);if(safe())lo=m;else hi=m}apply(lo)}
+  }
   // FRK19 keeps the calibrated glove contact closed during a pair of
   // alternating wrist rolls. The authored head performance is retained.
   function polish(phase:number,amount:number,levels:readonly number[],peak?:()=>void){
@@ -1097,5 +1190,26 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     if(gap()<-.003||gap()>.012||minimumGroundY()<-.0091){let lo=0,hi=1;for(let i=0;i<8;i++){const m=(lo+hi)/2;apply(m);if(gap()>=-.003&&gap()<=.012&&minimumGroundY()>=-.0091)lo=m;else hi=m}apply(lo)}
   }
 
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,polish}
+  // Use exact skin projections to apply only the minimum necessary
+  // shoulder clearance to the specific gesture; unaffected arms stay put.
+  let shoeSamples:Sample[][]|undefined
+  function shoeRegions(){if(!shoeSamples){shoeSamples=[[],[]];model.traverse(o=>{if(!(o instanceof T.SkinnedMesh))return;const ix=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight');if(!ix||!wt)return;for(let k=0;k<2;k++){const foot=feet[k],toe=named.get((k===0?'Left':'Right')+'Toe'),ids:number[]=[];for(let j=0;j<ix.count;j++){let w=0;for(let m=0;m<4;m++){const b=o.skeleton.bones[ix.getComponent(j,m)];if(b===foot||b===toe)w+=wt.getComponent(j,m)}if(w>.5)ids.push(j)}if(ids.length)shoeSamples![k].push({mesh:o,vertices:Uint32Array.from(ids)})}})}return shoeSamples}
+  function regionInterval(samples:Sample[],direction:T.Vector3){let lo=Infinity,hi=-Infinity;for(const {mesh,vertices} of samples){const probe=probes.get(mesh)!,a=probe.extremeProjection(vertices,direction,1),b=probe.extremeProjection(vertices,direction,-1);if(a>=0)lo=Math.min(lo,mesh.getVertexPosition(a,handVertex).applyMatrix4(mesh.matrixWorld).dot(direction));if(b>=0)hi=Math.max(hi,mesh.getVertexPosition(b,handVertex).applyMatrix4(mesh.matrixWorld).dot(direction))}return [lo,hi] as const}
+  function gestureClearance(id:string,phase:number,amount:number,levels:readonly number[]){
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const p=Math.max(0,Math.min(1,phase)),smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)},e=smooth(p/.10)*smooth((1-p)/.10)*Math.max(0,Math.min(1,amount));if(e<1e-7)return
+    handInner(0);const shoes=shoeRegions(),axes=[xAxis,up,zAxis,new T.Vector3(1,1,0).normalize(),new T.Vector3(1,-1,0).normalize(),new T.Vector3(1,0,1).normalize(),new T.Vector3(1,0,-1).normalize(),new T.Vector3(0,1,1).normalize(),new T.Vector3(0,1,-1).normalize()],fixed=shoes.map(samples=>axes.map(a=>regionInterval(samples,a)))
+    for(let j=0;j<2;j++){
+      if(id==='E04'&&j===0)continue
+      const gap=()=>{const h=axes.map(a=>regionInterval(handSamples![j],a));return Math.min(...fixed.map(s=>Math.max(...h.map(([lo,hi],i)=>Math.max(lo-s[i][1],s[i][0]-hi)))))}
+      if(gap()>=.006)continue
+      const arm=roots[j],elbow=forearms[j],initial=[arm.quaternion.clone(),elbow.quaternion.clone()],max=.54*Math.max(.2,smooth((cap(levels[j])-3)/9))*e
+      const candidates=[{bone:elbow,axis:zAxis,sign:sides[j],cost:.7},{bone:elbow,axis:xAxis,sign:-1,cost:.7},{bone:elbow,axis:up,sign:-sides[j],cost:.7},{bone:arm,axis:zAxis,sign:sides[j],cost:1},{bone:arm,axis:xAxis,sign:-1,cost:1},{bone:arm,axis:up,sign:-sides[j],cost:1}];let best=Infinity,bestQ=initial,bestGap=gap()
+      for(const {bone,axis,sign,cost} of candidates){const apply=(a:number)=>{arm.quaternion.copy(initial[0]);elbow.quaternion.copy(initial[1]);globalTurn(bone,axis,sign*a);root.updateMatrixWorld(true)};apply(max);const g=gap();if(!Number.isFinite(best)&&g>bestGap&&minimumGroundY()>=-.0091){bestGap=g;bestQ=[arm.quaternion.clone(),elbow.quaternion.clone()]}
+       if(g>=.006&&minimumGroundY()>=-.0091){let lo=0,hi=max;for(let k=0;k<7;k++){const m=(lo+hi)/2;apply(m);if(gap()>=.006&&minimumGroundY()>=-.0091)hi=m;else lo=m}apply(hi);if(hi*cost<best){best=hi*cost;bestGap=gap();bestQ=[arm.quaternion.clone(),elbow.quaternion.clone()]}}
+      }
+      arm.quaternion.copy(bestQ[0]);elbow.quaternion.copy(bestQ[1]);root.updateMatrixWorld(true)
+    }
+  }
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,thanks,polish,hug,gestureClearance}
 }

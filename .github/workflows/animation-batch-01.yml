@@ -61,7 +61,14 @@ jobs:
             FRK19)
               node --experimental-transform-types --test tests/frk19-polish-contact.test.mjs tests/batch01-contact-transition.test.mjs | tee "$EVIDENCE_DIR/contact.log"
               seq 0 12 | xargs -P 2 -I{} sh -c 'LEFT={} node --experimental-transform-types --test tests/frk19-growth-strain.test.mjs > "$EVIDENCE_DIR/polish-{}.log" 2>&1' ;;
-            E04|FRK07) printf '%s\n' 'UNMODIFIED_CONTACT_HOLD' > "$EVIDENCE_DIR/held.txt" ;;
+            E04)
+              node --experimental-transform-types --test tests/e04-thanks-contact.test.mjs tests/e04-template-contact.test.mjs | tee "$EVIDENCE_DIR/contact.log"
+              seq 0 12 | xargs -P 2 -I{} sh -c 'LEFT={} node --experimental-transform-types --test tests/e04-contact-grid.test.mjs > "$EVIDENCE_DIR/thanks-{}.log" 2>&1' ;;
+            FRK07)
+              node --experimental-transform-types --test tests/frk07-hug-contact.test.mjs tests/batch01-contact-transition.test.mjs | tee "$EVIDENCE_DIR/contact.log" ;;
+          esac
+          case "$ROLE_ID" in
+            B02|E30|E33|FRK08|E04|FRK07) node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch01-gesture-clearance.test.mjs | tee "$EVIDENCE_DIR/clearance.log" ;;
           esac
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:

@@ -649,14 +649,22 @@ export async function decodeFighter(data: ArrayBuffer) {
                 if(!baseGrounded()){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(peak,lo,regionalWeight)}
               })
             }
-            if(canonical&&retarget&&motion&&!f.death&&!f.attacks.length&&motion.id==='FRK19'){
+            if(canonical&&retarget&&motion&&!f.death&&!f.attacks.length&&(motion.id==='E04'||motion.id==='FRK19'||motion.id==='FRK07')){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const preparePeak=(id:string,phase:number)=>()=>{const peak=composeMotion({id,phase});retarget.apply(peak,1,regionalWeight);if(!baseGrounded()){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(peak,lo,regionalWeight)}}
-              canonical.polish(motion.phase,comfort*(motion.blend?.weight??1),f.levels,preparePeak('E08',.35))
+              if(motion.id==='E04')canonical.thanks(motion.phase,comfort*(motion.blend?.weight??1),f.levels,preparePeak('E04',.48),preparePeak('M01',0))
+              else if(motion.id==='FRK07')canonical.hug(motion.phase,comfort*(motion.blend?.weight??1),f.levels)
+              else canonical.polish(motion.phase,comfort*(motion.blend?.weight??1),f.levels,preparePeak('E08',.35))
             }
             if(canonical&&motion?.gestureExit&&!f.death&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1,exit=motion.gestureExit
-              canonical.polish(exit.phase,comfort*exit.weight,f.levels)
+              if(exit.id==='E04')canonical.thanks(exit.phase,comfort*exit.weight,f.levels)
+              else if(exit.id==='FRK07')canonical.hug(exit.phase,comfort*exit.weight,f.levels)
+              else canonical.polish(exit.phase,comfort*exit.weight,f.levels)
+            }
+            if(canonical&&motion&&!f.death&&!f.attacks.some(a=>a.landed)&&['B02','E30','E33','FRK08','E04','FRK07'].includes(motion.id)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.gestureClearance(motion.id,motion.phase,comfort*(motion.blend?.weight??1),f.levels)
             }
             if(canonical&&motion?.clapExit&&!f.death&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1

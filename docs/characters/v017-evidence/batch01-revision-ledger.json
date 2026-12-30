@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "scope": "Frank first batch of 20 role-local animation refinements, not release certification",
+  "baseline": "bfc61e7c9ab75476748329283a0917e7e0823dee",
+  "firstFiveAudit": 52855985596,
+  "eighteenRoleAudit": 52859283633,
+  "offlineChestCalibration": [
+    52860613292,
+    52860991644
+  ],
+  "contactPolicy": {
+    "E04": "819 mechanically calibrated Frank growth keys with real skin contact, validated variants and runtime lookup; retain original source",
+    "FRK19": "two stable glove rubbing strokes with actual hand contact",
+    "FRK07": "for zero arm growth a measured two-sided hug; for enlarged arms deliberate attempted hug and release, without forced intersection"
+  },
+  "roleRevisions": [
+    {
+      "role": "S03",
+      "version": "0.0.2.27",
+      "status": "candidate"
+    },
+    {
+      "role": "E09",
+      "version": "0.0.2.28",
+      "status": "candidate"
+    },
+    {
+      "role": "E16",
+      "version": "0.0.2.29",
+      "status": "candidate"
+    },
+    {
+      "role": "E24",
+      "version": "0.0.2.30",
+      "status": "candidate"
+    },
+    {
+      "role": "FRK03",
+      "version": "0.0.2.31",
+      "status": "candidate"
+    },
+    {
+      "role": "E04",
+      "version": "0.0.2.32",
+      "status": "candidate"
+    },
+    {
+      "role": "FRK19",
+      "version": "0.0.2.33",
+      "status": "candidate"
+    },
+    {
+      "role": "E10",
+      "version": "0.0.2.34",
+      "status": "candidate"
+    },
+    {
+      "role": "E20",
+      "version": "0.0.2.35",
+      "status": "candidate"
+    },
+    {
+      "role": "E22",
+      "version": "0.0.2.36",
+      "status": "candidate"
+    },
+    {
+      "role": "E30",
+      "version": "0.0.2.37",
+      "status": "candidate"
+    },
+    {
+      "role": "E33",
+      "version": "0.0.2.38",
+      "status": "candidate"
+    },
+    {
+      "role": "E34",
+      "version": "0.0.2.39",
+      "status": "candidate"
+    },
+    {
+      "role": "FRK08",
+      "version": "0.0.2.40",
+      "status": "candidate"
+    },
+    {
+      "role": "FRK11",
+      "version": "0.0.2.41",
+      "status": "candidate"
+    },
+    {
+      "role": "FRK16",
+      "version": "0.0.2.42",
+      "status": "candidate"
+    },
+    {
+      "role": "FRK20",
+      "version": "0.0.2.43",
+      "status": "candidate"
+    },
+    {
+      "role": "FRK28",
+      "version": "0.0.2.44",
+      "status": "candidate"
+    },
+    {
+      "role": "B02",
+      "version": "0.0.2.45",
+      "status": "candidate"
+    },
+    {
+      "role": "FRK07",
+      "version": "0.0.2.46",
+      "status": "candidate"
+    }
+  ],
+  "releaseStatus": "NOT_CERTIFIED",
+  "macDraft": "deferred_scheduled_release_matrix_required"
+}

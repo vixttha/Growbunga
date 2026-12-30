@@ -39,5 +39,28 @@ export function createSkinFloorProbe(mesh:T.SkinnedMesh){
   }
   return min
  }
- return {minimumY}
+ // Exact extremal X index for E08 glove contact. Reuse the existing
+ // affine skin probe data without changing minimumY's arithmetic.
+ function extremeX(ids:Uint32Array,sign:number){
+  const fallback=()=>{let min=Infinity,index=-1;for(const i of ids){const x=sign*mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).x;if(x<min){min=x;index=i}}return index}
+  if(!usable||!mesh.bindMatrix.equals(bind)||!affine(mesh.bindMatrixInverse)||!affine(mesh.matrixWorld)||mesh.geometry.getAttribute('position')!==pos||mesh.geometry.getAttribute('skinIndex')!==idx||mesh.geometry.getAttribute('skinWeight')!==wt||mesh.geometry.morphAttributes.position?.length)return fallback()
+  post.multiplyMatrices(mesh.matrixWorld,mesh.bindMatrixInverse);const p=post.elements
+  const ux=p[0],uy=p[4],uz=p[8],offset=p[12]
+  for(let b=0;b<mesh.skeleton.bones.length;b++){
+   const bone=mesh.skeleton.bones[b],inv=mesh.skeleton.boneInverses[b]
+   if(!inv||!affine(bone.matrixWorld)||!affine(inv))return fallback()
+   combined.multiplyMatrices(bone.matrixWorld,inv);const a=combined.elements,j=b*4
+   rows[j]=ux*a[0]+uy*a[1]+uz*a[2];rows[j+1]=ux*a[4]+uy*a[5]+uz*a[6];rows[j+2]=ux*a[8]+uy*a[9]+uz*a[10];rows[j+3]=ux*a[12]+uy*a[13]+uz*a[14]
+  }
+  let min=Infinity,index=-1
+  for(const i of ids){
+   const b=i*3,k=i*4,x=xyz[b],y=xyz[b+1],z=xyz[b+2];let value=offset
+   for(let w=k;w<k+4;w++){const weight=weights[w];if(weight===0)continue;const j=indices[w]*4;value+=weight*(rows[j]*x+rows[j+1]*y+rows[j+2]*z+rows[j+3])}
+   value*=sign
+   if(!Number.isFinite(value))return fallback()
+   if(value<min){min=value;index=i}
+  }
+  return index
+ }
+ return {minimumY,extremeX}
 }

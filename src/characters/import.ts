@@ -538,7 +538,7 @@ export async function decodeFighter(data: ArrayBuffer) {
         model.traverse((obj) => {
           if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
         })
-        const canonical = canonicalFixture ? createCanonicalPose(root,rig,model,selected,joints,baseScale) : undefined
+        const canonical = canonicalFixture ? createCanonicalPose(root,rig,model,selected,joints,baseScale,canonicalFixture) : undefined
         let disposed = false
         const retarget=canonical?createMotionRetarget(joints):undefined
         const baseGrounded=()=>!!canonical&&canonical.minimumGroundY()>=-0.009
@@ -630,6 +630,18 @@ export async function decodeFighter(data: ArrayBuffer) {
                   retarget.apply(sampled,lo,regionalWeight)
                 }
               }
+            }
+            if(canonical&&retarget&&motion&&!f.death&&motion.id==='E08'&&!f.attacks.length){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.clap(motion.phase,comfort*(motion.blend?.weight??1),f.levels,()=>{
+                const peak=composeMotion({id:'E08',phase:.35})
+                retarget.apply(peak,1,regionalWeight)
+                if(!baseGrounded()){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(peak,lo,regionalWeight)}
+              })
+            }
+            if(canonical&&motion?.clapExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.clap(motion.clapExit.phase,comfort*motion.clapExit.weight,f.levels)
             }
             if(canonical&&motion&&!f.death&&(motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.walkExit)&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1

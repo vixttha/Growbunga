@@ -27,7 +27,7 @@ const cap=(n:number)=>Number.isFinite(n)?Math.min(12,Math.max(0,n)):0
 type Sample={mesh:T.SkinnedMesh;vertices:Uint32Array}
 type Stance={quats:T.Quaternion[];scales:T.Vector3[];headPosition:T.Vector3;rigHeight:number}
 
-export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,roots:T.Bone[],joints:T.Bone[],baseScale:number){
+export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,roots:T.Bone[],joints:T.Bone[],baseScale:number,profile?:MotionProfile){
   if(!rootNames.every((name,i)=>roots[i]?.name===name))return undefined
   const named=new Map(joints.map(b=>[b.name,b]))
   function get(n:string) {const joint=named.get(n);if(!joint)throw new Error('Canonical rig missing '+n);return joint}
@@ -312,5 +312,151 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   const walkBackward=(phase:number,amount:number,levels:readonly number[])=>walkForward(-phase,amount,levels)
   const walkStrafeLeft=(phase:number,amount:number,levels:readonly number[])=>walkForward(phase,amount,levels,true)
   const walkStrafeRight=(phase:number,amount:number,levels:readonly number[])=>walkStrafeLeft(-phase,amount,levels)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight}
+
+  // Role-local E08 contact calibration. Absolute peak rotations are derived
+  // once from the authored clap beat and actual grown glove skin, then cached
+  // per neutral growth stance. No new geometry, hit authority or source edits.
+  const clapBones=[roots[0],roots[1],...forearms]
+  const clapCache=new WeakMap<Stance,T.Quaternion[]>()
+  let handSamples:Sample[][]|undefined
+  const handVertex=new T.Vector3()
+  function handInner(i:number){
+    if(!handSamples){
+      handSamples=[[],[]]
+      model.traverse(o=>{
+        if(!(o instanceof T.SkinnedMesh))return
+        const ix=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight')
+        if(!ix||!wt)return
+        for(let k=0;k<2;k++){
+          const ids:number[]=[]
+          for(let j=0;j<ix.count;j++){
+            let w=0
+            for(let m=0;m<4;m++)if(o.skeleton.bones[ix.getComponent(j,m)]===ends[k])w+=wt.getComponent(j,m)
+            if(w>.5)ids.push(j)
+          }
+          if(ids.length)handSamples![k].push({mesh:o,vertices:Uint32Array.from(ids)})
+        }
+      })
+    }
+    const side=sides[i],best=new T.Vector3(side*Infinity,0,0)
+    for(const {mesh,vertices} of handSamples[i]){
+      const j=probes.get(mesh)!.extremeX(vertices,side)
+      if(j<0)continue
+      mesh.getVertexPosition(j,handVertex).applyMatrix4(mesh.matrixWorld)
+      if(side*handVertex.x<side*best.x)best.copy(handVertex)
+    }
+    return best
+  }
+  const pos=(b:T.Bone)=>b.getWorldPosition(new T.Vector3())
+  function armSolve(i:number,target:T.Vector3){
+    const a=roots[i],e=forearms[i],h=ends[i],A=pos(a),E=pos(e),H=pos(h)
+    const l=A.distanceTo(E),m=E.distanceTo(H),dir=target.clone().sub(A)
+    if(Math.min(l,m)<1e-6||dir.lengthSq()<1e-12)return
+    const d=Math.max(Math.abs(l-m)+.001,Math.min(l+m-.001,dir.length()))
+    dir.normalize()
+    // Bend in the original elbow plane; do not arbitrarily twist the wrist.
+    const pole=E.clone().sub(A);pole.addScaledVector(dir,-pole.dot(dir))
+    if(pole.lengthSq()<1e-8){pole.set(sides[i],-.65,.15);pole.addScaledVector(dir,-pole.dot(dir))}
+    pole.normalize()
+    const along=(l*l-m*m+d*d)/(2*d)
+    const mid=A.clone().addScaledVector(dir,along).addScaledVector(pole,Math.sqrt(Math.max(0,l*l-along*along)))
+    const goal=A.clone().addScaledVector(dir,d)
+    aimBone(a,E.sub(A),mid.sub(A))
+    root.updateMatrixWorld(true)
+    aimBone(e,pos(h).sub(pos(e)),goal.sub(pos(e)))
+    root.updateMatrixWorld(true)
+  }
+  function clap(phase:number,amount:number,levels:readonly number[],peak?:()=>void){
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const p=Math.max(0,Math.min(1,phase))
+    const ramp=(t:number)=>{const a=Math.max(0,Math.min(1,t));return a*a*(3-2*a)}
+    const envelope=p<.35?ramp((p-.18)/.17):p<.57?ramp((.57-p)/.22):p<.75?ramp((p-.57)/.18):ramp((1-p)/.25)
+    const weight=Math.max(0,Math.min(1,amount))*envelope
+    if(weight<1e-7)return
+    let target=clapCache.get(active)
+    if(!target&&peak){
+      const incoming=joints.map(b=>b.quaternion.clone())
+      peak();root.updateMatrixWorld(true)
+      const peakQ=clapBones.map(b=>b.quaternion.clone())
+      const restorePeak=()=>{clapBones.forEach((b,i)=>b.quaternion.copy(peakQ[i]));root.updateMatrixWorld(true)}
+      const diff=cap(levels[0])-cap(levels[1])
+      const left=sides[0]>0?0:1,right=1-left
+      const gap=()=>handInner(left).x-handInner(right).x
+      // The exact Frank skin has measured elbow/shoulder seam
+      // exceptions to the default target at particular integer arm sizes.
+      // These three deterministic contact presets were selected by exhaustive
+      // 13x13 arm-growth contact and strain replay; neutral template fixtures
+      // still use the generic geometry-based solver.
+      const l=cap(levels[0]),r=cap(levels[1]),key=l*13+r
+      const lowClap=profile==='frank'&&[9, 22, 23, 35, 36, 48, 49, 62, 64, 75, 76, 77, 89, 90, 102, 103, 114, 115, 116, 128, 129, 140, 141, 142, 155, 167].includes(key)
+      const highClap=profile==='frank'&&(key===10||key===88)
+      const compactClap=profile==='frank'&&(key===8||key===156||key===157)
+      if(Math.abs(diff)<.5&&!lowClap&&!highClap&&!compactClap){
+        // Equal arm lengths: just swing shoulders inward, preserving elbows
+        // and wrist orientation relative to the arm. This substantially
+        // reduces deformation strain versus forcing both wrists to a point.
+        // Evaluate the rigid shoulder swing on sampled actual peak vertices
+        // first, then verify the real skinned result. Mixed-weight seam
+        // vertices are accounted for by the exact fallback.
+        handInner(0);handInner(1)
+        const pivots=roots.slice(0,2).map(pos)
+        const points=handSamples!.map(samples=>samples.flatMap(({mesh,vertices})=>Array.from(vertices,j=>mesh.getVertexPosition(j,new T.Vector3()).applyMatrix4(mesh.matrixWorld))))
+        const projected=(angle:number)=>{
+          const extremum=points.map((ps,i)=>{
+            const pivot=pivots[i],c=Math.cos(angle),v=Math.sin(-sides[i]*angle)
+            let min=Infinity;for(const p of ps)min=Math.min(min,sides[i]*(pivot.x+c*(p.x-pivot.x)+v*(p.z-pivot.z)))
+            return min
+          })
+          return extremum[0]+extremum[1]
+        }
+        const yaw=(angle:number)=>{restorePeak();for(let i=0;i<2;i++)globalTurn(roots[i],up,-sides[i]*angle);root.updateMatrixWorld(true)}
+        let lo=0,hi=1.4
+        for(let n=0;n<15;n++){const mid=(lo+hi)*.5;if(projected(mid)>=.006)lo=mid;else hi=mid}
+        yaw(lo)
+        if(gap()<.003||gap()>.012){
+          lo=0;hi=1.4
+          for(let n=0;n<15;n++){const mid=(lo+hi)*.5;yaw(mid);if(gap()>=.006)lo=mid;else hi=mid}
+          yaw(lo)
+        }
+      }else{
+        const width=pos(roots[0]).distanceTo(pos(roots[1])),scale=width/.685
+        const center=pos(roots[0]).add(pos(roots[1])).multiplyScalar(.5)
+        const [x,y,z,reach]=lowClap?[.035,.30,.55,.02]:highClap?[.029,.25,.62,.01]:compactClap?[.02,.10,.55,.015]:[.029,.14,.62,0]
+        const centerX=center.x-x*diff*scale
+        const baseY=center.y-y*scale,baseZ=(z+reach*Math.min(l,r))*scale
+        // A shorter template may need the contact target closer to the
+        // shoulders. Ordered bounded fallback, evaluated on actual skin.
+        let best=Infinity,bestQ=peakQ
+        for(const [dy,dz] of [[0,0],[.05,-.07],[.1,-.14],[.15,-.21]]){
+          restorePeak()
+          const point=new T.Vector3(centerX,baseY+dy*scale,baseZ+dz*scale)
+          for(let iter=0;iter<8;iter++)for(let i=0;i<2;i++){
+            const inner=handInner(i)
+            if(!Number.isFinite(inner.x))continue
+            const desired=point.clone().add(new T.Vector3(sides[i]*.003,0,0))
+            armSolve(i,pos(ends[i]).add(desired.sub(inner)))
+          }
+          const a=handInner(left),b=handInner(right),separation=a.x-b.x
+          const score=a.distanceTo(b)+Math.max(0,-separation)*5+Math.max(0,-.009-minimumGroundY())*10
+          if(score<best){best=score;bestQ=clapBones.map(b=>b.quaternion.clone())}
+          if(separation>=0&&a.distanceTo(b)<.02&&minimumGroundY()>=-.009)break
+        }
+        clapBones.forEach((b,i)=>b.quaternion.copy(bestQ[i]));root.updateMatrixWorld(true)
+      }
+      target=clapBones.map(b=>b.quaternion.clone());clapCache.set(active,target)
+      joints.forEach((b,i)=>b.quaternion.copy(incoming[i]));root.updateMatrixWorld(true)
+    }
+    if(!target)return
+    const base=clapBones.map(b=>b.quaternion.clone())
+    const apply=(w:number)=>{clapBones.forEach((b,i)=>b.quaternion.copy(base[i]).slerp(target![i],w));root.updateMatrixWorld(true)}
+    apply(weight)
+    // Only reduce the correction if it violates the established floor or
+    // hand-plane limit; do not silently move the character's root.
+    if(minimumGroundY()<-.009||handInner(sides[0]>0?0:1).x-handInner(sides[0]>0?1:0).x<-.003){
+      let lo=0,hi=weight
+      for(let n=0;n<8;n++){const mid=(lo+hi)*.5;apply(mid);if(minimumGroundY()>=-.009&&handInner(sides[0]>0?0:1).x-handInner(sides[0]>0?1:0).x>=-.003)lo=mid;else hi=mid}
+      apply(lo)
+    }
+  }
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,clap}
 }

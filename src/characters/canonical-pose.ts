@@ -1082,5 +1082,20 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
+  // FRK19 keeps the calibrated glove contact closed during a pair of
+  // alternating wrist rolls. The authored head performance is retained.
+  function polish(phase:number,amount:number,levels:readonly number[],peak?:()=>void){
+    if(!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const p=Math.max(0,Math.min(1,phase)),ramp=(t:number)=>{const a=Math.max(0,Math.min(1,t));return a*a*(3-2*a)}
+    const envelope=p<.34?ramp((p-.12)/.22):p<=.76?1:ramp((.96-p)/.20),w=Math.max(0,Math.min(1,amount))*envelope
+    if(w<1e-7)return
+    clap(.35,w,levels,peak)
+    const right=sides[0]<0?0:1,left=1-right,hand=ends[right],start=hand.quaternion.clone(),direction=pos(hand).sub(pos(forearms[right])).normalize(),roll=.20*Math.sin((p-.34)*Math.PI*4/.42)*w
+    const apply=(factor:number)=>{hand.quaternion.copy(start);globalTurn(hand,direction,roll*factor);root.updateMatrixWorld(true)}
+    apply(1)
+    const gap=()=>handInner(left).x-handInner(right).x
+    if(gap()<-.003||gap()>.012||minimumGroundY()<-.0091){let lo=0,hi=1;for(let i=0;i<8;i++){const m=(lo+hi)/2;apply(m);if(gap()>=-.003&&gap()<=.012&&minimumGroundY()>=-.0091)lo=m;else hi=m}apply(lo)}
+  }
+
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,polish}
 }

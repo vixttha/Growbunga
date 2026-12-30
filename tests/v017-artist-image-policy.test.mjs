@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {motionRoles} from '../src/characters/motion-foundation.ts'
-import {artistSignatureCount,expectedArtistImageKeys,verifyArtistImageKeys,decodeArtistPng} from './artist-image-policy.mjs'
+import {artistSignatureCount,expectedArtistImageKeys,verifyArtistImageKeys,expectedArtistRowKeys,verifyArtistRows,decodeArtistPng} from './artist-image-policy.mjs'
+import {artistSamplePlan} from './artist-sample-plan.mjs'
+import {build} from 'esbuild'
 test('A14 image-name gate matches actual implemented signature registry, not stale 16 limit',()=>{
  const ids=Object.keys(motionRoles).filter(id=>id.startsWith('FRK')).sort()
  assert.deepEqual(ids,Array.from({length:artistSignatureCount},(_,i)=>'FRK'+String(i+1).padStart(2,'0')))
@@ -44,4 +46,22 @@ test('artifact witness rejects non PNG, truncated and wrong size payloads',()=>{
  const url=b=>'data:image/png;base64,'+b.toString('base64')
  assert.deepEqual(decodeArtistPng(url(header)),header)
  header.writeUInt32BE(128,16);assert.throws(()=>decodeArtistPng(url(header)))
+})
+
+test('actual artist sample plan matches every expected role, phase, growth and camera',()=>{
+ for(const [name,n] of [['Frank',23],['Frank',30],['GB-T01',30]]){
+  const plan=artistSamplePlan(name==='Frank',n)
+  const rows=plan.flatMap(([id,phase])=>[false,true].flatMap(grown=>['front','side','back'].map(orient=>({id,phase,grown,orient}))))
+  const expected=expectedArtistRowKeys(name,n).length
+  assert.equal(rows.length,expected)
+  assert.equal(verifyArtistRows(name,rows,n),expected)
+  assert.throws(()=>verifyArtistRows(name,rows.slice(1),n),/Missing or unexpected/)
+  assert.throws(()=>verifyArtistRows(name,[...rows,rows[0]],n),/Duplicate/)
+  assert.throws(()=>verifyArtistRows(name,[{...rows[0],phase:.123},...rows.slice(1)],n),/Missing or unexpected/)
+ }
+})
+
+test('artist browser witness bundles without Node-only dependencies',async()=>{
+ const result=await build({entryPoints:['tests/v017-artist-witness-entry.ts'],bundle:true,write:false,format:'iife'})
+ assert.equal(result.errors.length,0);assert.ok(result.outputFiles[0].text.length>10000)
 })

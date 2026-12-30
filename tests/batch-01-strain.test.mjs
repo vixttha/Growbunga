@@ -19,7 +19,7 @@ const refs=profiles.map(levels=>{f.levels=levels;c.poseMotion(f,{id:'M01',phase:
 for(const id of roles)test(`${id} dense same-growth skin envelope`,()=>{
  const failures=[];
  for(const [n,levels] of profiles.entries())for(const phase of phases){f.levels=levels;c.poseMotion(f,{id,phase});c.root.updateMatrixWorld(true);let maximum=0,stretch=0,rank=0,count=0;
- for(const {o,edges} of refs[n]){const p=points(o);for(const [a,b,d] of edges){const r=length(p,a,b)/d;maximum=Math.max(maximum,r);stretch+=r>2;rank+=r<=1.65;count++}}
+ for(const {o,edges} of refs[n]){const p=points(o);for(const [a,b,d] of edges){const r=length(p,a,b)/d;maximum=Math.max(maximum,r);stretch+=r>2;rank+=r<=1.65;count++;}}
  if(maximum>4||stretch>100||rank<Math.floor(count*.99)+1)failures.push({levels,phase,maximum,stretch,p99Pass:rank>=Math.floor(count*.99)+1});
  }
  assert.equal(failures.length,0,JSON.stringify({role:id,failures}));

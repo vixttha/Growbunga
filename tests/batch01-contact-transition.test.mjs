@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {decodeFighter,guessJoints} from '../src/characters/import.ts'
-import {Fighter} from '../src/game/arena.ts'
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}})
 
 test('E04, FRK07 and FRK19 contact exit blends into movement and accepted attack without post-impact override',async()=>{

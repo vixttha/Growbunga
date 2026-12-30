@@ -15,7 +15,6 @@ jobs:
         role: [S03, E09, E16, FRK03, FRK11, E33, E34, E10, E20, E24, E30, FRK16, FRK19, FRK20, FRK28, B02, E04, E22, FRK07, FRK08]
     env:
       ROLE_ID: ${{ matrix.role }}
-      EVIDENCE_DIR: ${{ runner.temp }}/animation-batch-role
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -24,6 +23,8 @@ jobs:
         with:
           node-version: '24.24.0'
           package-manager-cache: false
+      - name: Set isolated evidence path
+        run: echo "EVIDENCE_DIR=$RUNNER_TEMP/animation-batch-role" >> "$GITHUB_ENV"
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - name: Verify exact role dense growth and actual skin
@@ -41,6 +42,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: role-${{ matrix.role }}
-          path: ${{ env.EVIDENCE_DIR }}
+          path: ${{ runner.temp }}/animation-batch-role
           if-no-files-found: error
           retention-days: 2

@@ -28,7 +28,7 @@ test('E11 active revision preserves the immutable original authored registry and
     assert.equal(r.keys[3][1].LeftFoot[0], 8);
     assert.equal(r.keys[4][1].RightFoot[0], 8);
     for (const [id, role] of Object.entries(motionRoles))
-        if (id !== 'E11' && id !== 'E15' && id !== 'E23' && id !== 'E27')
+        if (id !== 'E11' && id !== 'E15' && id !== 'E23' && id !== 'E27' && id !== 'E32')
             assert.equal(motionSourceForRole(id), motionSources[role.source], id);
     assert.throws(() => motionSourceForRole('constructor'), /Invalid/);
 });

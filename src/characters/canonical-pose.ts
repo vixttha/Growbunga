@@ -359,7 +359,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   // M09 reconstructs the incoming directional shoe placement on demand.
   // A stop is a sequential two-foot settle at the unchanged simulation root.
   // The callback is deterministic, not a cache of the last rendered frame.
-  const walkStop=(phase:number,amount:number,levels:readonly number[],direction:NonNullable<MotionSnapshot['direction']>='forward',sampleFrom?:()=>void,stationarySide?:0|1,style?:'weighIn'|'march'|'balance')=>{
+  const walkStop=(phase:number,amount:number,levels:readonly number[],direction:NonNullable<MotionSnapshot['direction']>='forward',sampleFrom?:()=>void,stationarySide?:0|1,style?:'weighIn'|'march'|'balance'|'parade')=>{
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const p=Math.max(0,Math.min(1,phase)),weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8||p>=1)return
@@ -404,7 +404,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       hip.quaternion.copy(seed[0]);shin.quaternion.copy(seed[1]);foot.quaternion.copy(seed[2])
       root.updateMatrixWorld(true)
       if(raw>=1-1e-8)continue
-      const lift=(style==='balance'?.045-.013*bias:style==='march'?.050-.017*bias:style==='weighIn'?.046-.015*bias:stationarySide===undefined?.055:.040-.015*bias)*Math.sin(Math.PI*raw)**1.4
+      const lift=(style==='balance'?.045-.013*bias:style==='march'?.050-.017*bias:style==='parade'?.046-.014*bias:style==='weighIn'?.046-.015*bias:stationarySide===undefined?.055:.040-.015*bias)*Math.sin(Math.PI*raw)**1.4
       const target=from[i].clone().lerp(to[i],t);target.y+=lift
       // A widened moving-foot arc keeps grown toe boxes from squeezing across the other shoe.
       if(stationarySide===undefined)target.x+=legSides[i]*bias*(.045*Math.sin(Math.PI*raw)**2+.010*Math.sin(Math.PI*p)**2)
@@ -540,6 +540,35 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     const envelope=smooth(p/.12)*smooth((1-p)/.12)*Math.max(0,Math.min(1,amount))
     for(let j=0;j<2;j++){
       const growth=smooth((cap(levels[j])-4)/8),angle=.33*growth*envelope
+      if(angle>1e-8){root.updateMatrixWorld(true);globalTurn(roots[j],zAxis,sides[j]*angle)}
+    }
+  }
+
+  // E32: four short, distinctly timed steps under the original torso and
+  // head turn cues. The opposite shoe and the authoritative root stay planted.
+  const paradeSteps=(phase:number,amount:number,levels:readonly number[])=>{
+    if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
+    const p=Math.max(0,Math.min(1,phase))
+    // Explicit double-support dwell separates the two cycles: a 1% phase
+    // sample on either side of the center must be an actual plant, not a
+    // near-zero IK solve that snaps a grown ankle into an alternate bend.
+    if(p<.505||p>.525){
+      const knots=p<.505?[[0,0],[.20,.22],[.31,.5],[.42,.78],[.505,1]]:[[.525,0],[.61,.22],[.705,.5],[.80,.78],[1,1]]
+      const i=knots.findIndex((k,index)=>index<knots.length-1&&p>=k[0]&&p<=knots[index+1][0])
+      if(i>=0){
+        const a=knots[i],b=knots[i+1],mapped=a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])
+        walkStop(mapped,amount,levels,'left',()=>{
+          for(let j=0;j<2;j++){roots[j+2].quaternion.copy(active!.quats[j+2]);lowerLegs[j].quaternion.copy(active!.quats[j+7]);feet[j].quaternion.copy(active!.quats[j+9])}
+          rig.position.y=active!.rigHeight
+        },0,'parade')
+      }
+    }
+    // Open only the grown shoulders during the active parade. This avoids
+    // the observed giant glove/sneaker intersections without a neutral offset.
+    const smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
+    const envelope=smooth(p/.12)*smooth((1-p)/.14)*Math.max(0,Math.min(1,amount))
+    for(let j=0;j<2;j++){
+      const angle=.38*smooth((cap(levels[j])-4)/8)*envelope
       if(angle>1e-8){root.updateMatrixWorld(true);globalTurn(roots[j],zAxis,sides[j]*angle)}
     }
   }
@@ -1005,5 +1034,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause}
 }

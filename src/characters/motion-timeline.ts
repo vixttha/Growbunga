@@ -99,7 +99,18 @@ export class MotionTimeline {
       if(directionTransitions.has(e.transition))e.transition='settled'
       if(!f.attacks.length&&!f.death&&!this.hits.has(f.id)&&f.stun<=0&&winner!==f){
        if(previous==='forward'&&(next==='left'||next==='right')){e.transition=next==='left'?'forwardToLeft':'forwardToRight';e.start=now
-        if(next==='left'&&profileOf(f,context)){const prior=e.selection;turnStarted=true;e.turnPhase=0;e.turnFrom={id:prior.id,phase:prior.phase,amount:(prior.startExit&&prior.id!=='M02'?1:prior.blend?.weight??1)*(prior.walkAmount??1),pose:composeMotion(prior),startDirection:prior.startDirection,startExit:prior.startExit,walkExit:prior.walkExit}}
+        if(profileOf(f,context)){
+         const prior=e.selection;turnStarted=true
+         // A full-weight outgoing right turn is already the visible support
+         // pose. Resume its original source and phase rather than nesting it.
+         if(next==='right'&&prior.turnExit?.right&&prior.turnExit.weight>=1-1e-8){e.turnPhase=prior.turnExit.phase;e.turnFrom=prior.turnExit.from}
+         else{
+          let depth=0,edge=next==='right'?prior.turnExit:undefined
+          while(edge&&depth<4){depth++;edge=edge.from?.priorTurnExit}
+          if(edge){e.transition='settled';e.turnPhase=undefined;e.turnFrom=undefined}
+          else{e.turnPhase=0;e.turnFrom={id:prior.id,phase:prior.phase,amount:(prior.startExit&&prior.id!=='M02'?1:prior.blend?.weight??1)*(prior.walkAmount??1),pose:composeMotion(prior),startDirection:prior.startDirection,startExit:prior.startExit,walkExit:prior.walkExit,...(next==='right'&&prior.turnExit?{priorTurnExit:prior.turnExit}:{})}}
+         }
+        }
        }
        if(previous==='back'&&(next==='left'||next==='right')){e.transition=next==='left'?'backToLeft':'backToRight';e.start=now}
       }
@@ -193,10 +204,11 @@ export class MotionTimeline {
     }
     phase=e.startPhase
    }
-   if(e.transition==='forwardToLeft'&&walkProfile){
+   if((e.transition==='forwardToLeft'||e.transition==='forwardToRight')&&walkProfile){
+    const directedTurn=e.transition==='forwardToLeft'?lateralTravel:-lateralTravel
     if(!sameSession||waveChanged||practiceReset){e.transition='settled';e.turnPhase=undefined;e.turnFrom=undefined}
-    else if(!turnStarted&&dt>0&&lateralTravel>1e-7&&lateralTravel<=Math.min(dt,.5)*12)e.turnPhase=Math.min(1,(e.turnPhase??0)+lateralTravel/forwardLeftTurnDistance(f.levels))
-    if(e.transition==='forwardToLeft')phase=e.turnPhase??0
+    else if(!turnStarted&&dt>0&&directedTurn>1e-7&&directedTurn<=Math.min(dt,.5)*12)e.turnPhase=Math.min(1,(e.turnPhase??0)+directedTurn/forwardLeftTurnDistance(f.levels))
+    if(e.transition==='forwardToLeft'||e.transition==='forwardToRight')phase=e.turnPhase??0
    }
    const quiet=now-e.idleAt,curious=quiet>=4?(quiet-4)%8:Infinity
    let primary=selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:e.wonAt===undefined?now:now-e.wonAt,direction:e.direction,attacks:f.attacks,death:f.death,win:winner===f,hit:hit?{part:hit.part,stomp:hit.stomp,phase:(now-hit.at)/.25}:undefined,transition:{kind:e.transition,phase},curiousPhase:curious<.65?curious/.65:undefined})
@@ -208,7 +220,7 @@ export class MotionTimeline {
    // M03/M04 are presentation-only and follow actual directional translation, not
    // Fighter.walk (which advances even when the arena clamps movement).
    if(primary.id==='M02'&&walkProfile)primary={...primary,startDirection:e.direction}
-   if(primary.id==='M18'&&walkProfile)primary={...primary,turnFrom:e.turnFrom}
+   if((primary.id==='M18'||primary.id==='M19')&&walkProfile)primary={...primary,turnFrom:e.turnFrom}
    if(primary.id==='M09'&&walkProfile)primary={...primary,stopDirection:e.direction,stopFrom:e.stopFrom}
    if((primary.id==='M03'||primary.id==='M04'||primary.id==='M05'||primary.id==='M06'||primary.id==='M10'||primary.id==='M11'||primary.id==='M12'||primary.id==='M13')&&walkProfile){
     const directedTravel = primary.id==='M13' ? (-lateralTravel-travel)/Math.SQRT2 : primary.id==='M12' ? (lateralTravel-travel)/Math.SQRT2 : primary.id==='M11' ? (travel-lateralTravel)/Math.SQRT2 : primary.id==='M10' ? (travel+lateralTravel)/Math.SQRT2 : primary.id==='M06' ? -lateralTravel : primary.id==='M05' ? lateralTravel : primary.id==='M04' ? -travel : travel
@@ -268,9 +280,9 @@ export class MotionTimeline {
         : (!targetWalk ? e.selection.walkExit : undefined))
       : undefined
     const turnExit=walkProfile&&!f.death&&target.id!=='M09'
-      ? e.selection.id==='M18'&&target.id!=='M18'
-        ? {phase:e.selection.phase,weight:1,from:e.selection.turnFrom}
-        : target.id!=='M18'?e.selection.turnExit:undefined
+      ? (e.selection.id==='M18'||e.selection.id==='M19')&&target.id!==e.selection.id
+        ? {phase:e.selection.phase,weight:1,from:e.selection.turnFrom,...(e.selection.id==='M19'?{right:true as const}:{})}
+        : target.id!=='M18'&&target.id!=='M19'?e.selection.turnExit:undefined
       : undefined
     const startExit=walkProfile&&!f.death
       ? e.selection.id==='M02'&&e.selection.startDirection&&target.id!=='M02'

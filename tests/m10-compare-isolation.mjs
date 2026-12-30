@@ -12,7 +12,7 @@ for(const name of models){
  assert.deepEqual(Object.keys(q),keys)
  const ids=new Set()
  for(const key of keys){
-  const [id,phase]=JSON.parse(key);ids.add(id)
+  const [id]=JSON.parse(key);ids.add(id)
   assert.match(p[key],/^[a-f0-9]{64}$/);assert.match(q[key],/^[a-f0-9]{64}$/)
   if(id==='M10'){assert.notEqual(q[key],p[key],name+' M10 unchanged '+key);changed++}
   else{assert.equal(q[key],p[key],name+' unchanged pose differs '+key);if(id==='M10')targetEndpoints++;else unchanged++}

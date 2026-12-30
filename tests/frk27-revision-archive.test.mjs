@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {motionRoles,motionSources,motionRevisions,motionSourceForRole} from '../src/characters/motion-foundation.ts';
 test('FRK27 festival footwork preserves all archived sources and other revisions',()=>{
- assert.deepEqual(Object.keys(motionRevisions),['E11','E15','E23','E27','E32','FRK22','FRK27']);
+ assert.deepEqual(Object.keys(motionRevisions).filter(id=>['0.0.2.20','0.0.2.21','0.0.2.22','0.0.2.23','0.0.2.24','0.0.2.25','0.0.2.26'].includes(motionRevisions[id].version)),['E11','E15','E23','E27','E32','FRK22','FRK27']);
  const r=motionRevisions.FRK27,base=motionSources.frank_festival_footwork;
  assert.equal(r.version,'0.0.2.26');assert.equal(r.originalSource,'frank_festival_footwork');assert.equal(motionRoles.FRK27.source,r.originalSource);
  assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.keys)&&Object.isFrozen(base));

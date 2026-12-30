@@ -1,0 +1,46 @@
+name: Animation batch 01 individual role evidence
+on:
+  push:
+    branches: ['animation/v017-batch-01-candidate']
+permissions:
+  contents: read
+jobs:
+  role:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        role: [S03, E09, E16, FRK03, FRK11, E33, E34, E10, E20, E24, E30, FRK16, FRK19, FRK20, FRK28, B02, E04, E22, FRK07, FRK08]
+    env:
+      ROLE_ID: ${{ matrix.role }}
+      EVIDENCE_DIR: ${{ runner.temp }}/animation-batch-role
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Verify exact role dense growth and actual skin
+        run: |
+          set -o pipefail
+          mkdir -p "$EVIDENCE_DIR"
+          node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} dense" tests/batch-01-strain.test.mjs | tee "$EVIDENCE_DIR/strain.log"
+      - name: Render actual production pose implementation from four fixed views
+        run: node tests/batch-01-browser.mjs "$EVIDENCE_DIR"
+      - name: Record source and artifact identities
+        run: |
+          git rev-parse HEAD > "$EVIDENCE_DIR/source.txt"
+          printf '%s\n%s\n%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$ROLE_ID" > "$EVIDENCE_DIR/run.txt"
+          (cd "$EVIDENCE_DIR" && sha256sum "$ROLE_ID.png" rows.json strain.log source.txt run.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: role-${{ matrix.role }}
+          path: ${{ env.EVIDENCE_DIR }}
+          if-no-files-found: error
+          retention-days: 2

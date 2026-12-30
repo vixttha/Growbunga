@@ -98,7 +98,15 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
 // The original registry and source archive are immutable historical evidence.
 // Approved one-role revisions are explicit active choreography overlays, not
 // edits to old source payloads or changes to the role registry.
+// Local shoulder-pitch correction for the five reproduced celebration seam failures.
+// Preserve timing, elbow articulation, torso, yaw and the archived source keys.
+const shoulderPitch = (keys:Source,factor:number):Source => freezeSource(keys.map(([t,pose]):Key=>[t,Object.fromEntries(Object.entries(pose).map(([joint,a])=>[joint,/^(?:Left|Right)UpperArm$/.test(joint)?[a[0]*factor,a[1],a[2]] as const:a]))]))
 export const motionRevisions:Readonly<Record<string,Readonly<{version:string;originalSource:string;keys:Source}>>>=Object.freeze({
+ S03:Object.freeze({version:'0.0.2.27',originalSource:'victory',keys:shoulderPitch(motionSources.victory,.69)}),
+ E09:Object.freeze({version:'0.0.2.28',originalSource:'emote_cheer',keys:shoulderPitch(motionSources.emote_cheer,.72)}),
+ E16:Object.freeze({version:'0.0.2.29',originalSource:'emote_surprise',keys:shoulderPitch(motionSources.emote_surprise,.82)}),
+ E24:Object.freeze({version:'0.0.2.30',originalSource:'emote_flourish',keys:shoulderPitch(motionSources.emote_flourish,.9)}),
+ FRK03:Object.freeze({version:'0.0.2.31',originalSource:'frank_snack_champion',keys:shoulderPitch(motionSources.frank_snack_champion,.85)}),
  E11:Object.freeze({version:'0.0.2.20',originalSource:'emote_shuffle',keys:freezeSource(motionSources.emote_shuffle.map(([t,pose]):Key=>t===.53?[t,{...pose,LeftUpperLeg:[-14,0,4],LeftLowerLeg:[19,0,0],LeftFoot:[8,0,0]}]:t===.72?[t,{...pose,RightUpperLeg:[-12,0,-4],RightLowerLeg:[17,0,0],RightFoot:[8,0,0]}]:[t,pose]))}),
  E15:Object.freeze({version:'0.0.2.21',originalSource:'emote_toe_tap',keys:freezeSource(motionSources.emote_toe_tap.map(([t,pose]):Key=>[t,Object.fromEntries(Object.entries(pose).filter(([joint])=>!/^Right(?:UpperLeg|LowerLeg|Foot|Toe)$/.test(joint)))]))}),
  E23:Object.freeze({version:'0.0.2.22',originalSource:'emote_march',keys:freezeSource(motionSources.emote_march.map(([t,pose]):Key=>[t,Object.fromEntries(Object.entries(pose).filter(([joint])=>!/^(?:Left|Right)(?:UpperLeg|LowerLeg|Foot|Toe)$/.test(joint)))]))}),

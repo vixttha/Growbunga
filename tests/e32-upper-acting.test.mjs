@@ -20,5 +20,5 @@ test('E32 preserves readable alternating torso turn and head cue on four parade 
    const [left,right,returnLeft,last]=result;
    assert.ok(left[0]<=-(neutral?4.5:3)&&right[0]>=(neutral?6:4)&&returnLeft[0]<=-(neutral?3.5:2.5)&&right[1]>right[0]+1&&last[1]<-1,JSON.stringify({levels,result}));
   }
- }finally{c.dispose();a.dispose()}
+ }finally{c.dispose();a.dispose();}
 });

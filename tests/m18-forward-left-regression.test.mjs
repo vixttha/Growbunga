@@ -98,7 +98,7 @@ test('M18 hands off to settled left gait, early stop and accepted attack without
  const pose=(f,s)=>{const old=JSON.stringify(f);c.poseMotion(f,s);c.root.updateMatrixWorld(true);assert.equal(JSON.stringify(f),old);const r=c.root.getWorldPosition(new T.Vector3());return feet.map(b=>b.getWorldPosition(new T.Vector3()).sub(r))}
  try{for(const levels of [[0,0,0,0,0],[12,4,8,12,4]])for(const end of ['gait','stop','attack','reverse']){
   const {arena,f,timeline,ctx,step}=setup('Survival',levels);let s
-  for(let i=0;i<30;i++)s=step(0,1);s=step(1,0);assert.equal(s.id,'M18')
+  for(let i=0;i<30;i++)step(0,1);s=step(1,0);assert.equal(s.id,'M18')
   for(let i=0;i<3;i++)s=step(levels[2]===levels[3]?1:.25,0)
   const zero=s;timeline.update(arena.visualFighters,0,undefined,ctx());assert.deepEqual(timeline.selection(f),zero)
   let prior=pose(f,s)

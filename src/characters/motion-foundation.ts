@@ -95,6 +95,19 @@ export const motionRoles:Readonly<Record<string,Role>>=Object.freeze({
  S08:role('boss_salute'),S09:role('race_finale'),S10:role('survival_nod'),S11:role('retry_ready'),
  U01:role('unlock_momentum'),U02:role('unlock_crowd'),U03:role('unlock_finale'),U04:role('unlock_stomp')
 })
+// The original registry and source archive are immutable historical evidence.
+// Approved one-role revisions are explicit active choreography overlays, not
+// edits to old source payloads or changes to the role registry.
+export const motionRevisions:Readonly<Record<string,Readonly<{version:string;originalSource:string;keys:Source}>>>=Object.freeze({
+ E11:Object.freeze({version:'0.0.2.20',originalSource:'emote_shuffle',keys:freezeSource(motionSources.emote_shuffle.map(([t,pose]):Key=>t===.53?[t,{...pose,LeftUpperLeg:[-14,0,4],LeftLowerLeg:[19,0,0],LeftFoot:[8,0,0]}]:t===.72?[t,{...pose,RightUpperLeg:[-12,0,-4],RightLowerLeg:[17,0,0],RightFoot:[8,0,0]}]:[t,pose]))})
+})
+export function motionSourceForRole(id:string):Source{
+ const r=Object.hasOwn(motionRoles,id)?motionRoles[id]:undefined
+ if(!r)throw new Error('Invalid authored motion request')
+ const revised=Object.hasOwn(motionRevisions,id)?motionRevisions[id]:undefined
+ if(revised&&revised.originalSource!==r.source)throw new Error('Motion revision source mismatch')
+ return revised?.keys??motionSources[r.source]
+}
 const rad=Math.PI/180
 const toQuat=(a:Angles|undefined)=>a?new Quaternion().setFromEuler(new Euler(a[0]*rad,a[1]*rad,a[2]*rad,'XYZ')):new Quaternion()
 function mirrored(n:string){return n.startsWith('Left')?'Right'+n.slice(4):n.startsWith('Right')?'Left'+n.slice(5):n}
@@ -102,7 +115,7 @@ export type MotionPose=Readonly<Record<string,readonly [number,number,number,num
 export function sampleMotion(id:string,phase:number):MotionPose{
  const r=Object.hasOwn(motionRoles,id)?motionRoles[id]:undefined
  if(!r||r.method==='procedural'||!Number.isFinite(phase))throw new Error('Invalid authored motion request')
- const keys=motionSources[r.source], t=r.mode==='H'?0:r.mode==='L'?((phase%1)+1)%1:Math.min(1,Math.max(0,phase))
+ const keys=motionSourceForRole(id), t=r.mode==='H'?0:r.mode==='L'?((phase%1)+1)%1:Math.min(1,Math.max(0,phase))
  let index=0
  while(index<keys.length-2&&t>keys[index+1][0])index++
  const [a,p]=keys[index], [b,q]=keys[index+1],u=(t-a)/(b-a)

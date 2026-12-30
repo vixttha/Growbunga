@@ -492,7 +492,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     for(const {mesh,vertices} of turnSoles[i])for(const j of vertices){center.add(mesh.getVertexPosition(j,soleV).applyMatrix4(mesh.matrixWorld));count++}
     return count?center.divideScalar(count):feet[i].getWorldPosition(center)
   }
-  const walkForwardTurn=(phase:number,amount:number,levels:readonly number[],sampleFrom: (()=>void)|undefined,sign:1|-1)=>{
+  const walkForwardTurn=(phase:number,amount:number,levels:readonly number[],sampleFrom: (()=>void)|undefined,sign:1|-1,back=false)=>{
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount))return
     const p=Math.max(0,Math.min(1,phase)),weight=Math.max(0,Math.min(1,amount))
     if(weight<=1e-8)return
@@ -500,9 +500,9 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     const current=joints.map(b=>b.quaternion.clone()),currentHeight=rig.position.y
     const incoming=gaitBones.map(b=>b.quaternion.clone())
     const bias=Math.min(1,Math.max(cap(levels[2]),cap(levels[3]))/2)
-    if(sign===-1&&!turnSoles)turnSoleCentroid(0)
+    if((sign===-1||back)&&!turnSoles)turnSoleCentroid(0)
     if(sampleFrom)sampleFrom()
-    else if(bias===0)walkStart(1,1,levels,'forward')
+    else if(bias===0)walkStart(1,1,levels,back?'back':'forward')
     else {
       for(let i=0;i<2;i++){
         roots[i+2].quaternion.copy(active.quats[i+2])
@@ -510,13 +510,13 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
         feet[i].quaternion.copy(active.quats[i+9])
       }
       rig.position.y=active.rigHeight
-      walkForward(0,.16,levels)
+      if(back)walkBackward(0,.16,levels);else walkForward(0,.16,levels)
     }
     root.updateMatrixWorld(true)
     const prior=gaitBones.map(b=>b.quaternion.clone()),priorHeight=rig.position.y
     const from=feet.map(b=>b.getWorldPosition(new T.Vector3())),fromQ=feet.map(b=>b.getWorldQuaternion(new T.Quaternion()))
     const fromFloor=feet.map((_,i)=>minY(i+2))
-    const fromSole=sign===-1&&Math.max(cap(levels[2]),cap(levels[3]))>=5&&sampleFrom?feet.map((_,i)=>turnSoleCentroid(i)):undefined
+    const fromSole=(sign===-1||back)&&Math.max(cap(levels[2]),cap(levels[3]))>=5&&sampleFrom?feet.map((_,i)=>turnSoleCentroid(i)):undefined
     joints.forEach((b,i)=>b.quaternion.copy(current[i]))
     rig.position.y=currentHeight
     if(p<=1e-8){
@@ -543,7 +543,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     const neutral=gaitBones.map(b=>b.quaternion.clone()),destinationHeight=rig.position.y
     const to=feet.map(b=>b.getWorldPosition(new T.Vector3())),toQ=feet.map(b=>b.getWorldQuaternion(new T.Quaternion()))
     const toFloor=feet.map((_,i)=>minY(i+2))
-    const toSole=sign===-1&&Math.max(cap(levels[2]),cap(levels[3]))>=5&&sampleFrom?feet.map((_,i)=>turnSoleCentroid(i)):undefined
+    const toSole=(sign===-1||back)&&Math.max(cap(levels[2]),cap(levels[3]))>=5&&sampleFrom?feet.map((_,i)=>turnSoleCentroid(i)):undefined
     if(p>=1-1e-8){
       joints.forEach((b,i)=>b.quaternion.copy(current[i]))
       gaitBones.forEach((b,i)=>b.quaternion.copy(incoming[i]).slerp(neutral[i],weight))
@@ -554,7 +554,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     // Choose the already-grounded support, with a stable tie-break. The
     // second shoe is placed at its final lateral plant plus the remaining
     // root travel, so its world-space anchor does not skate after landing.
-    const distance=sampleFrom?forwardLeftTurnDistance(levels):FORWARD_LEFT_TURN_DISTANCE*(1-.68*bias)*(sign===-1&&bias>0?.5:1),transfer=sign===-1&&Math.max(cap(levels[2]),cap(levels[3]))>=5&&sampleFrom?.65:.5,half=distance*transfer
+    const distance=sampleFrom?forwardLeftTurnDistance(levels):FORWARD_LEFT_TURN_DISTANCE*(1-.68*bias)*(sign===-1&&bias>0?.5:1),transfer=(sign===-1||back)&&Math.max(cap(levels[2]),cap(levels[3]))>=5&&sampleFrom?.65:.5,half=distance*transfer
     rig.position.y=priorHeight+(destinationHeight-priorHeight)*smooth(bias>0?p*2:p)
     for(let i=0;i<2;i++){
       const firstSupport=i===support
@@ -613,7 +613,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       }
       const anchorWeight=firstSupport?1-smooth((p-transfer)/(1-transfer)):smooth((p-transfer*.35)/(transfer*.65))
       if(fromSole&&toSole&&anchorWeight>1e-5){
-        const anchor=firstSupport?fromSole[i].clone().addScaledVector(xAxis,distance*p):toSole[i].clone().addScaledVector(xAxis,-distance*(1-p))
+        const anchor=firstSupport?fromSole[i].clone().addScaledVector(xAxis,-sign*distance*p):toSole[i].clone().addScaledVector(xAxis,sign*distance*(1-p))
         for(let k=0;k<4;k++){
           const actual=turnSoleCentroid(i),dx=(anchor.x-actual.x)*anchorWeight,dz=(anchor.z-actual.z)*anchorWeight
           if(Math.hypot(dx,dz)<.004)break
@@ -635,6 +635,16 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
         feet[1].quaternion.copy(prior[5]).slerp(neutral[5],settle)
       }
     }
+    if(back&&sampleFrom&&bias>0&&Math.max(cap(levels[2]),cap(levels[3]))<=1){
+      const settle=smooth((p-.80)/.20)
+      for(let i=0;i<2;i++)if(cap(levels[i+2])>cap(levels[3-i])){
+        roots[i+2].quaternion.slerp(prior[i],.55*(1-settle));lowerLegs[i].quaternion.slerp(prior[i+2],.55*(1-settle))
+        feet[i].quaternion.copy(prior[i+4]).slerp(neutral[i+4],settle)
+        root.updateMatrixWorld(true)
+        const world=feet[i].getWorldQuaternion(new T.Quaternion()),angle=flatQ[i].angleTo(world)
+        if(angle>.27){world.slerp(flatQ[i],1-.27/angle);feet[i].parent!.getWorldQuaternion(gaitParent).invert();feet[i].quaternion.copy(gaitParent).multiply(world).normalize()}
+      }
+    }
     if(weight<1){
       gaitBones.forEach((b,i)=>b.quaternion.slerp(incoming[i],1-weight))
       rig.position.y=currentHeight+(rig.position.y-currentHeight)*weight
@@ -653,6 +663,8 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
 
   const walkForwardToLeft=(phase:number,amount:number,levels:readonly number[],sampleFrom?:()=>void)=>walkForwardTurn(phase,amount,levels,sampleFrom,1)
   const walkForwardToRight=(phase:number,amount:number,levels:readonly number[],sampleFrom?:()=>void)=>walkForwardTurn(phase,amount,levels,sampleFrom,-1)
+
+  const walkBackwardToLeft=(phase:number,amount:number,levels:readonly number[],sampleFrom?:()=>void)=>walkForwardTurn(phase,amount,levels,sampleFrom,1,true)
 
   // Role-local E08 contact calibration. Absolute peak rotations are derived
   // once from the authored clap beat and actual grown glove skin, then cached
@@ -807,5 +819,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     }
   }
   const applause=(phase:number,amount:number,levels:readonly number[],peak?:()=>void)=>clap(phase,amount,levels,peak,true)
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkForwardToLeft,walkForwardToRight,clap,applause}
+  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,clap,applause}
 }

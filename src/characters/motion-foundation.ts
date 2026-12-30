@@ -123,7 +123,7 @@ export function forwardLeftTurnDistance(levels:readonly number[]){
  const r=Number.isFinite(levels[3])?Math.min(12,Math.max(0,levels[3])):0
  return FORWARD_LEFT_TURN_DISTANCE*(1-.68*Math.min(1,Math.max(l,r)/2)*Math.min(1,Math.abs(l-r)/2))
 }
-export type TurnExit=Readonly<{phase:number;weight:number;from?:GaitSource;right?:true}>
+export type TurnExit=Readonly<{phase:number;weight:number;from?:GaitSource;right?:true;back?:true}>
 export type GaitSource=Readonly<{priorTurnExit?:TurnExit;id:string;phase:number;amount:number;pose:MotionPose;startDirection?:NonNullable<MotionSnapshot['direction']>;startExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>}>;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>}>
 export type StopSource=GaitSource & Readonly<{turnFrom?:GaitSource}>
 export type MotionSelection=Readonly<{id:string;phase:number;holdSource?:string;turnFrom?:GaitSource;turnExit?:TurnExit;walkAmount?:number;stopDirection?:NonNullable<MotionSnapshot['direction']>;stopFrom?:StopSource;stopExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>;from?:StopSource}>;startDirection?:NonNullable<MotionSnapshot['direction']>;startExit?:Readonly<{phase:number;weight:number;direction:NonNullable<MotionSnapshot['direction']>}>;walkExit?:Readonly<{phase:number;weight:number;lateral?:true;diagonal?:true;diagonalRight?:true;diagonalBackLeft?:true;diagonalBackRight?:true}>;clapExit?:Readonly<{phase:number;weight:number}>;applauseExit?:Readonly<{phase:number;weight:number}>;overlay?:Readonly<{id:string;phase:number}>;blend?:Readonly<{from:MotionPose;weight:number}>}>

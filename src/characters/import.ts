@@ -607,7 +607,7 @@ export async function decodeFighter(data: ArrayBuffer) {
                 tmpRot.premultiply(tmpAimRot).multiply(tmpAimInverse)
               }
               if (!f.death && (i === 2 || i === 3)) {
-                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving && !(canonical && (motion?.id === 'M18' || motion?.id === 'M19' || motion?.turnExit || motion?.id === 'M02' || motion?.id === 'M03' || motion?.id === 'M04' || motion?.id === 'M05' || motion?.id === 'M06' || motion?.id === 'M10' || motion?.id === 'M11' || motion?.id === 'M12' || motion?.id === 'M13')) ? 1 : 0))
+                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving && !(canonical && (motion?.id === 'M18' || motion?.id === 'M19' || motion?.id === 'M20' || motion?.turnExit || motion?.id === 'M02' || motion?.id === 'M03' || motion?.id === 'M04' || motion?.id === 'M05' || motion?.id === 'M06' || motion?.id === 'M10' || motion?.id === 'M11' || motion?.id === 'M12' || motion?.id === 'M13')) ? 1 : 0))
                 tmpRot.multiply(tmpSubRot)
               }
               bone.quaternion.premultiply(tmpRot)
@@ -657,7 +657,7 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.applause(motion.applauseExit.phase,comfort*motion.applauseExit.weight,f.levels)
             }
-            if(canonical&&motion&&!f.death&&(motion.id==='M02'||motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M09'||motion.id==='M18'||motion.id==='M19'||motion.turnExit||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.id==='M13'||motion.walkExit||motion.startExit||motion.stopExit)&&!f.attacks.some(a=>a.landed)){
+            if(canonical&&motion&&!f.death&&(motion.id==='M02'||motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M09'||motion.id==='M18'||motion.id==='M19'||motion.id==='M20'||motion.turnExit||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.id==='M13'||motion.walkExit||motion.startExit||motion.stopExit)&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const gaitBaseHeight=rig.position.y
               const turnWeight=(phase:number)=>comfort+(1-comfort)*(1-phase)*(1-phase)
@@ -683,20 +683,22 @@ export async function decodeFighter(data: ArrayBuffer) {
                 if(!baseGrounded()){let lo=0,hi=comfort;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(source.pose,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(source.pose,lo,regionalWeight)}
                 if(source.id==='M18')canonical.walkForwardToLeft(source.phase,turnWeight(source.phase),f.levels,stopSource(source.turnFrom))
                 else if(source.id==='M19')canonical.walkForwardToRight(source.phase,turnWeight(source.phase),f.levels,stopSource(source.turnFrom))
+                else if(source.id==='M20')canonical.walkBackwardToLeft(source.phase,turnWeight(source.phase),f.levels,stopSource(source.turnFrom))
                 else {
                   applyGait(source.id,source.phase,source.amount,source.startDirection,source.priorTurnExit?undefined:source.startExit,source.priorTurnExit?undefined:source.walkExit)
                   const exit=source.priorTurnExit
-                  if(exit)(exit.right?canonical.walkForwardToRight:canonical.walkForwardToLeft)(exit.phase,turnWeight(exit.phase)*exit.weight,f.levels,stopSource(exit.from))
+                  if(exit)(exit.back?canonical.walkBackwardToLeft:exit.right?canonical.walkForwardToRight:canonical.walkForwardToLeft)(exit.phase,turnWeight(exit.phase)*exit.weight,f.levels,stopSource(exit.from))
                 }
               }:undefined
               if(motion.id==='M18')canonical.walkForwardToLeft(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
               else if(motion.id==='M19')canonical.walkForwardToRight(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
+              else if(motion.id==='M20')canonical.walkBackwardToLeft(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
               else if(motion.id==='M09')canonical.walkStop(motion.phase,1,f.levels,motion.stopDirection,stopSource(motion.stopFrom))
               else{
                 const amount=(motion.startExit&&motion.id!=='M02'?1:motion.blend?.weight??1)*(motion.walkAmount??1)
                 applyGait(motion.id,motion.phase,amount,motion.startDirection,motion.stopExit||motion.turnExit?undefined:motion.startExit,motion.stopExit||motion.turnExit?undefined:motion.walkExit)
                 const turnExit=motion.turnExit
-                if(turnExit)(turnExit.right?canonical.walkForwardToRight:canonical.walkForwardToLeft)(turnExit.phase,turnWeight(turnExit.phase)*turnExit.weight,f.levels,stopSource(turnExit.from))
+                if(turnExit)(turnExit.back?canonical.walkBackwardToLeft:turnExit.right?canonical.walkForwardToRight:canonical.walkForwardToLeft)(turnExit.phase,turnWeight(turnExit.phase)*turnExit.weight,f.levels,stopSource(turnExit.from))
                 const exit=motion.stopExit
                 if(exit)canonical.walkStop(exit.phase,exit.weight,f.levels,exit.direction,stopSource(exit.from))
               }

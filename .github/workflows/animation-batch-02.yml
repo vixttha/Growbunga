@@ -30,9 +30,9 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 1
       matrix:
-        role: [A01, A02, K01, K05, FRK04, S09, S05, B03, FRK26, FRK10, FRK06, E13, E21, E05, E28, E06]
+        role: [A02]
     env:
       ROLE_ID: ${{ matrix.role }}
     steps:

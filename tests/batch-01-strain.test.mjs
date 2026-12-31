@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {Vector3} from 'three';
 import {decodeFighter,guessJoints} from '../src/characters/import.ts';
 import {Fighter} from '../src/game/arena.ts';
+import {applyFrozenStrainReference} from './frozen-strain-reference.mjs';
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
 // First twenty celebration/emote/signature roles with prior director strain flags.
@@ -15,7 +16,7 @@ const points=o=>{const p=new Float64Array(o.geometry.getAttribute('position').co
 const length=(p,i,j)=>Math.hypot(p[3*i]-p[3*j],p[3*i+1]-p[3*j+1],p[3*i+2]-p[3*j+2]);
 const asset=await decodeFighter(Uint8Array.from(readFileSync('assets/fighters/frank.glb')).buffer), c=asset.create(guessJoints(asset.names)), f=new Fighter(0,0,0,0);f.facing=0;
 const meshes=[];c.root.traverse(o=>{if(!o.isSkinnedMesh)return;const ix=o.geometry.index,edges=new Map();for(let n=0;n<ix.count;n+=3){const q=[ix.getX(n),ix.getX(n+1),ix.getX(n+2)];for(let k=0;k<3;k++){let a=q[k],b=q[(k+1)%3];if(a>b)[a,b]=[b,a];edges.set(a+','+b,[a,b])}}meshes.push({o,edges:[...edges.values()]})});
-const refs=profiles.map(levels=>{f.levels=levels;c.poseMotion(f,{id:'M01',phase:0});c.root.updateMatrixWorld(true);return meshes.map(({o,edges})=>{const p=points(o);return {o,edges:edges.map(([a,b])=>[a,b,length(p,a,b)]).filter(e=>e[2]>1e-5)}})});
+const refs=profiles.map(levels=>{f.levels=levels;c.poseMotion(f,{id:'M01',phase:0});c.root.updateMatrixWorld(true);const original=[];c.root.traverse(o=>original.push({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()}));applyFrozenStrainReference(c.root,levels);const result=meshes.map(({o,edges})=>{const p=points(o);return {o,edges:edges.map(([a,b])=>[a,b,length(p,a,b)]).filter(e=>e[2]>1e-5)}});original.forEach(({o,p,q,s})=>{o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);});c.root.updateMatrixWorld(true);return result;});
 for(const id of roles)test(`${id} dense same-growth skin envelope`,()=>{
  const failures=[];
  for(const [n,levels] of profiles.entries())for(const phase of phases){f.levels=levels;c.poseMotion(f,{id,phase});c.root.updateMatrixWorld(true);let maximum=0,stretch=0,rank=0,count=0;

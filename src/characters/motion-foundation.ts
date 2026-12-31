@@ -192,7 +192,7 @@ export type StopSource=GaitSource & Readonly<{turnFrom?:GaitSource}>
 // as the authored pose. This prevents an interrupted gesture from snapping
 // back to its unprotected shoulder angle.
 export const batch02ClearanceRole=(id:string)=>['A01','A02','B03','E05','E06','E13','E21','E28','FRK04','FRK06','FRK10','FRK26','K01','K05','S05','S09'].includes(id)
-export const batch03ClearanceRole=(id:string)=>['M01','FRK18','K02','K03','K04','K06','K07','S04','A03','A04','A05'].includes(id)
+export const batch03ClearanceRole=(id:string)=>['G01','G02','G03','G04','G05','M01','FRK18','K02','K03','K04','K06','K07','S04','A03','A04','A05'].includes(id)
 export const clearanceRole=(id:string)=>batch02ClearanceRole(id)||batch03ClearanceRole(id)
 export type ClearanceExit=Readonly<{id:string;phase:number;weight:number}>
 export type ShoulderGuard=Readonly<{growth:number;neck:number;left:number}>

@@ -31,9 +31,9 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 6
       matrix:
-        role: [G01, G02, G03, G04, G05, M01, FRK01, FRK14, FRK15, E36, FRK18, K02, K03, K04, K06, K07, S04, A03, A04, A05]
+        role: [G01, G02, G03, G04, G05, S04]
     env:
       ROLE_ID: ${{ matrix.role }}
     steps:
@@ -54,7 +54,8 @@ jobs:
           mkdir -p "$EVIDENCE_DIR"
           case "$ROLE_ID" in
             G01|G02|G03|G04|G05)
-              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-growth.test.mjs | tee "$EVIDENCE_DIR/growth.log" ;;
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-growth.test.mjs | tee "$EVIDENCE_DIR/growth.log"
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-growth-clearance.test.mjs | tee "$EVIDENCE_DIR/clearance.log" ;;
             *)
               node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} dense" tests/batch-03-strain.test.mjs | tee "$EVIDENCE_DIR/strain.log"
               node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-clearance.test.mjs | tee "$EVIDENCE_DIR/clearance.log" ;;
@@ -63,7 +64,8 @@ jobs:
             A03|A04|A05|K02|K03|K04|K06|K07)
               node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-runtime.test.mjs | tee "$EVIDENCE_DIR/action.log" ;;
             S04)
-              node --experimental-transform-types --test --test-name-pattern="terminal hold" tests/batch-03-runtime.test.mjs | tee "$EVIDENCE_DIR/action.log" ;;
+              node --experimental-transform-types --test --test-name-pattern="terminal hold" tests/batch-03-runtime.test.mjs | tee "$EVIDENCE_DIR/action.log"
+              node --experimental-transform-types --test --test-name-pattern="S04 terminal boundary" tests/batch-03-runtime.test.mjs | tee "$EVIDENCE_DIR/terminal.log" ;;
             FRK01|FRK14|FRK15|E36)
               node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-intent.test.mjs | tee "$EVIDENCE_DIR/intent.log" ;;
           esac

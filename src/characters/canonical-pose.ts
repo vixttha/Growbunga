@@ -1232,8 +1232,8 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       if((id==='E04'&&j===0)||j===skipArm)continue
       const separation=()=>{const h=regionIntervals(handSamples![j],axes);return fixed.map(s=>{let best=-Infinity,direction=xAxis;for(let k=0;k<axes.length;k++){const [lo,hi]=h[k],a=lo-s[k][1],b=s[k][0]-hi;if(a>best){best=a;direction=axes[k]}if(b>best){best=b;direction=axes[k].clone().negate()}}return {gap:best,direction}}).sort((a,b)=>a.gap-b.gap)[0]}
       let sep=separation();if(sep.gap>=.006)continue
-      const arm=roots[j],elbow=forearms[j],limit=(id==='A03'||id==='A04'||id==='S04'?.78:.54)*Math.max(.2,smooth((cap(levels[j])-3)/9))*e;let remaining=limit
-      for(let iter=0;iter<(id==='A03'||id==='A04'||id==='S04'?5:3)&&remaining>1e-5&&sep.gap<.006;iter++){
+      const arm=roots[j],elbow=forearms[j],limit=(id==='A03'||id==='A04'||id==='S04'||id==='G03'?.78:.54)*Math.max(.2,smooth((cap(levels[j])-3)/9))*e;let remaining=limit
+      for(let iter=0;iter<(id==='A03'||id==='A04'||id==='S04'||id==='G03'?5:3)&&remaining>1e-5&&sep.gap<.006;iter++){
         const glove=pos(ends[j]),candidates=[{bone:elbow,cost:.7},{bone:arm,cost:1}].map(x=>{const lever=glove.clone().sub(pos(x.bone)),cross=lever.clone().cross(sep.direction),derivative=cross.length();return {...x,axis:cross.normalize(),amount:derivative<1e-5?Infinity:Math.min(remaining,Math.asin(Math.min(.95,(.009-sep.gap)/derivative)))}}).sort((a,b)=>a.amount*a.cost-b.amount*b.cost)
         const before=[arm.quaternion.clone(),elbow.quaternion.clone()];let accepted=false
         for(const {bone,axis,amount} of candidates){if(!Number.isFinite(amount)||axis.lengthSq()<1e-8)continue;arm.quaternion.copy(before[0]);elbow.quaternion.copy(before[1]);globalTurn(bone,axis,amount);root.updateMatrixWorld(true);const next=separation();if(next.gap>sep.gap&&minimumGroundY()>=-.0091){sep=next;remaining-=amount;accepted=true;break}}

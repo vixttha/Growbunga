@@ -35,4 +35,13 @@ for(const [id,part,stomp] of [['K02',1,false],['K03',2,false],['K04',3,false],['
   assert.ok(new Set(states).size>=10);const held=JSON.stringify(c.root.matrixWorld.elements);t.update(a.visualFighters,0,undefined,context(a));posed(f,t.selection(f));assert.equal(JSON.stringify(c.root.matrixWorld.elements),held);
  }
 });
+test('S04 terminal boundary preserves every actual defeated source without abrupt skin displacement',()=>{
+ const f=new Fighter(0,0,0,0),vec=new T.Vector3();
+ const points=()=>{const p=[];c.root.traverse(o=>{if(o.isSkinnedMesh)for(let i=0;i<o.geometry.getAttribute('position').count;i++)p.push(...o.getVertexPosition(i,vec).applyMatrix4(o.matrixWorld).toArray());});return p;};
+ for(const id of ['K01','K02','K03','K04','K05','K06','K07','FRK04'])for(const levels of [[0,0,0,0,0],[0,9,0,9,9],[9,0,9,0,9],[12,12,12,12,12]]){
+  f.levels=levels;f.death={part:id==='K01'?0:id==='K02'?1:id==='K03'||id==='K06'?2:id==='K04'||id==='K07'?3:4,stomp:id==='K06'||id==='K07',age:.6,duration:.6,angle:0,startX:0,startZ:0};
+  posed(f,{id,phase:1});const a=points();posed(f,{id:'S04',phase:1,holdSource:id});const b=points();let max=0;for(let i=0;i<a.length;i+=3)max=Math.max(max,Math.hypot(a[i]-b[i],a[i+1]-b[i+1],a[i+2]-b[i+2]));
+  assert.ok(max<=.01,JSON.stringify({id,levels,max}));
+ }
+});
 test.after(()=>{c.dispose();asset.dispose();});

@@ -1195,12 +1195,12 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   let shoeSamples:Sample[][]|undefined
   function shoeRegions(){if(!shoeSamples){shoeSamples=[[],[]];model.traverse(o=>{if(!(o instanceof T.SkinnedMesh))return;const ix=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight');if(!ix||!wt)return;for(let k=0;k<2;k++){const foot=feet[k],toe=named.get((k===0?'Left':'Right')+'Toe'),ids:number[]=[];for(let j=0;j<ix.count;j++){let w=0;for(let m=0;m<4;m++){const b=o.skeleton.bones[ix.getComponent(j,m)];if(b===foot||b===toe)w+=wt.getComponent(j,m)}if(w>.5)ids.push(j)}if(ids.length)shoeSamples![k].push({mesh:o,vertices:Uint32Array.from(ids)})}})}return shoeSamples}
   function regionIntervals(samples:Sample[],directions:readonly T.Vector3[]){const out=directions.map(()=>[Infinity,-Infinity] as [number,number]);for(const {mesh,vertices} of samples){const rows=probes.get(mesh)!.projectionIntervals(vertices,directions);rows.forEach(([lo,hi],i)=>{out[i][0]=Math.min(out[i][0],lo);out[i][1]=Math.max(out[i][1],hi)})}return out}
-  function gestureClearance(id:string,phase:number,amount:number,levels:readonly number[]){
+  function gestureClearance(id:string,phase:number,amount:number,levels:readonly number[],skipArm?:number){
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount)||Math.max(...levels.map(cap))===0)return
     const p=Math.max(0,Math.min(1,phase)),smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)},e=smooth(p/.10)*smooth((1-p)/.10)*Math.max(0,Math.min(1,amount));if(e<1e-7)return
     handInner(0);const shoes=shoeRegions(),axes=[xAxis,up,zAxis,new T.Vector3(1,1,0).normalize(),new T.Vector3(1,-1,0).normalize(),new T.Vector3(1,0,1).normalize(),new T.Vector3(1,0,-1).normalize(),new T.Vector3(0,1,1).normalize(),new T.Vector3(0,1,-1).normalize()],fixed=shoes.map(samples=>regionIntervals(samples,axes))
     for(let j=0;j<2;j++){
-      if(id==='E04'&&j===0)continue
+      if((id==='E04'&&j===0)||j===skipArm)continue
       const separation=()=>{const h=regionIntervals(handSamples![j],axes);return fixed.map(s=>{let best=-Infinity,direction=xAxis;for(let k=0;k<axes.length;k++){const [lo,hi]=h[k],a=lo-s[k][1],b=s[k][0]-hi;if(a>best){best=a;direction=axes[k]}if(b>best){best=b;direction=axes[k].clone().negate()}}return {gap:best,direction}}).sort((a,b)=>a.gap-b.gap)[0]}
       let sep=separation();if(sep.gap>=.006)continue
       const arm=roots[j],elbow=forearms[j],limit=.54*Math.max(.2,smooth((cap(levels[j])-3)/9))*e;let remaining=limit

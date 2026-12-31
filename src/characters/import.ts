@@ -6,7 +6,7 @@ import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 import { mayUseCanonicalPose, createCanonicalPose, canonicalMotionProfile } from './canonical-pose.ts'
-import {motionShoulderGuard,motionRoles,type MotionSelection} from './motion-foundation.ts'
+import {motionShoulderGuard,batch02ClearanceRole,motionRoles,type MotionSelection} from './motion-foundation.ts'
 import {composeMotion} from './motion-expansion.ts'
 import {requireMotionProfile} from './signature-sources.ts'
 import {createMotionRetarget} from './motion-retarget.ts'
@@ -545,6 +545,7 @@ export async function decodeFighter(data: ArrayBuffer) {
         function pose(f:Parameters<Costume['pose']>[0], _time:number, motion?:MotionSelection) {
             if (disposed) return
             if(motion)requireMotionProfile(motion,canonical?canonicalFixture:undefined)
+            const safeKO=!!(f.death&&motion&&canonicalFixture==='frank'&&['K01','K05','FRK04'].includes(motion.id==='S04'?motion.holdSource??'':motion.id))
             // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
             // stretch only the mapped limb bone rather than uniformly scaling the whole model.
             rig.scale.set(baseScale, baseScale, baseScale)
@@ -567,13 +568,13 @@ export async function decodeFighter(data: ArrayBuffer) {
               if (/^(Left|Right)(Shoulder|UpperArm|Forearm|Hand)$/.test(name)) {
                 const side = name.startsWith('Left') ? 0 : 1
                 const range = partRange(side)
-                // Batch 02: a measured right-shoulder seam guard only on
+                // Batch 02: measured side-specific shoulder seam guards only on
                 // the affected roles. Neutral punches remain exact mirrors.
-                const rightShoulder = side === 1 && /(?:Shoulder|UpperArm)$/.test(name)
-                const growth = Math.min(1, Math.max(0, (f.levels[1] - 3) / 6))
-                if (canonicalFixture === 'frank' && rightShoulder && motion) {
+                const shoulder = /(?:Shoulder|UpperArm)$/.test(name)
+                const growth = Math.min(1, Math.max(0, (f.levels[side] - 3) / 6))
+                if (canonicalFixture === 'frank' && shoulder && motion) {
                   const guard = motionShoulderGuard(motion)
-                  return range * (1 - guard.growth * growth - guard.neck * Math.min(1,Math.max(0,f.levels[4]/12)) * (1-growth))
+                  return range * (side===0 ? 1-guard.left*growth : 1-guard.growth*growth-guard.neck*Math.min(1,Math.max(0,f.levels[4]/12))*(1-growth))
                 }
                 return range
               }
@@ -635,7 +636,7 @@ export async function decodeFighter(data: ArrayBuffer) {
                 // authoritative attack swing. Pose data is purely additive.
                 const weight=(f.attacks.length&&!f.death?0.35:1)*(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1)
                 retarget.apply(sampled,weight,regionalWeight)
-                if(!f.death&&!baseGrounded()){
+                if((!f.death||safeKO)&&!baseGrounded()){
                   let lo=0,hi=weight
                   for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(sampled,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}
                   retarget.apply(sampled,lo,regionalWeight)
@@ -676,6 +677,18 @@ export async function decodeFighter(data: ArrayBuffer) {
             if(canonical&&motion&&!f.death&&!f.attacks.some(a=>a.landed)&&['B02','E30','E33','FRK08','E04','FRK07'].includes(motion.id)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.gestureClearance(motion.id,motion.phase,comfort*(motion.blend?.weight??1),f.levels)
+            }
+            // Batch 02: measured pre-existing glove/shoe intersections.
+            // The contact correction follows the outgoing pose during an
+            // interruption, without changing attack authority or timing.
+            if(canonical&&canonicalFixture==='frank'&&motion&&(!f.death||safeKO)&&(batch02ClearanceRole(motion.id)||motion.clearanceExit)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
+              const envelope=(p:number)=>ease(p/.1)*ease((1-p)/.1)
+              const own=batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
+              const exit=motion.clearanceExit?envelope(motion.clearanceExit.phase)*motion.clearanceExit.weight:0
+              const strike=f.attacks.find(a=>a.landed&&(a.part===0||a.part===1))?.part
+              canonical.gestureClearance(motion.id,.5,comfort*Math.min(1,own+exit),f.levels,strike)
             }
             if(canonical&&motion?.clapExit&&!f.death&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1

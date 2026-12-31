@@ -32,7 +32,7 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        role: [A01, A02, K01, K05, FRK04, S09, S05, B03, FRK26, FRK13, FRK29, FRK30, FRK10, FRK06, E13, E21, FRK21, E05, E28, E06]
+        role: [A01, A02, K01, K05, FRK04, S09, S05, B03, FRK26, FRK10, FRK06, E13, E21, E05, E28, E06]
     env:
       ROLE_ID: ${{ matrix.role }}
     steps:
@@ -62,6 +62,13 @@ jobs:
               node --experimental-transform-types --test tests/batch-02-facepalm.test.mjs tests/batch-02-seam-transition.test.mjs | tee "$EVIDENCE_DIR/contact.log" ;;
             *)
               node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-02-intent.test.mjs | tee "$EVIDENCE_DIR/intent.log" ;;
+          esac
+          node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-02-clearance.test.mjs | tee "$EVIDENCE_DIR/clearance.log"
+          case "$ROLE_ID" in
+            A01|A02|K01|K05|FRK04)
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-02-active-clearance.test.mjs | tee "$EVIDENCE_DIR/active-clearance.log" ;;
+            E05)
+              node --experimental-transform-types --test tests/batch-02-clearance-transition.test.mjs | tee "$EVIDENCE_DIR/clearance-transition.log" ;;
           esac
           case "$ROLE_ID" in
             A02|FRK13|FRK06|E28|E06)

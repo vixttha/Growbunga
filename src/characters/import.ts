@@ -6,7 +6,7 @@ import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 import { mayUseCanonicalPose, createCanonicalPose, canonicalMotionProfile } from './canonical-pose.ts'
-import {motionShoulderGuard,batch02ClearanceRole,motionRoles,type MotionSelection} from './motion-foundation.ts'
+import {motionShoulderGuard,batch02ClearanceRole,batch03ClearanceRole,clearanceRole,growthPart,motionRoles,type MotionSelection} from './motion-foundation.ts'
 import {composeMotion} from './motion-expansion.ts'
 import {requireMotionProfile} from './signature-sources.ts'
 import {createMotionRetarget} from './motion-retarget.ts'
@@ -545,13 +545,16 @@ export async function decodeFighter(data: ArrayBuffer) {
         function pose(f:Parameters<Costume['pose']>[0], _time:number, motion?:MotionSelection) {
             if (disposed) return
             if(motion)requireMotionProfile(motion,canonical?canonicalFixture:undefined)
-            const safeKO=!!(f.death&&motion&&canonicalFixture==='frank'&&['K01','K05','FRK04'].includes(motion.id==='S04'?motion.holdSource??'':motion.id))
+            const safeKO=!!(f.death&&motion&&canonicalFixture==='frank'&&(motion.id==='S04'||['K01','K02','K03','K04','K05','K06','K07','FRK04'].includes(motion.id)))
             // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
             // stretch only the mapped limb bone rather than uniformly scaling the whole model.
             rig.scale.set(baseScale, baseScale, baseScale)
             rig.position.set(0, 0, 0)
             retarget?.restore()
-            canonical?.prepare(f.levels)
+            const previewPart=motion?growthPart(motion.id):-1
+            const growth=motion?.growth??(previewPart>=0&&f.levels[previewPart]>0?{part:previewPart,from:f.levels[previewPart]-1,to:f.levels[previewPart],phase:motion!.phase}:undefined)
+            if(canonical&&growth&&!f.death)canonical.prepareGrowth(f.levels,growth.part,growth.from,growth.to,growth.phase)
+            else canonical?.prepare(f.levels)
             // Frank's grown skin blends across neighboring joint influences.
             // Keep neutral-scale choreography intact and reduce visual
             // angular excursion continuously as the largest limb grows.
@@ -678,15 +681,19 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.gestureClearance(motion.id,motion.phase,comfort*(motion.blend?.weight??1),f.levels)
             }
+            if(canonical&&motion&&!f.death&&(motion.id==='A03'||motion.id==='A04')){
+              const part=motion.id==='A03'?2:3
+              if(f.attacks.some(a=>a.part===part&&!a.stomp))canonical.kickAccent(part,motion.phase)
+            }
             // Batch 02: measured pre-existing glove/shoe intersections.
             // The contact correction follows the outgoing pose during an
             // interruption, without changing attack authority or timing.
-            if(canonical&&canonicalFixture==='frank'&&motion&&(!f.death||safeKO)&&(batch02ClearanceRole(motion.id)||motion.clearanceExit)){
+            if(canonical&&canonicalFixture==='frank'&&motion&&(!f.death||safeKO)&&(clearanceRole(motion.id)||motion.clearanceExit)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
               const envelope=(p:number)=>ease(p/.1)*ease((1-p)/.1)
-              const own=batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
-              const exit=motion.clearanceExit?envelope(motion.clearanceExit.phase)*motion.clearanceExit.weight:0
+              const own=batch03ClearanceRole(motion.id)?1:batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
+              const exit=motion.clearanceExit?(batch03ClearanceRole(motion.clearanceExit.id)?1:envelope(motion.clearanceExit.phase))*motion.clearanceExit.weight:0
               const strike=f.attacks.find(a=>a.landed&&(a.part===0||a.part===1))?.part
               canonical.gestureClearance(motion.id,.5,comfort*Math.min(1,own+exit),f.levels,strike)
             }

@@ -203,6 +203,26 @@
       "version": "0.0.2.66",
       "originalSource": "emote_facepalm",
       "sha256": "284597e4eaf98e701841d126e02d65805f88614614403207d01a9b7f093cee43"
+    },
+    "FRK01": {
+      "version": "0.0.2.73",
+      "originalSource": "frank_bun_guard",
+      "sha256": "c542c8b0ac6e301a23a4ad5d49a37073abe6c1ef56f29d0fbbf9cdde75354a07"
+    },
+    "FRK14": {
+      "version": "0.0.2.74",
+      "originalSource": "frank_training_idle",
+      "sha256": "8d0ae6f5e3eb6c4790588a81df2134d9acfb7d8a41d39db56141b025c2f3f984"
+    },
+    "FRK15": {
+      "version": "0.0.2.75",
+      "originalSource": "frank_bun_shield",
+      "sha256": "2e4bf337b54c028c4364627cf3224f9d67f0824df1b73385722a4ff1a51bd02f"
+    },
+    "E36": {
+      "version": "0.0.2.76",
+      "originalSource": "emote_meditation",
+      "sha256": "3e9b62faaee2b6902d4839aa811ba05e5c80622f0a85b1f8d1257c098cf0ea4b"
     }
   }
 }

@@ -1,0 +1,111 @@
+name: Animation batch 03 individual role verification
+on:
+  push:
+    branches: ['animation/v017-batch-03-candidate']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node --experimental-transform-types --test tests/batch-03-growth.test.mjs tests/revision-archive-guard.test.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: batch-03-game
+          path: dist/Growbunga.html
+          if-no-files-found: error
+          retention-days: 2
+  role:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        role: [G01, G02, G03, G04, G05, M01, FRK01, FRK14, FRK15, E36, FRK18, K02, K03, K04, K06, K07, S04, A03, A04, A05]
+    env:
+      ROLE_ID: ${{ matrix.role }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Set isolated evidence path
+        run: echo "EVIDENCE_DIR=$RUNNER_TEMP/animation-batch-role" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Verify exact role contact, skin, and intent
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE_DIR"
+          case "$ROLE_ID" in
+            G01|G02|G03|G04|G05)
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-growth.test.mjs | tee "$EVIDENCE_DIR/growth.log" ;;
+            *)
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} dense" tests/batch-03-strain.test.mjs | tee "$EVIDENCE_DIR/strain.log"
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-clearance.test.mjs | tee "$EVIDENCE_DIR/clearance.log" ;;
+          esac
+          case "$ROLE_ID" in
+            A03|A04|A05|K02|K03|K04|K06|K07)
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-runtime.test.mjs | tee "$EVIDENCE_DIR/action.log" ;;
+            S04)
+              node --experimental-transform-types --test --test-name-pattern="terminal hold" tests/batch-03-runtime.test.mjs | tee "$EVIDENCE_DIR/action.log" ;;
+            FRK01|FRK14|FRK15|E36)
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch-03-intent.test.mjs | tee "$EVIDENCE_DIR/intent.log" ;;
+          esac
+      - name: Install native Blender renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender xvfb xauth
+          blender --version | head -1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 0ce43c3ffcff7b719f6d8618ab173a948a014dbf
+          path: batch-baseline
+          persist-credentials: false
+      - name: Actual skin before and after in four native Blender views
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native/baseline" "$RUNNER_TEMP/native/candidate"
+          cp tests/batch-03-render-export.mjs batch-baseline/tests/
+          (cd batch-baseline && npm ci --ignore-scripts && node --experimental-transform-types tests/batch-03-render-export.mjs "$RUNNER_TEMP/native/baseline")
+          node --experimental-transform-types tests/batch-03-render-export.mjs "$RUNNER_TEMP/native/candidate"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a blender -b -t 1 --python-exit-code 1 --python tests/batch-03-native-review.py -- "$RUNNER_TEMP/native" "$ROLE_ID" > "$EVIDENCE_DIR/blender.log" 2>&1
+          test "$(find "$RUNNER_TEMP/native/png" -name '*.png' | wc -l)" -eq 48
+          cp "$RUNNER_TEMP/native/png/"*.png "$EVIDENCE_DIR/"
+          cp "$RUNNER_TEMP/native/$ROLE_ID-native-receipt.json" "$EVIDENCE_DIR/"
+      - name: Record actual warm and cold pose latency
+        run: node --experimental-transform-types tests/batch03-role-perf.mjs "$EVIDENCE_DIR/pose-performance.json"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: batch-03-game
+          path: ${{ runner.temp }}/batch-game
+      - name: Render actual production pose implementation from four fixed views
+        env:
+          GAME_HTML: ${{ runner.temp }}/batch-game/Growbunga.html
+        run: node tests/batch-03-browser.mjs "$EVIDENCE_DIR"
+      - name: Record source and artifact identities
+        run: |
+          git rev-parse HEAD > "$EVIDENCE_DIR/source.txt"
+          printf '%s\n%s\n%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$ROLE_ID" > "$EVIDENCE_DIR/run.txt"
+          (cd "$EVIDENCE_DIR" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\n' | sort | xargs sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: role-${{ matrix.role }}
+          path: ${{ runner.temp }}/animation-batch-role
+          if-no-files-found: error
+          retention-days: 2

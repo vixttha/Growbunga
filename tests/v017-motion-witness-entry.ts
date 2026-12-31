@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {decodeFighter,guessJoints} from '../src/characters/import.ts'
 import {Fighter} from '../src/game/arena.ts'
-import {motionRoles,type MotionSelection} from '../src/characters/motion-foundation.ts'
+import {motionRoles,growthPart,type MotionSelection} from '../src/characters/motion-foundation.ts'
 import {createCanonicalPose} from '../src/characters/canonical-pose.ts'
 import {createMotionRetarget} from '../src/characters/motion-retarget.ts'
 import {composeMotion} from '../src/characters/motion-expansion.ts'
@@ -26,7 +26,10 @@ window.motionWitness=async(raw,templateOnly=false)=>{
    const canonical=createCanonicalPose(costume.root,rig,model,selected,bones,rig.scale.x),retarget=createMotionRetarget(bones)
    if(!canonical||!retarget)throw Error('Template test adapter absent')
    pose=(fighter:Fighter,motion:MotionSelection)=>{
-    retarget.restore();canonical.prepare(fighter.levels)
+    retarget.restore()
+    const part=growthPart(motion.id)
+    if(part>=0&&fighter.levels[part]>0)canonical.prepareGrowth(fighter.levels,part,fighter.levels[part]-1,fighter.levels[part],motion.phase)
+    else canonical.prepare(fighter.levels)
     const role=motionRoles[motion.id]
     if(role.method==='procedural'&&!motion.holdSource)return
     retarget.captureBase();const sampled=composeMotion(motion);retarget.apply(sampled,1)

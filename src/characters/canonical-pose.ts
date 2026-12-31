@@ -152,6 +152,35 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     if(cache.size>=32)cache.delete(cache.keys().next().value!)
     cache.set(key,active)
   }
+  // Growth is a presentation-only interpolation between two qualified
+  // stances. Compute at most two integer endpoints per level change; never
+  // populate the bounded cache with a new fractional key on every frame.
+  function prepareGrowth(raw:readonly number[],part:number,from:number,to:number,phase:number){
+    if(!Number.isInteger(part)||part<0||part>=5||!Number.isFinite(phase)||!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||from<0||from>=to||raw[part]!==to||cap(from)===cap(to)){prepare(raw);return}
+    const x=Math.max(0,Math.min(1,phase)),w=x*x*(3-2*x)
+    if(w>=1){prepare(raw);return}
+    const prior=[...raw];prior[part]=from;prepare(prior)
+    if(w<=0||!active)return
+    const a=active;prepare(raw)
+    if(!active)return
+    const b=active
+    active={quats:a.quats.map((q,i)=>q.clone().slerp(b.quats[i],w).normalize()),scales:a.scales.map((v,i)=>v.clone().lerp(b.scales[i],w)),headPosition:a.headPosition.clone().lerp(b.headPosition,w),rigHeight:a.rigHeight+(b.rigHeight-a.rigHeight)*w}
+    restore(active)
+    const floor=minimumGroundY()
+    if(Number.isFinite(floor)&&floor<LIMIT){active.rigHeight+=LIMIT-floor;rig.position.y=active.rigHeight}
+  }
+  // A short, grounded kicker can otherwise become visually static when
+  // the opposing leg dominates the large-body stance. Preserve the primary
+  // swing and add a bounded horizontal ankle sweep only on the active leg.
+  function kickAccent(part:number,phase:number){
+    if(!active||(part!==2&&part!==3)||!Number.isFinite(phase))return
+    const i=part-2,hip=roots[part],p=Math.max(0,Math.min(1,phase)),w=Math.sin(Math.PI*p)**2
+    if(w<1e-6)return
+    const start=hip.quaternion.clone(),direction=sides[i]|| (i===0?1:-1)
+    const apply=(t:number)=>{hip.quaternion.copy(start);globalTurn(hip,up,-direction*.24*w*t);root.updateMatrixWorld(true)}
+    apply(1)
+    if(minimumGroundY()<-.0091){let lo=0,hi=1;for(let k=0;k<7;k++){const mid=(lo+hi)/2;apply(mid);if(minimumGroundY()>=-.0091)lo=mid;else hi=mid}apply(lo)}
+  }
   const requested=roots.map(()=>new T.Quaternion())
   const endpoint=new T.Vector3(),socket=new T.Vector3()
   function clampContact(attacks:readonly {part:number;angle:number;landed:boolean}[],facing:number) {
@@ -1203,8 +1232,8 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       if((id==='E04'&&j===0)||j===skipArm)continue
       const separation=()=>{const h=regionIntervals(handSamples![j],axes);return fixed.map(s=>{let best=-Infinity,direction=xAxis;for(let k=0;k<axes.length;k++){const [lo,hi]=h[k],a=lo-s[k][1],b=s[k][0]-hi;if(a>best){best=a;direction=axes[k]}if(b>best){best=b;direction=axes[k].clone().negate()}}return {gap:best,direction}}).sort((a,b)=>a.gap-b.gap)[0]}
       let sep=separation();if(sep.gap>=.006)continue
-      const arm=roots[j],elbow=forearms[j],limit=.54*Math.max(.2,smooth((cap(levels[j])-3)/9))*e;let remaining=limit
-      for(let iter=0;iter<3&&remaining>1e-5&&sep.gap<.006;iter++){
+      const arm=roots[j],elbow=forearms[j],limit=(id==='A03'||id==='A04'||id==='S04'?.78:.54)*Math.max(.2,smooth((cap(levels[j])-3)/9))*e;let remaining=limit
+      for(let iter=0;iter<(id==='A03'||id==='A04'||id==='S04'?5:3)&&remaining>1e-5&&sep.gap<.006;iter++){
         const glove=pos(ends[j]),candidates=[{bone:elbow,cost:.7},{bone:arm,cost:1}].map(x=>{const lever=glove.clone().sub(pos(x.bone)),cross=lever.clone().cross(sep.direction),derivative=cross.length();return {...x,axis:cross.normalize(),amount:derivative<1e-5?Infinity:Math.min(remaining,Math.asin(Math.min(.95,(.009-sep.gap)/derivative)))}}).sort((a,b)=>a.amount*a.cost-b.amount*b.cost)
         const before=[arm.quaternion.clone(),elbow.quaternion.clone()];let accepted=false
         for(const {bone,axis,amount} of candidates){if(!Number.isFinite(amount)||axis.lengthSq()<1e-8)continue;arm.quaternion.copy(before[0]);elbow.quaternion.copy(before[1]);globalTurn(bone,axis,amount);root.updateMatrixWorld(true);const next=separation();if(next.gap>sep.gap&&minimumGroundY()>=-.0091){sep=next;remaining-=amount;accepted=true;break}}
@@ -1212,5 +1241,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       }
     }
   }
-  return {prepare,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,thanks,polish,hug,gestureClearance}
+  return {prepare,prepareGrowth,kickAccent,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,thanks,polish,hug,gestureClearance}
 }

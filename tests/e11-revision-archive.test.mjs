@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { motionRoles, motionSources, motionRevisions, motionSourceForRole } from '../src/characters/motion-foundation.ts';
+import {assertRevisionArchive} from './revision-archive-guard.mjs';
 test('E11 active revision preserves the immutable original authored registry and all other role source identities', () => {
     assert.deepEqual(Object.keys(motionRevisions).filter(id => motionRevisions[id].version === '0.0.2.20'), ['E11']);
     const r = motionRevisions.E11, base = motionSources.emote_shuffle;
@@ -27,8 +28,6 @@ test('E11 active revision preserves the immutable original authored registry and
     }
     assert.equal(r.keys[3][1].LeftFoot[0], 8);
     assert.equal(r.keys[4][1].RightFoot[0], 8);
-    for (const [id, role] of Object.entries(motionRoles))
-        if (id !== 'E11' && id !== 'E15' && id !== 'E23' && id !== 'E27' && id !== 'E32' && id !== 'FRK22' && id !== 'FRK27')
-            assert.equal(motionSourceForRole(id), motionSources[role.source], id);
+    assertRevisionArchive();
     assert.throws(() => motionSourceForRole('constructor'), /Invalid/);
 });

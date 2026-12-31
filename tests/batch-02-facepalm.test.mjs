@@ -6,6 +6,6 @@ test('E06 real neutral Frank facepalm reaches upper front head without interpene
  const points=g=>g.map(({o,i})=>o.getVertexPosition(i,new T.Vector3()).applyMatrix4(o.matrixWorld));
  try{f.levels=[0,0,0,0,0];const before=JSON.stringify(f);c.poseMotion(f,{id:'E06',phase:.43});c.root.updateMatrixWorld(true);assert.equal(JSON.stringify(f),before);
  const head=points(groups.head),hand=points(groups.hand),hb=new T.Box3().setFromPoints(head),forehead=head.filter(p=>p.y>hb.min.y+(hb.max.y-hb.min.y)*.5&&p.z>hb.min.z+(hb.max.z-hb.min.z)*.7);assert.ok(forehead.length>100&&hand.length>100);let distance=Infinity;for(const p of hand)for(const q of forehead)distance=Math.min(distance,p.distanceToSquared(q));distance=Math.sqrt(distance);
- let gap=-Infinity;for(const x of [-1,-.5,0,.5,1])for(const y of [-.5,0,.5,1])for(const z of [.5,1]){const d=new T.Vector3(x,y,z).normalize();gap=Math.max(gap,Math.min(...hand.map(p=>d.dot(p)))-Math.max(...head.map(p=>d.dot(p))))}assert.ok(distance<=.015&&gap>=-.003,JSON.stringify({distance,gap}));
- }finally{c.dispose();a.dispose()}
+ let gap=-Infinity;for(const x of [-1,-.5,0,.5,1])for(const y of [-.5,0,.5,1])for(const z of [.5,1]){const d=new T.Vector3(x,y,z).normalize();gap=Math.max(gap,Math.min(...hand.map(p=>d.dot(p)))-Math.max(...head.map(p=>d.dot(p))));}assert.ok(distance<=.015&&gap>=-.003,JSON.stringify({distance,gap}));
+ }finally{c.dispose();a.dispose();}
 });

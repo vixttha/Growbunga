@@ -17,104 +17,116 @@
     {
       "role": "S03",
       "version": "0.0.2.27",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E09",
       "version": "0.0.2.28",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E16",
       "version": "0.0.2.29",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E24",
       "version": "0.0.2.30",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "FRK03",
       "version": "0.0.2.31",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E04",
       "version": "0.0.2.32",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "FRK19",
       "version": "0.0.2.33",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E10",
       "version": "0.0.2.34",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E20",
       "version": "0.0.2.35",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E22",
       "version": "0.0.2.36",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E30",
       "version": "0.0.2.37",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E33",
       "version": "0.0.2.38",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "E34",
       "version": "0.0.2.39",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "FRK08",
       "version": "0.0.2.40",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "FRK11",
       "version": "0.0.2.41",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "FRK16",
       "version": "0.0.2.42",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "FRK20",
       "version": "0.0.2.43",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "FRK28",
       "version": "0.0.2.44",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "B02",
       "version": "0.0.2.45",
-      "status": "candidate"
+      "status": "development-qualified"
     },
     {
       "role": "FRK07",
       "version": "0.0.2.46",
-      "status": "candidate"
+      "status": "development-qualified"
     }
   ],
   "releaseStatus": "NOT_CERTIFIED",
-  "macDraft": "deferred_scheduled_release_matrix_required"
+  "macDraft": "deferred_scheduled_release_matrix_required",
+  "draftQualification": {
+    "source": "7219a6bdcb6a991654bd488da86bb238fb264e88",
+    "syntheticCheckout": "eec7637e5f7f4785ac2c1803f318a2c9924e0f7d",
+    "runId": 52870066395,
+    "attempt": 1,
+    "draftGatesPassed": 7,
+    "testsPerLinuxWindowsConfiguration": 924,
+    "matchingBuilds": 4,
+    "htmlSha256": "d72723e0d1cf658be211f976c8ab7e8f157b282f66ffc787b23354689be7f6df",
+    "codeqlFindings": 0,
+    "macOS": "DEFERRED"
+  }
 }

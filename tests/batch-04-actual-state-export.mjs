@@ -1,0 +1,22 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {Vector3} from 'three';
+import {decodeFighter,guessJoints} from '../src/characters/import.ts';
+import {Arena,Fighter} from '../src/game/arena.ts';
+import {MotionTimeline} from '../src/characters/motion-timeline.ts';
+globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
+const raw=Uint8Array.from(readFileSync('assets/fighters/frank.glb')).buffer;
+const a=await decodeFighter(raw),c=a.create(guessJoints(a.names)),v=new Vector3(),out=process.argv[2];mkdirSync(out,{recursive:true});
+const regionFaces=[[],[],[],[]];let baseVertex=0;c.root.traverse(o=>{if(!o.isMesh)return;const pos=o.geometry.getAttribute('position'),ix=o.geometry.index,skin=o.geometry.getAttribute('skinIndex'),weights=o.geometry.getAttribute('skinWeight');const groups=[];for(let i=0;i<pos.count;i++){const totals=[0,0,0,0];if(o.isSkinnedMesh&&skin&&weights)for(let k=0;k<4;k++){const name=o.skeleton.bones[skin.getComponent(i,k)]?.name,g=name==='LeftHand'?0:name==='RightHand'?1:name==='LeftFoot'||name==='LeftToe'?2:name==='RightFoot'||name==='RightToe'?3:-1;if(g>=0)totals[g]+=weights.getComponent(i,k);}groups.push(totals.findIndex(x=>x>.5));}const count=ix?ix.count:pos.count;for(let i=0;i<count;i+=3){const face=[0,1,2].map(k=>ix?ix.getX(i+k):i+k),g=groups[face[0]];if(g>=0&&face.every(v=>groups[v]===g))regionFaces[g].push(face.map(v=>v+baseVertex));}baseVertex+=pos.count;});writeFileSync(out+'/regions.json',JSON.stringify(regionFaces));
+const profiles=[['neutral',[0,0,0,0,0]],['asymmetric',[0,9,0,9,9]],['reverse',[9,0,9,0,9]]];
+const id=process.env.ROLE_ID,roles=['A06','A07','H01','H02','H03','H04','H05','H06','H07','H08','H09','H10','H11','H12','H13'];if(!roles.includes(id))throw new Error('Invalid actual role');const wanted=new Set([id]);
+const records=new Map();
+function remember(f,s,profile){if(!s)return;for(const role of [s.id,s.overlay?.id])if(wanted.has(role)){const rawPhase=role===s.id?s.phase:s.overlay.phase,phase=role==='H13'?((rawPhase%1)+1)%1:rawPhase;for(const target of [.25,.5,.75]){const key=[role,profile,target].join('-'),prior=records.get(key);if(!prior||Math.abs(phase-target)<prior.error)records.set(key,{role,profile,target,error:Math.abs(phase-target),phase,f:JSON.parse(JSON.stringify(f)),s:structuredClone(s)});}}}
+for(const [profile,levels] of profiles)for(const [part,stomp,targetFacing] of [[0,false,Math.PI],[0,false,0],[0,false,Math.PI/2],[0,false,-Math.PI/2],[1,false,0],[2,false,0],[3,false,0],[4,false,0],[2,true,0],[3,true,0]]){
+ const t=new MotionTimeline(),g=new Arena('Survival',0,e=>t.observeImpact(e),{kind:'practice',drill:'duel'}),f=g.player,enemy=new Fighter(20,0,0,1.2,10000);f.x=f.z=0;f.facing=0;f.levels=[...levels];if(part===2||part===3)f.levels[part]=stomp?Math.max(4,f.levels[part]):Math.min(3,f.levels[part]);enemy.levels=[...levels];enemy.facing=targetFacing;enemy.wait=99999;g.enemies=[enemy];const ctx=()=>({wave:g.wave,session:'practice',mode:g.mode,combatCt:g.combatCt,playerReady:g.playerReady,motionProfile:'frank',signatureContext:false,presentationAllowed:true,practiceTarget:enemy.id,combo:g.combos.snapshot(g.combatCt,f.kills)});const tick=()=>{g.stepFixed(0,0,0,[]);t.update(g.visualFighters,1/60,undefined,ctx());};for(let i=0;i<60;i++)tick();if(!g.queueAttack(part,0))throw new Error('attack not accepted');for(let i=0;i<100;i++){tick();remember(f,t.selection(f),profile);remember(enemy,t.selection(enemy),profile);}f.hp=f.maxHP*.25;for(let i=0;i<(id==='H13'?180:0);i++){tick();remember(f,t.selection(f),profile);}
+}
+if(records.size!==9)throw new Error('Expected nine exact Arena poses for '+id+', found '+records.size);
+for(const [key,r] of records){const costume=c;
+ const f=new Fighter(0,0,0,0);Object.assign(f,r.f);f.x=f.z=0;costume.poseMotion(f,r.s);costume.root.updateMatrixWorld(true);
+ let lines=[],n=1;costume.root.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.getAttribute('position'),ix=o.geometry.index;for(let i=0;i<p.count;i++){o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld);lines.push('v '+v.x+' '+(-v.z)+' '+v.y);}const count=ix?ix.count:p.count;for(let i=0;i<count;i+=3)lines.push('f '+[0,1,2].map(k=>n+(ix?ix.getX(i+k):i+k)).join(' '));n+=p.count;});writeFileSync(out+'/'+key+'.obj',lines.join('\n'));
+}
+writeFileSync(out+'/actual-states.json',JSON.stringify([...records.values()]));console.log('actual role-state records',records.size);c.dispose();a.dispose();

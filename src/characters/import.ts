@@ -6,7 +6,7 @@ import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 import { mayUseCanonicalPose, createCanonicalPose, canonicalMotionProfile } from './canonical-pose.ts'
-import {motionShoulderGuard,batch02ClearanceRole,batch03ClearanceRole,clearanceRole,growthPart,motionRoles,type MotionSelection} from './motion-foundation.ts'
+import {motionShoulderGuard,batch02ClearanceRole,batch03ClearanceRole,batch04ClearanceRole,clearanceRole,growthPart,motionRoles,type MotionSelection} from './motion-foundation.ts'
 import {composeMotion} from './motion-expansion.ts'
 import {requireMotionProfile} from './signature-sources.ts'
 import {createMotionRetarget} from './motion-retarget.ts'
@@ -675,7 +675,7 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1,exit=motion.gestureExit
               if(exit.id==='E04')canonical.thanks(exit.phase,comfort*exit.weight,f.levels)
               else if(exit.id==='FRK07')canonical.hug(exit.phase,comfort*exit.weight,f.levels)
-              else canonical.polish(exit.phase,comfort*exit.weight,f.levels)
+              else if(exit.id==='FRK19')canonical.polish(exit.phase,comfort*exit.weight,f.levels)
             }
             if(canonical&&motion&&!f.death&&!f.attacks.some(a=>a.landed)&&['B02','E30','E33','FRK08','E04','FRK07'].includes(motion.id)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
@@ -692,8 +692,8 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
               const envelope=(p:number)=>ease(p/.1)*ease((1-p)/.1)
-              const own=batch03ClearanceRole(motion.id)?1:batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
-              const exit=motion.clearanceExit?(batch03ClearanceRole(motion.clearanceExit.id)?1:envelope(motion.clearanceExit.phase))*motion.clearanceExit.weight:0
+              const own=(batch03ClearanceRole(motion.id)||batch04ClearanceRole(motion.id))?1:batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
+              const exit=motion.clearanceExit?((batch03ClearanceRole(motion.clearanceExit.id)||batch04ClearanceRole(motion.clearanceExit.id))?1:envelope(motion.clearanceExit.phase))*motion.clearanceExit.weight:0
               const strike=f.attacks.find(a=>a.landed&&(a.part===0||a.part===1))?.part
               canonical.gestureClearance(motion.id,.5,comfort*Math.min(1,own+exit),f.levels,strike)
             }
@@ -801,6 +801,11 @@ export async function decodeFighter(data: ArrayBuffer) {
             if(canonical&&motion?.id==='E15'&&!f.death&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               canonical.toeTap(motion.phase,comfort,f.levels)
+            }
+            if(canonical&&motion&&(motion.id==='FRK17'||motion.gestureExit?.id==='FRK17')&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              if(motion.id==='FRK17'&&!f.attacks.length)canonical.sneakerMime(motion.phase,comfort*(motion.blend?.weight??1),f.levels)
+              else if(motion.gestureExit?.id==='FRK17')canonical.sneakerMime(motion.gestureExit.phase,comfort*motion.gestureExit.weight,f.levels)
             }
             applyKnockout(root, f)
             // The knockout root tilt runs after local contact solving. A grown

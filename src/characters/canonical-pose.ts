@@ -1224,6 +1224,27 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
   let shoeSamples:Sample[][]|undefined
   function shoeRegions(){if(!shoeSamples){shoeSamples=[[],[]];model.traverse(o=>{if(!(o instanceof T.SkinnedMesh))return;const ix=o.geometry.getAttribute('skinIndex'),wt=o.geometry.getAttribute('skinWeight');if(!ix||!wt)return;for(let k=0;k<2;k++){const foot=feet[k],toe=named.get((k===0?'Left':'Right')+'Toe'),ids:number[]=[];for(let j=0;j<ix.count;j++){let w=0;for(let m=0;m<4;m++){const b=o.skeleton.bones[ix.getComponent(j,m)];if(b===foot||b===toe)w+=wt.getComponent(j,m)}if(w>.5)ids.push(j)}if(ids.length)shoeSamples![k].push({mesh:o,vertices:Uint32Array.from(ids)})}})}return shoeSamples}
   function regionIntervals(samples:Sample[],directions:readonly T.Vector3[]){const out=directions.map(()=>[Infinity,-Infinity] as [number,number]);for(const {mesh,vertices} of samples){const rows=probes.get(mesh)!.projectionIntervals(vertices,directions);rows.forEach(([lo,hi],i)=>{out[i][0]=Math.min(out[i][0],lo);out[i][1]=Math.max(out[i][1],hi)})}return out}
+  // FRK17: calibrated sneaker-lace mime. Prepare the supporting step,
+  // raise the other shoe, reach and release before lowering it. Grown
+  // limbs use the authored attempted reach plus measured clearance.
+  function sneakerMime(phase:number,amount:number,levels:readonly number[]){
+    if(!active||profile!=='frank'||!Number.isFinite(phase)||!Number.isFinite(amount))return;
+    if(Math.max(...levels.map(cap))>0){gestureClearance('FRK17',.5,amount,levels);return;}
+    const p=Math.max(0,Math.min(1,phase)),ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)},gain=Math.max(0,Math.min(1,amount));
+    const w=gain*(p<.38?ease((p-.20)/.18):p<=.66?1:ease((.78-p)/.12)),reach=gain*(p<.46?ease((p-.38)/.08):p<=.57?1:ease((.65-p)/.08)),support=gain*(p<.21?ease((p-.04)/.17):p<=.78?1:ease((.97-p)/.19));
+    if(Math.max(w,support)<1e-7)return;
+    const targets:Record<string,number[]>={"Spine":[0.21561599586216235,0.018863955312791742,0.08508980364211076,0.9725809060610187],"Chest":[0.22707626303437323,0,0,0.9738769792773337],"Head":[0.18559432981246526,0,0,0.9826264522907278],"LeftUpperLeg":[-0.8691693008539528,-0.06629104960010067,0.014535555937891523,-0.48983562631718036],"LeftLowerLeg":[-0.2883003422186746,-0.05223335476404473,-0.045661903513515276,0.9550233399735376],"RightUpperLeg":[-0.9915249186547599,-0.08876849298811575,0.09086621841404144,0.027236385414044124],"RightFoot":[-0.4178701498148344,0.004552458011990783,0.1426594159592389,0.8972246675487393],"LeftUpperArm":[-0.8820506571209042,-0.277520179005252,-0.18259479558411798,-0.3341082596151559],"LeftForearm":[-0.06310007951667065,-0.14112843594464222,0.38147111541361156,0.9113621303509949]};
+    const bones=Object.keys(targets).map(get),base=bones.map(b=>b.quaternion.clone()),shin=lowerLegs[1],shinBase=shin.quaternion.clone(),leftFoot=feet[0],leftBase=leftFoot.quaternion.clone(),leftWorld=leftFoot.getWorldQuaternion(new T.Quaternion());
+    bones.forEach(b=>b.quaternion.slerp(new T.Quaternion().fromArray(targets[b.name]),b.name==='RightUpperLeg'||b.name==='RightFoot'?support:b.name==='LeftUpperArm'||b.name==='LeftForearm'?reach:w));root.updateMatrixWorld(true);
+    const release=p>.57&&p<.65?Math.sin(Math.PI*(p-.57)/.08)*.45*gain:0;
+    if(release>1e-6){globalTurn(roots[0],zAxis.clone().applyQuaternion(root.getWorldQuaternion(new T.Quaternion())),sides[0]*release);root.updateMatrixWorld(true)}
+    const natural=leftFoot.getWorldQuaternion(new T.Quaternion()),footBlend=ease(w/.45);leftWorld.slerp(natural,footBlend);leftFoot.parent!.getWorldQuaternion(gaitParent).invert();leftFoot.quaternion.copy(gaitParent).multiply(leftWorld).normalize();root.updateMatrixWorld(true);
+    // Step the supporting shoe during the double-support phase, then hold it.
+    const travel=p<.21?Math.max(0,Math.min(1,(p-.04)/.17)):p>.78?Math.max(0,Math.min(1,(p-.78)/.19)):0;
+    const lift=Math.sin(Math.PI*travel)*.52*gain;
+    if(lift>1e-6){const direction=xAxis.clone().applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));globalTurn(shin,direction,-lift);root.updateMatrixWorld(true);globalTurn(feet[1],direction,lift);root.updateMatrixWorld(true);}
+    if(minimumGroundY()<-.0091){bones.forEach((b,i)=>b.quaternion.copy(base[i]));shin.quaternion.copy(shinBase);leftFoot.quaternion.copy(leftBase);root.updateMatrixWorld(true);}
+  }
   function gestureClearance(id:string,phase:number,amount:number,levels:readonly number[],skipArm?:number){
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount)||Math.max(...levels.map(cap))===0)return
     const p=Math.max(0,Math.min(1,phase)),smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)},e=smooth(p/.10)*smooth((1-p)/.10)*Math.max(0,Math.min(1,amount));if(e<1e-7)return
@@ -1232,8 +1253,8 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       if((id==='E04'&&j===0)||j===skipArm)continue
       const separation=()=>{const h=regionIntervals(handSamples![j],axes);return fixed.map(s=>{let best=-Infinity,direction=xAxis;for(let k=0;k<axes.length;k++){const [lo,hi]=h[k],a=lo-s[k][1],b=s[k][0]-hi;if(a>best){best=a;direction=axes[k]}if(b>best){best=b;direction=axes[k].clone().negate()}}return {gap:best,direction}}).sort((a,b)=>a.gap-b.gap)[0]}
       let sep=separation();if(sep.gap>=.006)continue
-      const arm=roots[j],elbow=forearms[j],limit=(id==='A03'||id==='A04'||id==='S04'||id==='G03'?.78:.54)*Math.max(.2,smooth((cap(levels[j])-3)/9))*e;let remaining=limit
-      for(let iter=0;iter<(id==='A03'||id==='A04'||id==='S04'||id==='G03'?5:3)&&remaining>1e-5&&sep.gap<.006;iter++){
+      const arm=roots[j],elbow=forearms[j],limit=(id==='A03'||id==='A04'||id==='S04'||id==='G03'?.78:id==='H01'?.62:id==='A06'||id==='A07'?.95:.54)*Math.max(.2,smooth((cap(levels[j])-3)/9))*e;let remaining=limit
+      for(let iter=0;iter<(id==='A03'||id==='A04'||id==='S04'||id==='G03'||id==='H01'||id==='A06'||id==='A07'?6:3)&&remaining>1e-5&&sep.gap<.006;iter++){
         const glove=pos(ends[j]),candidates=[{bone:elbow,cost:.7},{bone:arm,cost:1}].map(x=>{const lever=glove.clone().sub(pos(x.bone)),cross=lever.clone().cross(sep.direction),derivative=cross.length();return {...x,axis:cross.normalize(),amount:derivative<1e-5?Infinity:Math.min(remaining,Math.asin(Math.min(.95,(.009-sep.gap)/derivative)))}}).sort((a,b)=>a.amount*a.cost-b.amount*b.cost)
         const before=[arm.quaternion.clone(),elbow.quaternion.clone()];let accepted=false
         for(const {bone,axis,amount} of candidates){if(!Number.isFinite(amount)||axis.lengthSq()<1e-8)continue;arm.quaternion.copy(before[0]);elbow.quaternion.copy(before[1]);globalTurn(bone,axis,amount);root.updateMatrixWorld(true);const next=separation();if(next.gap>sep.gap&&minimumGroundY()>=-.0091){sep=next;remaining-=amount;accepted=true;break}}
@@ -1241,5 +1262,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       }
     }
   }
-  return {prepare,prepareGrowth,kickAccent,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,thanks,polish,hug,gestureClearance}
+  return {prepare,prepareGrowth,kickAccent,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,thanks,polish,hug,sneakerMime,gestureClearance}
 }

@@ -128,6 +128,81 @@
       "version": "0.0.2.46",
       "originalSource": "frank_bun_hug",
       "sha256": "22a40d4ba8d218c0db3a1f67528560d47ca9b37caa94d962b55622470a268709"
+    },
+    "S09": {
+      "version": "0.0.2.52",
+      "originalSource": "race_finale",
+      "sha256": "7830563ba766ed6c9ff910e3861816e6c01ffbd2a3d0a3e9a659d1a7e893c132"
+    },
+    "S05": {
+      "version": "0.0.2.53",
+      "originalSource": "boss_entrance",
+      "sha256": "09898896db668093bc50b4a12d7caee5218b32eadbaeb948f4619609b167b4d5"
+    },
+    "B03": {
+      "version": "0.0.2.54",
+      "originalSource": "ability_big_finale",
+      "sha256": "d3c49ef3da2cd8e616cf0fcb08aadcd7a2047ff394e73439ab8c323e01174297"
+    },
+    "FRK26": {
+      "version": "0.0.2.55",
+      "originalSource": "frank_overcooked_surprise",
+      "sha256": "c66be6267d50211cb4a04397a02c5401ed50b3ae0c8b4b124509d798f602c4bc"
+    },
+    "FRK13": {
+      "version": "0.0.2.56",
+      "originalSource": "frank_grill_captain",
+      "sha256": "45f2e76261ab90082ec023e9bc07d735b93077fbd7e76b03c071ca2e09a2fc98"
+    },
+    "FRK29": {
+      "version": "0.0.2.57",
+      "originalSource": "frank_picnic_parade",
+      "sha256": "f57939820d12727e6dc408ff410666e398809dc5725ee85b6d3f72bcb0f567e6"
+    },
+    "FRK30": {
+      "version": "0.0.2.58",
+      "originalSource": "frank_champion_reflection",
+      "sha256": "b7ee9f26df4cdf209f09b6689001dc0d8423e61628f1aec9d293becb355cebf2"
+    },
+    "FRK10": {
+      "version": "0.0.2.59",
+      "originalSource": "frank_grill_sizzle",
+      "sha256": "c79f946225f953c830c994b4526a281cbd63c0b0ea1faa5d611760fe7eaad96c"
+    },
+    "FRK06": {
+      "version": "0.0.2.60",
+      "originalSource": "frank_glove_check",
+      "sha256": "d29e0a7d7f4dce8c18dfc751eee473a25231e86b82b2343315e22d23fe6ff4b3"
+    },
+    "E13": {
+      "version": "0.0.2.61",
+      "originalSource": "emote_robot",
+      "sha256": "54873dbcd781eda76173b4d5a6ed1720b661a057cc7037a74747737c4f472311"
+    },
+    "E21": {
+      "version": "0.0.2.62",
+      "originalSource": "emote_windmill",
+      "sha256": "2f1d97ad24b208667c7f8ee0c20356efc0f7538a100f4403f1a9e5a222043a29"
+    },
+    "FRK21": {
+      "version": "0.0.2.63",
+      "originalSource": "frank_condiment_conveyor",
+      "sha256": "5f34e7e4b4fe2f05c533c00d59025876507582b0d53867180eeca455ade14861"
+    },
+    "E05": {
+      "version": "0.0.2.64",
+      "originalSource": "emote_shrug",
+      "sha256": "96a05c8816bf8fcd07d9ecbd407ede07da5d0727be7315c3116c3a43ae4f9817"
+    },
+    "E28": {
+      "version": "0.0.2.65",
+      "originalSource": "emote_air_highfive",
+      "sha256": "978924199400b5baa9335b4ea071796d8f215e8b6894afa202692e422fe9be17"
+    },
+    "E06": {
+      "version": "0.0.2.66",
+      "originalSource": "emote_facepalm",
+      "sha256": "284597e4eaf98e701841d126e02d65805f88614614403207d01a9b7f093cee43"
     }
   }
 }

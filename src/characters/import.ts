@@ -6,7 +6,7 @@ import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 import { mayUseCanonicalPose, createCanonicalPose, canonicalMotionProfile } from './canonical-pose.ts'
-import {motionRoles,type MotionSelection} from './motion-foundation.ts'
+import {motionShoulderGuard,motionRoles,type MotionSelection} from './motion-foundation.ts'
 import {composeMotion} from './motion-expansion.ts'
 import {requireMotionProfile} from './signature-sources.ts'
 import {createMotionRetarget} from './motion-retarget.ts'
@@ -564,8 +564,19 @@ export async function decodeFighter(data: ArrayBuffer) {
             const regionalWeight = (name:string) => {
               // Independent limb growth must not mute an un-grown limb's
               // gesture; torso and neck retain the conservative shared range.
-              if (/^(Left|Right)(Shoulder|UpperArm|Forearm|Hand)$/.test(name))
-                return partRange(name.startsWith('Left') ? 0 : 1)
+              if (/^(Left|Right)(Shoulder|UpperArm|Forearm|Hand)$/.test(name)) {
+                const side = name.startsWith('Left') ? 0 : 1
+                const range = partRange(side)
+                // Batch 02: a measured right-shoulder seam guard only on
+                // the affected roles. Neutral punches remain exact mirrors.
+                const rightShoulder = side === 1 && /(?:Shoulder|UpperArm)$/.test(name)
+                const growth = Math.min(1, Math.max(0, (f.levels[1] - 3) / 6))
+                if (canonicalFixture === 'frank' && rightShoulder && motion) {
+                  const guard = motionShoulderGuard(motion)
+                  return range * (1 - guard.growth * growth - guard.neck * Math.min(1,Math.max(0,f.levels[4]/12)) * (1-growth))
+                }
+                return range
+              }
               if (/^(Left|Right)(UpperLeg|LowerLeg|Foot|Toe)$/.test(name))
                 return partRange(name.startsWith('Left') ? 2 : 3)
               return visualRange

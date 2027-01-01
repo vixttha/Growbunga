@@ -28,7 +28,7 @@ jobs:
   role:
     needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -87,7 +87,7 @@ jobs:
           if-no-files-found: error
           retention-days: 2
       - name: Install native Blender renderer
-        timeout-minutes: 5
+        timeout-minutes: 15
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends blender xvfb xauth

@@ -194,11 +194,12 @@ export type StopSource=GaitSource & Readonly<{turnFrom?:GaitSource}>
 export const batch02ClearanceRole=(id:string)=>['A01','A02','B03','E05','E06','E13','E21','E28','FRK04','FRK06','FRK10','FRK26','K01','K05','S05','S09'].includes(id)
 export const batch03ClearanceRole=(id:string)=>['G01','G02','G03','G04','G05','M01','FRK18','K02','K03','K04','K06','K07','S04','A03','A04','A05'].includes(id)
 export const batch04ClearanceRole=(id:string)=>['A06', 'A07', 'H01', 'H02', 'H03', 'H04', 'H05', 'H06', 'H07', 'H08', 'H09', 'H10', 'H11', 'H12', 'H13', 'M16', 'M17', 'S01'].includes(id)
-export const clearanceRole=(id:string)=>batch02ClearanceRole(id)||batch03ClearanceRole(id)||batch04ClearanceRole(id)
+export const batch05ClearanceRole=(id:string)=>['T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T10', 'B01', 'C01', 'C02', 'C03', 'S06', 'S07', 'S08', 'S10', 'S11', 'U01'].includes(id)
+export const clearanceRole=(id:string)=>batch02ClearanceRole(id)||batch03ClearanceRole(id)||batch04ClearanceRole(id)||batch05ClearanceRole(id)
 export type ClearanceExit=Readonly<{id:string;phase:number;weight:number}>
 export type ShoulderGuard=Readonly<{growth:number;neck:number;left:number}>
 export function motionShoulderGuard(s:MotionSelection):ShoulderGuard {
- const target=s.id==='E06'?{growth:.62,neck:.07,left:0}:s.id==='A02'?{growth:.70,neck:0,left:0}:s.id==='E28'?{growth:.62,neck:0,left:0}:s.id==='FRK06'?{growth:.35,neck:0,left:.55}:s.id==='FRK13'?{growth:.35,neck:0,left:0}:{growth:0,neck:0,left:0}
+ const target=s.id==='E06'?{growth:.62,neck:.07,left:0}:s.id==='A02'?{growth:.70,neck:0,left:0}:s.id==='E28'?{growth:.62,neck:0,left:0}:s.id==='FRK06'?{growth:.35,neck:0,left:.55}:s.id==='FRK13'?{growth:.35,neck:0,left:0}:s.id==='S08'?{growth:.68,neck:0,left:0}:{growth:0,neck:0,left:0}
  if(!s.blend||s.blend.weight>=1||(/^A0[1-7]$/.test(s.id)&&s.phase>=.5))return target
  const w=Math.max(0,Math.min(1,s.blend.weight)),from=s.blend.shoulderGuard??{growth:0,neck:0,left:0}
  return {growth:from.growth*(1-w)+target.growth*w,neck:from.neck*(1-w)+target.neck*w,left:from.left*(1-w)+target.left*w}

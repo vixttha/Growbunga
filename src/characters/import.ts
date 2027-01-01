@@ -6,7 +6,7 @@ import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 import { mayUseCanonicalPose, createCanonicalPose, canonicalMotionProfile } from './canonical-pose.ts'
-import {motionShoulderGuard,batch02ClearanceRole,batch03ClearanceRole,batch04ClearanceRole,clearanceRole,growthPart,motionRoles,type MotionSelection} from './motion-foundation.ts'
+import {motionShoulderGuard,batch02ClearanceRole,batch03ClearanceRole,batch04ClearanceRole,batch05ClearanceRole,clearanceRole,growthPart,motionRoles,type MotionSelection} from './motion-foundation.ts'
 import {composeMotion} from './motion-expansion.ts'
 import {requireMotionProfile} from './signature-sources.ts'
 import {createMotionRetarget} from './motion-retarget.ts'
@@ -692,10 +692,24 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
               const envelope=(p:number)=>ease(p/.1)*ease((1-p)/.1)
-              const own=(batch03ClearanceRole(motion.id)||batch04ClearanceRole(motion.id))?1:batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
-              const exit=motion.clearanceExit?((batch03ClearanceRole(motion.clearanceExit.id)||batch04ClearanceRole(motion.clearanceExit.id))?1:envelope(motion.clearanceExit.phase))*motion.clearanceExit.weight:0
+              const own=(batch03ClearanceRole(motion.id)||batch04ClearanceRole(motion.id)||batch05ClearanceRole(motion.id))?1:batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
+              const exit=motion.clearanceExit?((batch03ClearanceRole(motion.clearanceExit.id)||batch04ClearanceRole(motion.clearanceExit.id)||batch05ClearanceRole(motion.clearanceExit.id))?1:envelope(motion.clearanceExit.phase))*motion.clearanceExit.weight:0
               const strike=f.attacks.find(a=>a.landed&&(a.part===0||a.part===1))?.part
               canonical.gestureClearance(motion.id,.5,comfort*Math.min(1,own+exit),f.levels,strike)
+            }
+            // Actual combo-link windup and late completion recovery can blend
+            // the preceding guard into a grown shoe. Restrict clearance to
+            // the accepted overlay and leave the actual impact pose intact.
+            if(canonical&&canonicalFixture==='frank'&&motion?.overlay&&!f.death){
+              const overlay=motion.overlay.id,attack=f.attacks[0]
+              const link=['T01','T02','T05','T06','T10'].includes(overlay)&&attack&&!attack.landed
+              const recovery=overlay==='C01'&&attack?.landed&&motion.phase>.72
+              if(link||recovery){
+                const smooth=(v:number)=>{const t=Math.max(0,Math.min(1,v));return t*t*(3-2*t)}
+                const amount=link?smooth(motion.overlay.phase/.14):smooth((motion.phase-.72)/.09)
+                const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?.42:1
+                canonical.gestureClearance('batch05-actual-overlay',.5,comfort*amount,f.levels)
+              }
             }
             if(canonical&&motion?.clapExit&&!f.death&&!f.attacks.some(a=>a.landed)){
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1

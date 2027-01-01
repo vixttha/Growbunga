@@ -22,7 +22,9 @@ jobs:
     name: Verify (${{ matrix.os }} / Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     # Whole-job execution budget; individual browser/witness steps remain bounded.
-    timeout-minutes: 45
+    # Full animation regressions now include over 1,100 tests. Keep every probe
+    # and per-step timeout; allow a slower allocated runner to finish the matrix.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

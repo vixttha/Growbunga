@@ -6,7 +6,7 @@ import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
 import { mayUseCanonicalPose, createCanonicalPose, canonicalMotionProfile } from './canonical-pose.ts'
-import {motionShoulderGuard,batch02ClearanceRole,batch03ClearanceRole,batch04ClearanceRole,batch05ClearanceRole,clearanceRole,growthPart,motionRoles,type MotionSelection} from './motion-foundation.ts'
+import {motionShoulderGuard,batch02ClearanceRole,batch03ClearanceRole,batch04ClearanceRole,batch05ClearanceRole,batch06ClearanceRole,clearanceRole,growthPart,motionRoles,type MotionSelection} from './motion-foundation.ts'
 import {composeMotion} from './motion-expansion.ts'
 import {requireMotionProfile} from './signature-sources.ts'
 import {createMotionRetarget} from './motion-retarget.ts'
@@ -692,8 +692,8 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
               const envelope=(p:number)=>ease(p/.1)*ease((1-p)/.1)
-              const own=(batch03ClearanceRole(motion.id)||batch04ClearanceRole(motion.id)||batch05ClearanceRole(motion.id))?1:batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
-              const exit=motion.clearanceExit?((batch03ClearanceRole(motion.clearanceExit.id)||batch04ClearanceRole(motion.clearanceExit.id)||batch05ClearanceRole(motion.clearanceExit.id))?1:envelope(motion.clearanceExit.phase))*motion.clearanceExit.weight:0
+              const own=(batch03ClearanceRole(motion.id)||batch04ClearanceRole(motion.id)||batch05ClearanceRole(motion.id)||batch06ClearanceRole(motion.id))?1:batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
+              const exit=motion.clearanceExit?((batch03ClearanceRole(motion.clearanceExit.id)||batch04ClearanceRole(motion.clearanceExit.id)||batch05ClearanceRole(motion.clearanceExit.id)||batch06ClearanceRole(motion.clearanceExit.id))?1:envelope(motion.clearanceExit.phase))*motion.clearanceExit.weight:0
               const strike=f.attacks.find(a=>a.landed&&(a.part===0||a.part===1))?.part
               canonical.gestureClearance(motion.id,.5,comfort*Math.min(1,own+exit),f.levels,strike)
             }
@@ -820,6 +820,14 @@ export async function decodeFighter(data: ArrayBuffer) {
               const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
               if(motion.id==='FRK17'&&!f.attacks.length)canonical.sneakerMime(motion.phase,comfort*(motion.blend?.weight??1),f.levels)
               else if(motion.gestureExit?.id==='FRK17')canonical.sneakerMime(motion.gestureExit.phase,comfort*motion.gestureExit.weight,f.levels)
+            }
+            // Frank inspects one heel-anchored toe; preserve the departing
+            // contact layer through the same bounded emote interruption.
+            if(canonical&&motion&&(motion.id==='FRK09'||motion.gestureExit?.id==='FRK09')&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              const inspection=(phase:number,weight:number)=>canonical.toeTap(.32*Math.max(0,Math.min(1,(phase-.10)/.74)),comfort*weight,f.levels)
+              if(motion.id==='FRK09'&&!f.attacks.length)inspection(motion.phase,motion.blend?.weight??1)
+              else if(motion.gestureExit?.id==='FRK09')inspection(motion.gestureExit.phase,motion.gestureExit.weight)
             }
             applyKnockout(root, f)
             // The knockout root tilt runs after local contact solving. A grown

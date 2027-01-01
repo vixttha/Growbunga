@@ -1237,7 +1237,7 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     const bones=Object.keys(targets).map(get),base=bones.map(b=>b.quaternion.clone()),shin=lowerLegs[1],shinBase=shin.quaternion.clone(),leftFoot=feet[0],leftBase=leftFoot.quaternion.clone(),leftWorld=leftFoot.getWorldQuaternion(new T.Quaternion());
     bones.forEach(b=>b.quaternion.slerp(new T.Quaternion().fromArray(targets[b.name]),b.name==='RightUpperLeg'||b.name==='RightFoot'?support:b.name==='LeftUpperArm'||b.name==='LeftForearm'?reach:w));root.updateMatrixWorld(true);
     const release=p>.57&&p<.65?Math.sin(Math.PI*(p-.57)/.08)*.45*gain:0;
-    if(release>1e-6){globalTurn(roots[0],zAxis.clone().applyQuaternion(root.getWorldQuaternion(new T.Quaternion())),sides[0]*release);root.updateMatrixWorld(true)}
+    if(release>1e-6){globalTurn(roots[0],zAxis.clone().applyQuaternion(root.getWorldQuaternion(new T.Quaternion())),sides[0]*release);root.updateMatrixWorld(true);}
     const natural=leftFoot.getWorldQuaternion(new T.Quaternion()),footBlend=ease(w/.45);leftWorld.slerp(natural,footBlend);leftFoot.parent!.getWorldQuaternion(gaitParent).invert();leftFoot.quaternion.copy(gaitParent).multiply(leftWorld).normalize();root.updateMatrixWorld(true);
     // Step the supporting shoe during the double-support phase, then hold it.
     const travel=p<.21?Math.max(0,Math.min(1,(p-.04)/.17)):p>.78?Math.max(0,Math.min(1,(p-.78)/.19)):0;

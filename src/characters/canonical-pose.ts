@@ -1245,6 +1245,16 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
     if(lift>1e-6){const direction=xAxis.clone().applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));globalTurn(shin,direction,-lift);root.updateMatrixWorld(true);globalTurn(feet[1],direction,lift);root.updateMatrixWorld(true);}
     if(minimumGroundY()<-.0091){bones.forEach((b,i)=>b.quaternion.copy(base[i]));shin.quaternion.copy(shinBase);leftFoot.quaternion.copy(leftBase);root.updateMatrixWorld(true);}
   }
+  function snackMime(phase:number,amount:number,levels:readonly number[]){
+    if(profile!=='frank'||!Number.isFinite(phase)||!Number.isFinite(amount)||Math.max(...levels.map(cap))>0)return;
+    const p=Math.max(0,Math.min(1,phase)),ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)},gain=Math.max(0,Math.min(1,amount));
+    const w=gain*(p<.38?ease((p-.12)/.26):p<.55?ease((.55-p)/.17):p<.75?ease((p-.55)/.20):ease((.98-p)/.23));
+    if(w<1e-7)return;
+    const targets:Record<string,number[]>={"Spine":[0.026176948307873156,0,0,0.9996573249755575],"Chest":[0.06104853953485688,0,0,0.9981347984218671],"Head":[0.12918237713692668,0,0,0.9916208516551339],"RightUpperArm":[-0.6668233167444794,0.1373858519547608,0.5875901569415241,-0.43727519869527415],"RightForearm":[-0.5609332149388904,0.2853921560758868,0.29286961313832294,0.7198143061435267]};
+    const bones=Object.keys(targets).map(get),base=bones.map(b=>b.quaternion.clone());
+    bones.forEach(b=>b.quaternion.slerp(new T.Quaternion().fromArray(targets[b.name]),w));root.updateMatrixWorld(true);
+    if(minimumGroundY()<-.0091){bones.forEach((b,i)=>b.quaternion.copy(base[i]));root.updateMatrixWorld(true);}
+  }
   function gestureClearance(id:string,phase:number,amount:number,levels:readonly number[],skipArm?:number){
     if(!active||!Number.isFinite(phase)||!Number.isFinite(amount)||Math.max(...levels.map(cap))===0)return
     const p=Math.max(0,Math.min(1,phase)),smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)},e=smooth(p/.10)*smooth((1-p)/.10)*Math.max(0,Math.min(1,amount));if(e<1e-7)return
@@ -1262,5 +1272,5 @@ export function createCanonicalPose(root:T.Group,rig:T.Group,model:T.Object3D,ro
       }
     }
   }
-  return {prepare,prepareGrowth,kickAccent,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,thanks,polish,hug,sneakerMime,gestureClearance}
+  return {prepare,prepareGrowth,kickAccent,clampContact,minimumGroundY,walkForward,walkBackward,walkStrafeLeft,walkStrafeRight,walkDiagonalForwardLeft,walkDiagonalForwardRight,walkDiagonalBackwardLeft,walkDiagonalBackwardRight,walkStart,walkStop,walkStationaryLeft,walkStationaryRight,weighInWalk,marchInPlace,balanceHold,paradeSteps,bunSideShuffle,festivalFootwork,toeTap,walkForwardToLeft,walkForwardToRight,walkBackwardToLeft,walkBackwardToRight,clap,applause,thanks,polish,hug,sneakerMime,snackMime,gestureClearance}
 }

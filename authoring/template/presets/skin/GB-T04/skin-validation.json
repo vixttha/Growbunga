@@ -1,0 +1,13 @@
+{
+  "vertices": 6032,
+  "triangles": 12060,
+  "components": 1,
+  "multiInfluenceVertices": 3083,
+  "uniqueUvTriangles": 12060,
+  "uvOverlapSamples": 0,
+  "minUvArea": 9.62524492109651e-07,
+  "directRoles": 21,
+  "source_sha256": "4dcd9a7573af25fa276d660f010fe95ee7f01dfa2c445c01f7709db967e65ea6",
+  "runtime_sha256": "4740f2f363f7ce72d922c2a959b6c00de365774a5f676e86e6998965a10996cb",
+  "productAdmission": "UNQUALIFIED"
+}

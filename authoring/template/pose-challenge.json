@@ -1,0 +1,14 @@
+{
+  "schema": "growbunga-pose-challenge-v1",
+  "status": "reference requirements, not completed animation clips",
+  "normalizedRestHeightMeters": 1.8,
+  "groundPenetrationToleranceMeters": 0.01,
+  "neutralSoleMaxGapMeters": 0.03,
+  "growthLevels": [0, 4, 8, 12],
+  "regions": ["LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg", "Neck"],
+  "mixedGrowthCases": [[12,12,12,12,12],[12,4,8,12,4],[4,8,12,4,12],[12,0,12,0,0],[0,12,0,12,0],[0,0,4,8,0]],
+  "poseKinds": ["neutral", "walk", "accepted attack", "KO presentation"],
+  "viewAngles": ["front", "side", "back", "three-quarter"],
+  "requiredVisualChecks": ["limb volume", "joint seams", "shoe contact", "arm-only hips/head invariance", "head size", "framing", "attack movement"],
+  "note": "Floor bounds alone do not prove visual quality. Inspect actual rendered poses; the first Frank translation-only prototype failed visual review despite numeric floor pass."
+}

@@ -5,6 +5,11 @@ import type { Costume } from './mascot.ts'
 import { applyKnockout } from './mascot.ts'
 import { difference } from '../game/arena.ts'
 import { checkGlbProfile, GLB_LIMITS } from './glb-policy.ts'
+import { mayUseCanonicalPose, createCanonicalPose, canonicalMotionProfile } from './canonical-pose.ts'
+import {motionShoulderGuard,batch02ClearanceRole,batch03ClearanceRole,batch04ClearanceRole,batch05ClearanceRole,batch06ClearanceRole,batch07ClearanceRole,clearanceRole,growthPart,motionRoles,type MotionSelection} from './motion-foundation.ts'
+import {composeMotion} from './motion-expansion.ts'
+import {requireMotionProfile} from './signature-sources.ts'
+import {createMotionRetarget} from './motion-retarget.ts'
 
 const labels = ['Left arm', 'Right arm', 'Left leg', 'Right leg', 'Neck']
 const xAxis = new T.Vector3(1, 0, 0)
@@ -204,7 +209,11 @@ export function estimateGlb(data: ArrayBuffer) {
   return {
     templateBytes: data.byteLength + profile.viewBytes + profile.accessorBytes +
       profile.texturePixels * 12 + profile.nodes * 4096,
-    instanceBytes: Math.max(4096, profile.nodes * 4096),
+    instanceBytes: Math.max(4096, profile.nodes * 4096) +
+      // Conservative accounting for four influence-region vertex lists and
+      // 32 bounded stance cache entries plus 64 bytes/vertex for exact affine
+      // floor projection, even before the asset digest is read.
+      (mayUseCanonicalPose(data.byteLength) ? profile.vertices * 128 + 131072 : 0),
   }
 }
 
@@ -342,7 +351,11 @@ export async function importFighter(file: File) {
 }
 
 export async function decodeFighter(data: ArrayBuffer) {
+  // Snapshot eligible bytes before the asynchronous digest so the reviewed
+  // identity and decoded payload cannot diverge through caller mutation.
+  if(mayUseCanonicalPose(data.byteLength))data=data.slice(0)
   validateGlb(data)
+  const canonicalFixture = await canonicalMotionProfile(data)
   const manager = new T.LoadingManager()
   const resources = resourceSet()
   const urls = new Set<string>()
@@ -525,33 +538,79 @@ export async function decodeFighter(data: ArrayBuffer) {
         model.traverse((obj) => {
           if (obj instanceof T.SkinnedMesh) obj.frustumCulled = false
         })
+        const canonical = canonicalFixture ? createCanonicalPose(root,rig,model,selected,joints,baseScale,canonicalFixture) : undefined
         let disposed = false
-        return {
-          root,
-          pose(f, _time) {
+        const retarget=canonical?createMotionRetarget(joints):undefined
+        const baseGrounded=()=>!!canonical&&canonical.minimumGroundY()>=-0.009
+        function pose(f:Parameters<Costume['pose']>[0], _time:number, motion?:MotionSelection) {
             if (disposed) return
+            if(motion)requireMotionProfile(motion,canonical?canonicalFixture:undefined)
+            const safeKO=!!(f.death&&motion&&canonicalFixture==='frank'&&(motion.id==='S04'||['K01','K02','K03','K04','K05','K06','K07','FRK04'].includes(motion.id)))
             // MR-05: keep rig.scale constant at rest-normalized baseScale so arm-only kills
             // stretch only the mapped limb bone rather than uniformly scaling the whole model.
             rig.scale.set(baseScale, baseScale, baseScale)
             rig.position.set(0, 0, 0)
+            retarget?.restore()
+            const previewPart=motion?growthPart(motion.id):-1
+            const growth=motion?.growth??(previewPart>=0&&f.levels[previewPart]>0?{part:previewPart,from:f.levels[previewPart]-1,to:f.levels[previewPart],phase:motion!.phase}:undefined)
+            if(canonical&&growth&&!f.death)canonical.prepareGrowth(f.levels,growth.part,growth.from,growth.to,growth.phase)
+            else canonical?.prepare(f.levels)
+            // Frank's grown skin blends across neighboring joint influences.
+            // Keep neutral-scale choreography intact and reduce visual
+            // angular excursion continuously as the largest limb grows.
+            // This changes presentation only, not attack range or timing.
+            const largestGrowth = Math.max(0, ...f.levels.map(n => Number.isFinite(n) ? Math.min(12, Math.max(0,n)) : 0))
+            const visualRange = canonicalFixture === 'frank' ? 1 / (1 + largestGrowth * 0.15) : 1
+            const partRange = (i:number) => {
+              const ownGrowth = Number.isFinite(f.levels[i]) ? Math.min(12, Math.max(0,f.levels[i])) : 0
+              return visualRange + (1 - visualRange) * Math.exp(-ownGrowth)
+            }
+            const regionalWeight = (name:string) => {
+              // Independent limb growth must not mute an un-grown limb's
+              // gesture; torso and neck retain the conservative shared range.
+              if (/^(Left|Right)(Shoulder|UpperArm|Forearm|Hand)$/.test(name)) {
+                const side = name.startsWith('Left') ? 0 : 1
+                const range = partRange(side)
+                // Batch 02: measured side-specific shoulder seam guards only on
+                // the affected roles. Neutral punches remain exact mirrors.
+                const shoulder = /(?:Shoulder|UpperArm)$/.test(name)
+                const growth = Math.min(1, Math.max(0, (f.levels[side] - 3) / 6))
+                if (canonicalFixture === 'frank' && shoulder && motion) {
+                  const guard = motionShoulderGuard(motion)
+                  return range * (side===0 ? 1-guard.left*growth : 1-guard.growth*growth-guard.neck*Math.min(1,Math.max(0,f.levels[4]/12))*(1-growth))
+                }
+                return range
+              }
+              if (/^(Left|Right)(UpperLeg|LowerLeg|Foot|Toe)$/.test(name))
+                return partRange(name.startsWith('Left') ? 2 : 3)
+              return visualRange
+            }
             for (const [i, bone] of selected.entries()) {
               const side = i % 2 === 0 ? 1 : -1
               const a = f.death ? undefined : f.attacks.find((atk) => atk.part === i)
               const deltaYaw = a ? difference(a.angle, f.facing) : 0
-              const progress = a && (aimFrames[i].steerable || Math.abs(deltaYaw) < 1e-6)
+              // Do not mute a normal-size striking limb simply because the
+              // opposite limb grew. Blend from full normal excursion toward
+              // the conservative whole-rig envelope as this limb grows.
+              const strikeRange = partRange(i)
+              const progress = (a && (aimFrames[i].steerable || Math.abs(deltaYaw) < 1e-6)
                 ? a.landed
                   ? Math.max(0, 1 - (a.elapsed - a.windup) / 0.23)
                   : -0.3 * Math.sin((Math.PI * a.elapsed) / a.windup)
-                : 0
+                : 0) * strikeRange
               const length = Math.min(12, f.levels[i])
               const r = rest[i]
-              bone.quaternion.copy(r.rotation)
-              bone.position.copy(r.position)
-              bone.scale.copy(r.scale)
-              bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
-              tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * 1.35 : -progress * 1.7)
+              if(!canonical) {
+                bone.quaternion.copy(r.rotation)
+                bone.position.copy(r.position)
+                bone.scale.copy(r.scale)
+                bone.scale[r.longAxis] *= 1 + length * (i < 2 ? 0.14 : 0.08)
+              }
+              // Canonical presentation uses bounded, anatomical swing excursion.
+              // Legacy assets retain their prior pose. Aim and hit authority are unchanged.
+              tmpRot.setFromAxisAngle(xAxis, i === 4 ? progress * (canonical ? 0.72 : 1.35) : -progress * (canonical ? 1.05 : 1.7))
               if (i < 2) {
-                tmpSubRot.setFromAxisAngle(yAxis, side * progress * 0.7)
+                tmpSubRot.setFromAxisAngle(yAxis, side * progress * (canonical ? 0.46 : 0.7))
                 tmpRot.multiply(tmpSubRot)
               }
               // D-F04: steer only the attack rotation delta, not the rest
@@ -563,13 +622,233 @@ export async function decodeFighter(data: ArrayBuffer) {
                 tmpRot.premultiply(tmpAimRot).multiply(tmpAimInverse)
               }
               if (!f.death && (i === 2 || i === 3)) {
-                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving ? 1 : 0))
+                tmpSubRot.setFromAxisAngle(xAxis, side * Math.sin(f.walk) * 0.26 * (f.moving && !(canonical && (motion?.id === 'M18' || motion?.id === 'M19' || motion?.id === 'M20' || motion?.id === 'M21' || motion?.turnExit || motion?.id === 'M02' || motion?.id === 'M03' || motion?.id === 'M04' || motion?.id === 'M05' || motion?.id === 'M06' || motion?.id === 'M10' || motion?.id === 'M11' || motion?.id === 'M12' || motion?.id === 'M13')) ? 1 : 0))
                 tmpRot.multiply(tmpSubRot)
               }
               bone.quaternion.premultiply(tmpRot)
             }
+            canonical?.clampContact(f.death?[]:f.attacks,f.facing)
+            if(canonical&&retarget&&motion){
+              const role=Object.hasOwn(motionRoles,motion.id)?motionRoles[motion.id]:undefined
+              if(!role)throw new Error('Unknown motion role')
+              const source=motion.id==='S04'?motion.holdSource:role.method!=='procedural'?motion.id:undefined
+              if(source){
+                const sampled=composeMotion(motion)
+                retarget.captureBase()
+                // Preserve the qualified procedural stance and the existing
+                // authoritative attack swing. Pose data is purely additive.
+                const weight=(f.attacks.length&&!f.death?0.35:1)*(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1)
+                retarget.apply(sampled,weight,regionalWeight)
+                if((!f.death||safeKO)&&!baseGrounded()){
+                  let lo=0,hi=weight
+                  for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(sampled,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}
+                  retarget.apply(sampled,lo,regionalWeight)
+                }
+              }
+            }
+            if(canonical&&retarget&&motion&&!f.death&&motion.id==='E08'&&!f.attacks.length){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.clap(motion.phase,comfort*(motion.blend?.weight??1),f.levels,()=>{
+                const peak=composeMotion({id:'E08',phase:.35})
+                retarget.apply(peak,1,regionalWeight)
+                if(!baseGrounded()){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(peak,lo,regionalWeight)}
+              })
+            }
+            if(canonical&&retarget&&motion&&!f.death&&motion.id==='E29'&&!f.attacks.length){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.applause(motion.phase,comfort*(motion.blend?.weight??1),f.levels,()=>{
+                // Reuse the certified anatomical glove contact, not E08's
+                // animation timing or head and torso pose.
+                const peak=composeMotion({id:'E08',phase:.35})
+                retarget.apply(peak,1,regionalWeight)
+                if(!baseGrounded()){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(peak,lo,regionalWeight)}
+              })
+            }
+            if(canonical&&retarget&&motion&&!f.death&&!f.attacks.length&&(motion.id==='E04'||motion.id==='FRK19'||motion.id==='FRK07')){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              const preparePeak=(id:string,phase:number)=>()=>{const peak=composeMotion({id,phase});retarget.apply(peak,1,regionalWeight);if(!baseGrounded()){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(peak,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(peak,lo,regionalWeight)}}
+              if(motion.id==='E04')canonical.thanks(motion.phase,comfort*(motion.blend?.weight??1),f.levels,preparePeak('E04',.48),preparePeak('M01',0))
+              else if(motion.id==='FRK07')canonical.hug(motion.phase,comfort*(motion.blend?.weight??1),f.levels)
+              else canonical.polish(motion.phase,comfort*(motion.blend?.weight??1),f.levels,preparePeak('E08',.35))
+            }
+            if(canonical&&motion?.gestureExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1,exit=motion.gestureExit
+              if(exit.id==='E04')canonical.thanks(exit.phase,comfort*exit.weight,f.levels)
+              else if(exit.id==='FRK07')canonical.hug(exit.phase,comfort*exit.weight,f.levels)
+              else if(exit.id==='FRK19')canonical.polish(exit.phase,comfort*exit.weight,f.levels)
+            }
+            if(canonical&&motion&&!f.death&&!f.attacks.some(a=>a.landed)&&['B02','E30','E33','FRK08','E04','FRK07'].includes(motion.id)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.gestureClearance(motion.id,motion.phase,comfort*(motion.blend?.weight??1),f.levels)
+            }
+            if(canonical&&motion&&!f.death&&(motion.id==='A03'||motion.id==='A04')){
+              const part=motion.id==='A03'?2:3
+              if(f.attacks.some(a=>a.part===part&&!a.stomp))canonical.kickAccent(part,motion.phase)
+            }
+            // Batch 02: measured pre-existing glove/shoe intersections.
+            // The contact correction follows the outgoing pose during an
+            // interruption, without changing attack authority or timing.
+            if(canonical&&canonicalFixture==='frank'&&motion&&(!f.death||safeKO)&&(clearanceRole(motion.id)||motion.clearanceExit)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
+              const envelope=(p:number)=>ease(p/.1)*ease((1-p)/.1)
+              const own=(batch03ClearanceRole(motion.id)||batch04ClearanceRole(motion.id)||batch05ClearanceRole(motion.id)||batch06ClearanceRole(motion.id)||batch07ClearanceRole(motion.id))?1:batch02ClearanceRole(motion.id)?envelope(motion.phase)*(motion.blend?.weight??1):0
+              const exit=motion.clearanceExit?((batch03ClearanceRole(motion.clearanceExit.id)||batch04ClearanceRole(motion.clearanceExit.id)||batch05ClearanceRole(motion.clearanceExit.id)||batch06ClearanceRole(motion.clearanceExit.id)||batch07ClearanceRole(motion.clearanceExit.id))?1:envelope(motion.clearanceExit.phase))*motion.clearanceExit.weight:0
+              const strike=f.attacks.find(a=>a.landed&&(a.part===0||a.part===1))?.part
+              canonical.gestureClearance(motion.id,.5,comfort*Math.min(1,own+exit),f.levels,strike)
+            }
+            // Actual combo-link windup and late completion recovery can blend
+            // the preceding guard into a grown shoe. Restrict clearance to
+            // the accepted overlay and leave the actual impact pose intact.
+            if(canonical&&canonicalFixture==='frank'&&motion?.overlay&&!f.death){
+              const overlay=motion.overlay.id,attack=f.attacks[0]
+              const link=['T01','T02','T05','T06','T10'].includes(overlay)&&attack&&!attack.landed
+              const recovery=overlay==='C01'&&attack?.landed&&motion.phase>.72
+              if(link||recovery){
+                const smooth=(v:number)=>{const t=Math.max(0,Math.min(1,v));return t*t*(3-2*t)}
+                const amount=link?smooth(motion.overlay.phase/.14):smooth((motion.phase-.72)/.09)
+                const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?.42:1
+                canonical.gestureClearance('batch05-actual-overlay',.5,comfort*amount,f.levels)
+              }
+            }
+            if(canonical&&motion?.clapExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.clap(motion.clapExit.phase,comfort*motion.clapExit.weight,f.levels)
+            }
+            if(canonical&&motion?.applauseExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.applause(motion.applauseExit.phase,comfort*motion.applauseExit.weight,f.levels)
+            }
+            if(canonical&&motion&&!f.death&&(motion.id==='M02'||motion.id==='M03'||motion.id==='M04'||motion.id==='M05'||motion.id==='M06'||motion.id==='M09'||motion.id==='M18'||motion.id==='M19'||motion.id==='M20'||motion.id==='M21'||motion.id==='M07'||motion.id==='M08'||motion.id==='FRK02'||motion.weighInExit||motion.stationaryExit||motion.turnExit||motion.id==='M10'||motion.id==='M11'||motion.id==='M12'||motion.id==='M13'||motion.walkExit||motion.startExit||motion.stopExit)&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              const gaitBaseHeight=rig.position.y
+              const turnWeight=(phase:number)=>comfort+(1-comfort)*(1-phase)*(1-phase)
+              const applyGait=(id:string,phase:number,amount:number,startDirection:MotionSelection['startDirection'],startExit:MotionSelection['startExit'],exit:MotionSelection['walkExit'])=>{
+                const w=comfort*amount
+                if(id==='M02')canonical.walkStart(phase,w,f.levels,startDirection)
+                else if(id==='M03')canonical.walkForward(phase,w,f.levels)
+                else if(id==='M04')canonical.walkBackward(phase,w,f.levels)
+                else if(id==='M05')canonical.walkStrafeLeft(phase,w,f.levels)
+                else if(id==='M06')canonical.walkStrafeRight(phase,w,f.levels)
+                else if(id==='M10')canonical.walkDiagonalForwardLeft(phase,w,f.levels)
+                else if(id==='M11')canonical.walkDiagonalForwardRight(phase,w,f.levels)
+                else if(id==='M12')canonical.walkDiagonalBackwardLeft(phase,w,f.levels)
+                else if(id==='M13')canonical.walkDiagonalBackwardRight(phase,w,f.levels)
+                if(startExit)canonical.walkStart(startExit.phase,comfort*startExit.weight,f.levels,startExit.direction)
+                if(exit){if(exit.diagonalBackRight)canonical.walkDiagonalBackwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalBackLeft)canonical.walkDiagonalBackwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonalRight)canonical.walkDiagonalForwardRight(exit.phase,comfort*exit.weight,f.levels);else if(exit.diagonal)canonical.walkDiagonalForwardLeft(exit.phase,comfort*exit.weight,f.levels);else if(exit.lateral)canonical.walkStrafeLeft(exit.phase,comfort*exit.weight,f.levels);else canonical.walkForward(exit.phase,comfort*exit.weight,f.levels)}
+              }
+              const stopSource=(source:MotionSelection['stopFrom']):(()=>void)|undefined=>source&&retarget?()=>{
+                // Use the exact captured additive pose on the same grounded
+                // base, then replay only its mechanical locomotion layers.
+                rig.position.y=gaitBaseHeight
+                retarget.apply(source.pose,comfort,regionalWeight)
+                if(!baseGrounded()){let lo=0,hi=comfort;for(let i=0;i<7;i++){const m=(lo+hi)/2;retarget.apply(source.pose,m,regionalWeight);if(baseGrounded())lo=m;else hi=m}retarget.apply(source.pose,lo,regionalWeight)}
+                if(source.id==='M18')canonical.walkForwardToLeft(source.phase,turnWeight(source.phase),f.levels,stopSource(source.turnFrom))
+                else if(source.id==='M19')canonical.walkForwardToRight(source.phase,turnWeight(source.phase),f.levels,stopSource(source.turnFrom))
+                else if(source.id==='M20')canonical.walkBackwardToLeft(source.phase,turnWeight(source.phase),f.levels,stopSource(source.turnFrom))
+                else if(source.id==='M21')canonical.walkBackwardToRight(source.phase,turnWeight(source.phase),f.levels,stopSource(source.turnFrom))
+                else {
+                  applyGait(source.id,source.phase,source.amount,source.startDirection,source.priorTurnExit?undefined:source.startExit,source.priorTurnExit?undefined:source.walkExit)
+                  const exit=source.priorTurnExit
+                  if(exit)(exit.back?(exit.right?canonical.walkBackwardToRight:canonical.walkBackwardToLeft):exit.right?canonical.walkForwardToRight:canonical.walkForwardToLeft)(exit.phase,turnWeight(exit.phase)*exit.weight,f.levels,stopSource(exit.from))
+                }
+              }:undefined
+              if(motion.id==='M07')canonical.walkStationaryLeft(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+              else if(motion.id==='M08')canonical.walkStationaryRight(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+              else if(motion.id==='FRK02')canonical.weighInWalk(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+              else if(motion.id==='M18')canonical.walkForwardToLeft(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
+              else if(motion.id==='M19')canonical.walkForwardToRight(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
+              else if(motion.id==='M20')canonical.walkBackwardToLeft(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
+              else if(motion.id==='M21')canonical.walkBackwardToRight(motion.phase,turnWeight(motion.phase),f.levels,stopSource(motion.turnFrom))
+              else if(motion.id==='M09')canonical.walkStop(motion.phase,1,f.levels,motion.stopDirection,stopSource(motion.stopFrom))
+              else{
+                const amount=(motion.startExit&&motion.id!=='M02'?1:motion.blend?.weight??1)*(motion.walkAmount??1)
+                applyGait(motion.id,motion.phase,amount,motion.startDirection,motion.stopExit||motion.turnExit?undefined:motion.startExit,motion.stopExit||motion.turnExit?undefined:motion.walkExit)
+                const turnExit=motion.turnExit
+                if(turnExit)(turnExit.back?(turnExit.right?canonical.walkBackwardToRight:canonical.walkBackwardToLeft):turnExit.right?canonical.walkForwardToRight:canonical.walkForwardToLeft)(turnExit.phase,turnWeight(turnExit.phase)*turnExit.weight,f.levels,stopSource(turnExit.from))
+                const exit=motion.stopExit
+                if(exit)canonical.walkStop(exit.phase,exit.weight,f.levels,exit.direction,stopSource(exit.from))
+              }
+              if(motion.stationaryExit)(motion.stationaryExit.right?canonical.walkStationaryRight:canonical.walkStationaryLeft)(motion.stationaryExit.phase,comfort*motion.stationaryExit.weight,f.levels)
+              if(motion.weighInExit)canonical.weighInWalk(motion.weighInExit.phase,comfort*motion.weighInExit.weight,f.levels)
+            }
+            if(canonical&&canonicalFixture==='frank'&&motion?.shuffleExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.bunSideShuffle(motion.shuffleExit.phase,comfort*motion.shuffleExit.weight,f.levels)
+            }
+            if(canonical&&canonicalFixture==='frank'&&motion?.id==='FRK22'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.bunSideShuffle(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+            }
+            if(canonical&&canonicalFixture==='frank'&&motion?.festivalExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.festivalFootwork(motion.festivalExit.phase,comfort*motion.festivalExit.weight,f.levels)
+            }
+            if(canonical&&canonicalFixture==='frank'&&motion?.id==='FRK27'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.festivalFootwork(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+            }
+            if(canonical&&motion?.paradeExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.paradeSteps(motion.paradeExit.phase,comfort*motion.paradeExit.weight,f.levels)
+            }
+            if(canonical&&motion?.id==='E32'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.paradeSteps(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+            }
+            if(canonical&&motion?.balanceExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.balanceHold(motion.balanceExit.phase,comfort*motion.balanceExit.weight,f.levels)
+            }
+            if(canonical&&motion?.id==='E27'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.balanceHold(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+            }
+            if(canonical&&motion?.marchExit&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.marchInPlace(motion.marchExit.phase,comfort*motion.marchExit.weight,f.levels)
+            }
+            if(canonical&&motion?.id==='E23'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.marchInPlace(motion.phase,comfort*Math.max(motion.blend?.weight??1,Math.min(1,motion.phase/.10)),f.levels)
+            }
+            if(canonical&&motion?.id==='E15'&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              canonical.toeTap(motion.phase,comfort,f.levels)
+            }
+            if(canonical&&motion&&(motion.id==='FRK17'||motion.gestureExit?.id==='FRK17')&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              if(motion.id==='FRK17'&&!f.attacks.length)canonical.sneakerMime(motion.phase,comfort*(motion.blend?.weight??1),f.levels)
+              else if(motion.gestureExit?.id==='FRK17')canonical.sneakerMime(motion.gestureExit.phase,comfort*motion.gestureExit.weight,f.levels)
+            }
+            // Frank inspects one heel-anchored toe; preserve the departing
+            // contact layer through the same bounded emote interruption.
+            if(canonical&&motion&&(motion.id==='FRK09'||motion.gestureExit?.id==='FRK09')&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              const inspection=(phase:number,weight:number)=>canonical.toeTap(.32*Math.max(0,Math.min(1,(phase-.10)/.74)),comfort*weight,f.levels)
+              if(motion.id==='FRK09'&&!f.attacks.length)inspection(motion.phase,motion.blend?.weight??1)
+              else if(motion.gestureExit?.id==='FRK09')inspection(motion.gestureExit.phase,motion.gestureExit.weight)
+            }
+            if(canonical&&motion&&(motion.id==='FRK12'||motion.gestureExit?.id==='FRK12')&&!f.death&&!f.attacks.some(a=>a.landed)){
+              const comfort=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.42:1
+              if(motion.id==='FRK12'&&!f.attacks.length)canonical.snackMime(motion.phase,comfort*(motion.blend?.weight??1),f.levels)
+              else if(motion.gestureExit?.id==='FRK12')canonical.snackMime(motion.gestureExit.phase,comfort*motion.gestureExit.weight,f.levels)
+            }
             applyKnockout(root, f)
-          },
+            // The knockout root tilt runs after local contact solving. A grown
+            // limb can otherwise swing below the arena even when its local
+            // pose is grounded. Correct only the visual root, preserving any
+            // positive airborne arc and all authoritative combat coordinates.
+            if (canonical && f.death) {
+              const ground = canonical.minimumGroundY()
+              if (Number.isFinite(ground) && ground < 0) root.position.y -= ground
+            }
+        }
+        return {
+          root,
+          pose,
+          motionProfile:canonical?canonicalFixture:undefined,
+          poseMotion:canonical?(f,selection)=>pose(f,0,selection):undefined,
           dispose() {
             if (disposed) return
             disposed = true

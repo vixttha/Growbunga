@@ -1,0 +1,24 @@
+{
+  "schema": "growbunga-creator-template-v0.1.0",
+  "characterId": "gb-t06-skin",
+  "displayName": "Creature Hybrid Continuous Skin",
+  "sourceVersion": "0.0.2",
+  "sourceFile": "Skin.blend",
+  "sourceSha256": "e7e64e6165651bfef4945316a8ee9fb68bb06f6e1606bc38c04442a961a233c5",
+  "runtimeFile": "Skin.glb",
+  "runtimeSha256": "2f767e21a523230870b92285225dc4a472eab46e9442fea40c2b85c935e505e2",
+  "rigProfile": "canonical-17-plus-4-v1",
+  "provenance": {
+    "creator": "Growbunga template authoring",
+    "artRightsReceipt": "Original editable neutral skin, mechanically derived from approved guide",
+    "referenceReceipt": "5d2f7eafb90015d09af8dbd32125b96822d24eaacf3df02127c40cd04f69a876"
+  },
+  "capabilities": {
+    "sharedRoleTarget": 120,
+    "signatureRoleTarget": 30,
+    "facialLayer": false,
+    "secondaryLayer": false
+  },
+  "qualification": "UNQUALIFIED",
+  "notes": "Continuous heat-bound starter. Static preflight and visual checks separate from player admission."
+}

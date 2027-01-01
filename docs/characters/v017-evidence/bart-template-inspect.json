@@ -1,0 +1,8 @@
+{
+  "format": "glb",
+  "inspection": "structure_only",
+  "limitations": "Does not prove manifoldness, printability, visual quality or game readiness. This format has metadata-only inspection without Blender.",
+  "name": "Growbunga-Master-Rig.glb",
+  "sha256": "e02fb2e5c36c6e731a082e9cc07e3a878eabf5acbb4772840e8a70808f0b8727",
+  "size_bytes": 421208
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "growbunga-creator-preflight-v0.1.0",
+  "assetSha256": "74f520e88839705e58ad305df06afb4c733cfe2dbdcb5af5deae1f485e3b0d44",
+  "bytes": 5756128,
+  "canonicalStructure": "PASS",
+  "publicGlbStructure": "PASS",
+  "requiredRoles": 17,
+  "optionalRoles": 0,
+  "skinnedMeshCount": 1,
+  "skinCount": 1,
+  "estimatedResources": {
+    "templateBytes": 76356067,
+    "instanceBytes": 2375488
+  },
+  "roleContract": {
+    "registrySha": "49946c34eba5ad17c36e6de42e9ed4b02697303865b8b8b5c4f89e2ae7d3b1b4",
+    "distinctRoleIds": 240,
+    "firstRoleCells": 400,
+    "fullRoleCells": 600
+  },
+  "visualQualification": "UNQUALIFIED",
+  "motionQualification": "UNQUALIFIED",
+  "gameReady": false,
+  "characterId": "frank-the-tank",
+  "manifestRuntimeIdentity": "PASS",
+  "sourceIdentity": "UNVERIFIED",
+  "capabilityClaims": "UNVERIFIED"
+}

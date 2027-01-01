@@ -1,0 +1,24 @@
+{
+  "capabilities": {
+    "facialLayer": false,
+    "secondaryLayer": false,
+    "sharedRoleTarget": 120,
+    "signatureRoleTarget": 30
+  },
+  "characterId": "gb-t02",
+  "displayName": "Heavyweight Neutral Template",
+  "notes": "Editable guide and static rig; full motion qualification separate.",
+  "provenance": {
+    "artRightsReceipt": "Original parametric neutral witness; no external art",
+    "creator": "Growbunga template authoring",
+    "referenceReceipt": "Existing Growbunga master 1a7175720cbe3816a7a0d16a539d3d4d5209d3837e6d862b225210dc9888e256"
+  },
+  "qualification": "UNQUALIFIED",
+  "rigProfile": "canonical-17-plus-4-v1",
+  "runtimeFile": "Template.glb",
+  "runtimeSha256": "c00038b48f882e210c495f9cbc5f96d572b758e74c5f0c4344aa6f0458cdb060",
+  "schema": "growbunga-creator-template-v0.1.0",
+  "sourceFile": "Template.blend",
+  "sourceSha256": "269ec137aff9f082c4c631bafa54fec51b84e43d973858048dcfbc28841a3aaf",
+  "sourceVersion": "0.0.1"
+}

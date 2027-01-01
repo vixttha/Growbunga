@@ -1,4 +1,5 @@
 import { RecordStore } from './game/record.ts'
+import {renderEmotes} from './ui/emotes.ts'
 import { renderComboBook, comboName } from './ui/combo-book.ts'
 import { ABILITY_REQUIREMENTS, type Combo } from './game/combos.ts'
 import { Arena, Fighter, Impact, modes, moves, roof } from './game/arena.ts'
@@ -130,6 +131,7 @@ function syncCameraUI() {
   el('camOverview').setAttribute('aria-pressed', String(view.overview))
 }
 function change(next: typeof state) {
+  closeEmotes(false);view.cancelEmotes()
   game?.cancelInput()
   state = next
   attackInputs.clear()
@@ -140,6 +142,9 @@ function change(next: typeof state) {
   el('menu').hidden = state !== 'menu'
   el('hud').hidden = state !== 'game'
   el('pause').hidden = state !== 'game'
+  el('openEmotes').hidden=state!=='menu'&&state!=='game'
+  if(state==='game') el('cameraTools').append(el('openEmotes'))
+  else el('openBook').after(el('openEmotes'))
   el('cover').hidden = state !== 'pause' && state !== 'end'
   el('resume').hidden = state !== 'pause'
   el('retry').hidden = state !== 'end'
@@ -268,6 +273,9 @@ el('resume').onclick = () => {
   change('game')
   view.renderer.domElement.focus()
 }
+function previewRetry(){if(state==='end'&&game)view.requestRetryGesture(game)}
+el('retry').addEventListener('focus',previewRetry)
+el('retry').addEventListener('pointerenter',previewRetry)
 el('retry').onclick = () => {
   if(game?.session.kind==='practice')returnToBook()
   else if (game) start(game.mode)
@@ -333,6 +341,7 @@ el('camOverview').onclick = (e) => {
   syncCameraUI()
 }
 function syncRoster() {
+  closeEmotes(false);view.cancelEmotes()
   el('name').textContent = assets.name(model)
   el('assetActions').hidden = !assets.get(model)
 }
@@ -444,7 +453,41 @@ input.onchange = async () => {
     showImportError(error)
   }
 }
-window.addEventListener('blur', pause)
+function emoteInputClear(){
+  return !contextLost&&!isReducedMotion()&&![...attackInputs.parts()].length&&
+    !['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))&&Math.hypot(...touch.vector)<.01
+}
+function closeEmotes(restore=true){
+  if(el('emotePanel').hidden)return
+  el('emotePanel').hidden=true;el('openEmotes').setAttribute('aria-expanded','false')
+  if(restore)el('openEmotes').focus()
+}
+function frankEmotesAvailable(){return state==='menu'?view.gallerySignatureSupported(model):view.frankSignatureSupported(game?.player)}
+function openEmotes(){
+  if(state!=='game'&&state!=='menu')return
+  if(!el('emotePanel').hidden){closeEmotes();return}
+  const support=state==='menu'?view.galleryEmoteSupported(model):view.emoteSupported(game?.player)
+  const available=support&&!isReducedMotion()
+  el('emoteAvailability').textContent=isReducedMotion()?'Emotes are disabled by your reduced-motion preference.':support?'Choose a visual emote, no combat advantage.':'This fighter does not have a qualified shared-motion rig yet.'
+  el('emoteChoices').hidden=!available
+  const frank=frankEmotesAvailable()
+  el('signatureContextLabel').hidden=state!=='menu'||!frank
+  ;(el('signatureContext') as HTMLInputElement).checked=view.signatureContextEnabled()
+  ;(el('emoteSearch') as HTMLInputElement).value=''
+  renderEmotes(el('emoteQuick'),el('emoteList'),'',selectEmote,frank)
+  el('emotePanel').hidden=false;el('openEmotes').setAttribute('aria-expanded','true')
+  el(available?'emoteSearch':'closeEmotes').focus()
+}
+function selectEmote(id:string){
+  const accepted=state==='menu'?view.requestGalleryEmote(model,id,elapsed):state==='game'&&!!game&&view.requestGameEmote(game,id,emoteInputClear())
+  if(accepted){closeEmotes(false);(state==='game'?view.renderer.domElement:el('openEmotes')).focus()}
+  else el('emoteAvailability').textContent='Not ready. Stop moving or attacking and try again.'
+}
+el('openEmotes').onclick=openEmotes
+el('closeEmotes').onclick=()=>{view.cancelEmotes();closeEmotes()}
+el('emoteSearch').addEventListener('input',()=>renderEmotes(el('emoteQuick'),el('emoteList'),(el('emoteSearch') as HTMLInputElement).value,selectEmote,frankEmotesAvailable()))
+;(el('signatureContext') as HTMLInputElement).onchange=()=>{if(state==='menu'&&frankEmotesAvailable())view.setSignatureContext((el('signatureContext') as HTMLInputElement).checked)}
+window.addEventListener('blur',()=>{closeEmotes(false);view.cancelEmotes();pause()})
 window.addEventListener('resize', reconcileViewport)
 touchMedia.addEventListener('change', () => { touchEnabled = touchMedia.matches; clearTouches(); syncTouchLayout() })
 ;(el('quality') as HTMLSelectElement).onchange = () => {
@@ -456,7 +499,7 @@ touchMedia.addEventListener('change', () => { touchEnabled = touchMedia.matches;
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause()
+  if (document.hidden) {closeEmotes(false);view.cancelEmotes();pause()}
 })
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return
@@ -476,6 +519,11 @@ window.addEventListener('keydown', (e) => {
       // Ignore fullscreen denial on restricted browsers.
     }
   }
+  if(!el('emotePanel').hidden){
+    if(e.code==='Escape'){e.preventDefault();view.cancelEmotes();closeEmotes();return}
+    if ((e.target instanceof HTMLElement) && e.target.closest('#emotePanel')) return
+  }
+  if(e.code==='KeyB'&&(state==='menu'||state==='game')){e.preventDefault();openEmotes();return}
   if(state==='book'){if(e.code==='Escape'){e.preventDefault();closeBook()}return}
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (state === 'pause') el('resume').click()
@@ -521,6 +569,8 @@ function aimAt(x:number,y:number) {
   view.cursor.set(Math.max(-1,Math.min(1,(x-r.left)/Math.max(1,r.width)*2-1)),Math.max(-1,Math.min(1,1-(y-r.top)/Math.max(1,r.height)*2)))
 }
 window.addEventListener('mousemove', e => {
+  // UI pointer traversal is not an aim command. Preserve camera/arena aim while selecting emotes.
+  if ((e.target instanceof Element) && e.target.closest('#emotePanel, #openEmotes')) return
   // Touch-generated compatibility mouse events must not overwrite persistent aim.
   if ((e as MouseEvent & {sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents) return
   aimAt(e.clientX,e.clientY)
@@ -629,7 +679,7 @@ function step(dt: number) {
   // All display and motion settings share one active combat clock. Hit-stop is presentation only.
   g.stepFixed(x,z,angle,[...attackInputs.parts()])
   if(!g.faulted){records.commit(g.player.kills,g.session.kind,g.mode);record=records.best/100;sessionOnly=records.sessionOnly}
-  view.updateCombatCamera(g, dt)
+  view.updateCombatCamera(g, dt, emoteInputClear())
   if (g.result) finish(g)
 }
 function draw(dt: number) {
@@ -653,6 +703,8 @@ function info(f: Fighter) {
     levels: f.levels,
     aim: f.facing,
     attacks: f.attacks.map((a) => a.part),
+    motionRole: view.motionState(f)?.id,
+    motionOverlay: view.motionState(f)?.overlay?.id,
     cooldown: f.cooldown,
     dying: !!f.death,
     deathAge: f.death?.age ?? 0,
@@ -684,6 +736,8 @@ window.render_game_to_text = () =>
     performance: {...view.performanceState(), mode:quality.mode, rate:quality.rate, target:quality.fps, contextLost},
     touch: {enabled:touchEnabled,vector:touch.vector,attacks:[...touch.attacks]},
     preview: preview ? info(preview) : undefined,
+    signatureContext: view.signatureContextEnabled(),
+    galleryEmote: state==='menu'?view.galleryEmoteRole(model,elapsed):undefined,
   })
 let last = performance.now()
 let remaining = 0

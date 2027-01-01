@@ -1,0 +1,28 @@
+{
+  "schema": "growbunga-creator-preflight-v0.1.0",
+  "assetSha256": "7896a251a493e71605dbca62c5a108ef990e82c61f47601bd34f956ede104a71",
+  "bytes": 265724,
+  "canonicalStructure": "PASS",
+  "publicGlbStructure": "PASS",
+  "requiredRoles": 17,
+  "optionalRoles": 4,
+  "skinnedMeshCount": 1,
+  "skinCount": 1,
+  "estimatedResources": {
+    "templateBytes": 871852,
+    "instanceBytes": 94208
+  },
+  "roleContract": {
+    "registrySha": "49946c34eba5ad17c36e6de42e9ed4b02697303865b8b8b5c4f89e2ae7d3b1b4",
+    "distinctRoleIds": 240,
+    "firstRoleCells": 400,
+    "fullRoleCells": 600
+  },
+  "visualQualification": "UNQUALIFIED",
+  "motionQualification": "UNQUALIFIED",
+  "gameReady": false,
+  "characterId": "gb-t05",
+  "manifestRuntimeIdentity": "PASS",
+  "sourceIdentity": "UNVERIFIED",
+  "capabilityClaims": "UNVERIFIED"
+}

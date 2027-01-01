@@ -1,0 +1,241 @@
+role_id,scope,milestone,working_name,mode,production_method,trigger_or_context
+M01,shared,100,Idle / boxing guard,L,authored,"living, neutral"
+M02,shared,100,Walk start,O,authored,movement begins
+M03,shared,100,Walk forward,L,authored,forward relative to facing
+M04,shared,100,Walk backward,L,authored,backward relative to facing
+M05,shared,100,Strafe left,L,authored,lateral left input
+M06,shared,100,Strafe right,L,mirror,lateral right input
+M07,shared,100,Turn left,O,authored,negative semantic yaw turn
+M08,shared,100,Turn right,O,mirror,positive semantic yaw turn
+M09,shared,100,Walk stop,O,authored,movement ceases
+A01,shared,100,Left punch,O,authored,part 0 attack accepted
+A02,shared,100,Right punch,O,mirror,part 1 attack accepted
+A03,shared,100,Left kick,O,authored,"part 2, stomp false"
+A04,shared,100,Right kick,O,mirror,"part 3, stomp false"
+A05,shared,100,Headbutt,O,authored,part 4
+A06,shared,100,Left stomp,O,authored,"part 2, stomp true"
+A07,shared,100,Right stomp,O,mirror,"part 3, stomp true"
+H01,shared,100,Left punch recoil,O,authored,nonfatal hit part 0
+H02,shared,100,Right punch recoil,O,mirror,nonfatal hit part 1
+H03,shared,100,Left kick recoil,O,authored,"nonfatal hit part 2, no stomp"
+H04,shared,100,Right kick recoil,O,mirror,"nonfatal hit part 3, no stomp"
+H05,shared,100,Headbutt recoil,O,authored,nonfatal hit part 4
+H06,shared,100,Left stomp recoil,O,authored,"nonfatal hit part 2, stomp"
+H07,shared,100,Right stomp recoil,O,mirror,"nonfatal hit part 3, stomp"
+K01,shared,100,Left punch spin,O,authored,death part 0
+K02,shared,100,Right punch spin,O,mirror,death part 1
+K03,shared,100,Left kick tumble,O,authored,"death part 2, no stomp"
+K04,shared,100,Right kick tumble,O,mirror,"death part 3, no stomp"
+K05,shared,100,Headbutt collapse,O,authored,death part 4
+K06,shared,100,Left stomp squash,O,authored,"death part 2, stomp"
+K07,shared,100,Right stomp squash,O,shared,"death part 3, stomp"
+G01,shared,100,Left arm growth,P,procedural,confirmed kill part 0
+G02,shared,100,Right arm growth,P,procedural,confirmed kill part 1
+G03,shared,100,Left leg growth,P,procedural,confirmed kill part 2
+G04,shared,100,Right leg growth,P,procedural,confirmed kill part 3
+G05,shared,100,Neck growth,P,procedural,confirmed kill part 4
+S01,shared,100,Spawn,O,authored,fighter creation
+S02,shared,100,Ready stance,H,shared,ready/preview/neutral gate
+S03,shared,100,Victory celebration,O,authored,authoritative win
+S04,shared,100,Defeated hold,H,procedural,KO end for visible defeated player
+M10,shared,100,Forward-left diagonal gait,loop,authored,actual local movement vector
+M11,shared,100,Forward-right diagonal gait,loop,mirror,actual local movement vector
+M12,shared,100,Backward-left diagonal gait,loop,authored,actual local movement vector
+M13,shared,100,Backward-right diagonal gait,loop,mirror,actual local movement vector
+M14,shared,100,Relaxed lobby idle,loop,authored,menu or neutral preview only
+M15,shared,100,Curious idle glance,one-shot,authored,neutral presentation timer; no aim change
+T01,shared,100,Left-to-right arm link,transition,authored,accepted successive arm attacks
+T02,shared,100,Right-to-left arm link,transition,mirror,accepted successive arm attacks
+T03,shared,100,Arm-to-left-foot link,transition,authored,accepted next foot attack
+T04,shared,100,Arm-to-right-foot link,transition,mirror,accepted next foot attack
+T05,shared,100,Foot-to-left-arm link,transition,authored,accepted next arm attack
+T06,shared,100,Foot-to-right-arm link,transition,mirror,accepted next arm attack
+T07,shared,100,Left-to-right foot link,transition,authored,accepted successive foot attacks
+T08,shared,100,Right-to-left foot link,transition,mirror,accepted successive foot attacks
+T09,shared,100,Into headbutt link,transition,authored,accepted next headbutt
+T10,shared,100,Out of headbutt link,transition,authored,accepted next arm or foot attack
+B01,shared,100,Momentum activation accent,overlay,authored,actual Momentum applied
+B02,shared,100,Crowd Breaker activation accent,overlay,authored,actual Crowd Breaker applied
+B03,shared,100,Big Finale activation accent,overlay,authored,actual Big Finale applied
+C01,shared,100,Two-hit completion accent,overlay,authored,recognized starter combo
+C02,shared,100,Three-hit completion accent,overlay,authored,recognized intermediate combo
+C03,shared,100,Four-hit completion accent,overlay,authored,recognized advanced combo
+S05,shared,100,Boss entrance stance,one-shot,authored,actual boss spawn
+S06,shared,100,Wave transition ready,one-shot,authored,actual live wave increment
+S07,shared,100,Practice reset pose,one-shot,authored,actual practice target reset
+E01,shared,100,Friendly wave,emote,authored,Greet
+E02,shared,100,Proud salute,emote,authored,Greet
+E03,shared,100,Courteous bow,emote,authored,Greet
+E04,shared,100,Fist-to-chest thanks,emote,authored,Greet
+E05,shared,100,Exaggerated shrug,emote,authored,Comedy
+E06,shared,100,Boxing-glove facepalm,emote,authored,Comedy
+E07,shared,100,Confused double-take,emote,authored,Comedy
+E08,shared,100,Awkward slow clap,emote,authored,Comedy
+E09,shared,100,Double fist cheer,emote,authored,Celebrate
+E10,shared,100,Bicep flex,emote,authored,Celebrate
+E11,shared,100,Heel-toe shuffle,emote,authored,Dance
+E12,shared,100,Shoulder shimmy,emote,authored,Dance
+E13,shared,100,Tiny robot routine,emote,authored,Dance
+E14,shared,100,Freeze-and-peek,emote,authored,Comedy
+E15,shared,100,Impatient toe tap,emote,authored,Comedy
+E16,shared,100,Hands-up surprise,emote,authored,Reaction
+E17,shared,100,Relieved exhale,emote,authored,Reaction
+E18,shared,100,Wobbly knees,emote,authored,Reaction
+E19,shared,100,Theatrical disbelief,emote,authored,Reaction
+E20,shared,100,Air drumroll,emote,authored,Performance
+E21,shared,100,Windmill arms,emote,authored,Performance
+E22,shared,100,Invisible box mime,emote,authored,Performance
+E23,shared,100,March-in-place,emote,authored,Performance
+E24,shared,100,Grand stage flourish,emote,authored,Performance
+FRK01,Frank the Tank,100,Bun Guard,context idle,authored,valid corresponding state / presentation only
+FRK02,Frank the Tank,100,Weigh-In Walk,context intro,authored,valid corresponding state / presentation only
+FRK03,Frank the Tank,100,Snack Champion,context victory,authored,valid corresponding state / presentation only
+FRK04,Frank the Tank,100,Toasted Tumble,context KO,authored,valid corresponding state / presentation only
+FRK05,Frank the Tank,100,Mustard Mix-Up,manual emote,authored,valid corresponding state / presentation only
+FRK06,Frank the Tank,100,Glove Check,manual emote,authored,valid corresponding state / presentation only
+FRK07,Frank the Tank,100,Bun Hug,manual emote,authored,valid corresponding state / presentation only
+FRK08,Frank the Tank,100,Sauce Dilemma,manual emote,authored,valid corresponding state / presentation only
+FRK09,Frank the Tank,100,Sneaker Inspection,manual emote,authored,valid corresponding state / presentation only
+FRK10,Frank the Tank,100,Grill Sizzle,manual emote,authored,valid corresponding state / presentation only
+FRK11,Frank the Tank,100,Tiny Trophy Flex,manual emote,authored,valid corresponding state / presentation only
+FRK12,Frank the Tank,100,Snack Break Mime,manual emote,authored,valid corresponding state / presentation only
+BUN01,Bun Diesel,100,Stacked Stance,context idle,authored,valid corresponding state / presentation only
+BUN02,Bun Diesel,100,Patty Parade,context intro,authored,valid corresponding state / presentation only
+BUN03,Bun Diesel,100,Triple Stack Triumph,context victory,authored,valid corresponding state / presentation only
+BUN04,Bun Diesel,100,Soft Bun Flop,context KO,authored,valid corresponding state / presentation only
+BUN05,Bun Diesel,100,Lettuce Check,manual emote,authored,valid corresponding state / presentation only
+BUN06,Bun Diesel,100,Pickle Panic,manual emote,authored,valid corresponding state / presentation only
+BUN07,Bun Diesel,100,Sesame Shake,manual emote,authored,valid corresponding state / presentation only
+BUN08,Bun Diesel,100,Burger Balancing Act,manual emote,authored,valid corresponding state / presentation only
+BUN09,Bun Diesel,100,Order Up,manual emote,authored,valid corresponding state / presentation only
+BUN10,Bun Diesel,100,Sizzle Shuffle,manual emote,authored,valid corresponding state / presentation only
+BUN11,Bun Diesel,100,Drive-Thru Wave,manual emote,authored,valid corresponding state / presentation only
+BUN12,Bun Diesel,100,Secret Sauce Routine,manual emote,authored,valid corresponding state / presentation only
+FIZ01,Fizz Kid,100,Carbonated Bounce,context idle,authored,valid corresponding state / presentation only
+FIZ02,Fizz Kid,100,Pop-Top Entrance,context intro,authored,valid corresponding state / presentation only
+FIZ03,Fizz Kid,100,Fizz Fountain Cheer,context victory,authored,valid corresponding state / presentation only
+FIZ04,Fizz Kid,100,Flat Soda Slump,context KO,authored,valid corresponding state / presentation only
+FIZ05,Fizz Kid,100,Straw Signal,manual emote,authored,valid corresponding state / presentation only
+FIZ06,Fizz Kid,100,Shake But Do Not Open,manual emote,authored,valid corresponding state / presentation only
+FIZ07,Fizz Kid,100,Bubble Bounce,manual emote,authored,valid corresponding state / presentation only
+FIZ08,Fizz Kid,100,Zero-Sugar Flex,manual emote,authored,valid corresponding state / presentation only
+FIZ09,Fizz Kid,100,Cupholder Wiggle,manual emote,authored,valid corresponding state / presentation only
+FIZ10,Fizz Kid,100,Sip Check Mime,manual emote,authored,valid corresponding state / presentation only
+FIZ11,Fizz Kid,100,Bubbly Giggle,manual emote,authored,valid corresponding state / presentation only
+FIZ12,Fizz Kid,100,Overflow Alarm,manual emote,authored,valid corresponding state / presentation only
+CLK01,Clackodile,100,Deadline Guard,context idle,authored,valid corresponding state / presentation only
+CLK02,Clackodile,100,Deadline Arrival,context intro,authored,valid corresponding state / presentation only
+CLK03,Clackodile,100,Final Draft Victory,context victory,authored,valid corresponding state / presentation only
+CLK04,Clackodile,100,Paper Jam KO,context KO,authored,valid corresponding state / presentation only
+CLK05,Clackodile,100,Clack Clap,manual emote,authored,valid corresponding state / presentation only
+CLK06,Clackodile,100,Writer’s Block,manual emote,authored,valid corresponding state / presentation only
+CLK07,Clackodile,100,Proofread Pose,manual emote,authored,valid corresponding state / presentation only
+CLK08,Clackodile,100,Typewriter Shuffle,manual emote,authored,valid corresponding state / presentation only
+CLK09,Clackodile,100,Bad Review Shrug,manual emote,authored,valid corresponding state / presentation only
+CLK10,Clackodile,100,Return Carriage,manual emote,authored,valid corresponding state / presentation only
+CLK11,Clackodile,100,Page Flip Mime,manual emote,authored,valid corresponding state / presentation only
+CLK12,Clackodile,100,Stamp of Approval,manual emote,authored,valid corresponding state / presentation only
+M16,shared,150,Guard switch left lead,pose,authored,neutral stance transition; cosmetics only
+M17,shared,150,Guard switch right lead,pose,mirror,neutral stance transition; cosmetics only
+M18,shared,150,Forward-to-left direction change,transition,authored,fixed displacement direction change
+M19,shared,150,Forward-to-right direction change,transition,mirror,fixed displacement direction change
+M20,shared,150,Backward-to-left direction change,transition,authored,fixed displacement direction change
+M21,shared,150,Backward-to-right direction change,transition,mirror,fixed displacement direction change
+H08,shared,150,Front-impact brace overlay,overlay,authored,actual impact direction
+H09,shared,150,Rear-impact catch overlay,overlay,authored,actual impact direction
+H10,shared,150,Left-side impact brace overlay,overlay,authored,actual impact direction
+H11,shared,150,Right-side impact brace overlay,overlay,mirror,actual impact direction
+H12,shared,150,Stun release settle,transition,authored,actual stun ends
+H13,shared,150,Low-health guarded breathing,loop,authored,derived cosmetic health threshold
+S08,shared,150,Boss victory salute,one-shot,authored,actual Boss Fight win
+S09,shared,150,Roof race finale,one-shot,authored,actual Height Race win
+S10,shared,150,Survival wave milestone nod,overlay,authored,"actual defined wave threshold, no award"
+S11,shared,150,Retry-ready gesture,one-shot,authored,end screen retry selection; not a new state
+U01,shared,150,Momentum unlocked cue,overlay,authored,actual ability unlocked edge
+U02,shared,150,Crowd Breaker unlocked cue,overlay,authored,actual ability unlocked edge
+U03,shared,150,Big Finale unlocked cue,overlay,authored,actual ability unlocked edge
+U04,shared,150,Stomp-ready cue,overlay,authored,actual first level-four foot transition
+E25,shared,150,Gentle handshake offer,emote,authored,manual; no combat effects
+E26,shared,150,Overdramatic faint mime,emote,authored,manual; no combat effects
+E27,shared,150,One-legged balance pose,emote,authored,manual; no combat effects
+E28,shared,150,Slow-motion air high five,emote,authored,manual; no combat effects
+E29,shared,150,Polite applause,emote,authored,manual; no combat effects
+E30,shared,150,Pretend invisible umbrella,emote,authored,manual; no combat effects
+E31,shared,150,Air sketch,emote,authored,manual; no combat effects
+E32,shared,150,Tiny parade turn,emote,authored,manual; no combat effects
+E33,shared,150,Disco point original routine,emote,authored,manual; no combat effects
+E34,shared,150,Air guitar mime without music,emote,authored,manual; no combat effects
+E35,shared,150,Dramatic detective look,emote,authored,manual; no combat effects
+E36,shared,150,Quiet meditation pose,emote,authored,manual; no combat effects
+FRK13,Frank the Tank,150,Grill Captain Entrance,context variant,authored,provisional; distinct motion and witness required
+FRK14,Frank the Tank,150,Training Camp Idle,context variant,authored,provisional; distinct motion and witness required
+FRK15,Frank the Tank,150,Bun Shield Pose,context variant,authored,provisional; distinct motion and witness required
+FRK16,Frank the Tank,150,Mustard Medallion Victory,context variant,authored,provisional; distinct motion and witness required
+FRK17,Frank the Tank,150,Sneaker Lace Mime,manual emote,authored,provisional; distinct motion and witness required
+FRK18,Frank the Tank,150,Heavyweight Weighing,manual emote,authored,provisional; distinct motion and witness required
+FRK19,Frank the Tank,150,Glove Polishing,manual emote,authored,provisional; distinct motion and witness required
+FRK20,Frank the Tank,150,Hotdog Stretch,manual emote,authored,provisional; distinct motion and witness required
+FRK21,Frank the Tank,150,Condiment Conveyor,manual emote,authored,provisional; distinct motion and witness required
+FRK22,Frank the Tank,150,Bun Side Shuffle,manual emote,authored,provisional; distinct motion and witness required
+FRK23,Frank the Tank,150,Trophy Inspection,manual emote,authored,provisional; distinct motion and witness required
+FRK24,Frank the Tank,150,Snack Stand Salute,manual emote,authored,provisional; distinct motion and witness required
+FRK25,Frank the Tank,150,Grill Master Bow,manual emote,authored,provisional; distinct motion and witness required
+FRK26,Frank the Tank,150,Overcooked Surprise,manual emote,authored,provisional; distinct motion and witness required
+FRK27,Frank the Tank,150,Festival Footwork,manual emote,authored,provisional; distinct motion and witness required
+FRK28,Frank the Tank,150,Perfect Toast Pose,manual emote,authored,provisional; distinct motion and witness required
+FRK29,Frank the Tank,150,Picnic Parade,manual emote,authored,provisional; distinct motion and witness required
+FRK30,Frank the Tank,150,Champion Reflection,manual emote,authored,provisional; distinct motion and witness required
+BUN13,Bun Diesel,150,Stack Inspector Idle,context variant,authored,provisional; distinct motion and witness required
+BUN14,Bun Diesel,150,Diner Door Entrance,context variant,authored,provisional; distinct motion and witness required
+BUN15,Bun Diesel,150,Burger Tower Brace,context variant,authored,provisional; distinct motion and witness required
+BUN16,Bun Diesel,150,Golden Bun Victory,context variant,authored,provisional; distinct motion and witness required
+BUN17,Bun Diesel,150,Patty Flip Mime,manual emote,authored,provisional; distinct motion and witness required
+BUN18,Bun Diesel,150,Cheese Melt Sway,manual emote,authored,provisional; distinct motion and witness required
+BUN19,Bun Diesel,150,Pickle Balance,manual emote,authored,provisional; distinct motion and witness required
+BUN20,Bun Diesel,150,Lettuce Fan Mime,manual emote,authored,provisional; distinct motion and witness required
+BUN21,Bun Diesel,150,Sesame Drumroll,manual emote,authored,provisional; distinct motion and witness required
+BUN22,Bun Diesel,150,Kitchen Ticket Tap,manual emote,authored,provisional; distinct motion and witness required
+BUN23,Bun Diesel,150,Diner Seat Mime,manual emote,authored,provisional; distinct motion and witness required
+BUN24,Bun Diesel,150,Delivery Bag Balance,manual emote,authored,provisional; distinct motion and witness required
+BUN25,Bun Diesel,150,Receipt Reading,manual emote,authored,provisional; distinct motion and witness required
+BUN26,Bun Diesel,150,Extra Sauce Surprise,manual emote,authored,provisional; distinct motion and witness required
+BUN27,Bun Diesel,150,Slider Steps,manual emote,authored,provisional; distinct motion and witness required
+BUN28,Bun Diesel,150,Bun Wobble,manual emote,authored,provisional; distinct motion and witness required
+BUN29,Bun Diesel,150,Midnight Snack Parade,manual emote,authored,provisional; distinct motion and witness required
+BUN30,Bun Diesel,150,Diner Closing Bow,manual emote,authored,provisional; distinct motion and witness required
+FIZ13,Fizz Kid,150,Bottle Rocket Guard,context variant,authored,provisional; distinct motion and witness required
+FIZ14,Fizz Kid,150,Soda Stand Entrance,context variant,authored,provisional; distinct motion and witness required
+FIZ15,Fizz Kid,150,Cup Stabilizer Brace,context variant,authored,provisional; distinct motion and witness required
+FIZ16,Fizz Kid,150,Pop-Fizz Victory,context variant,authored,provisional; distinct motion and witness required
+FIZ17,Fizz Kid,150,Bubble Counting,manual emote,authored,provisional; distinct motion and witness required
+FIZ18,Fizz Kid,150,Straw Telescope Mime,manual emote,authored,provisional; distinct motion and witness required
+FIZ19,Fizz Kid,150,Sugar Rush Shuffle,manual emote,authored,provisional; distinct motion and witness required
+FIZ20,Fizz Kid,150,Cap Twist Mime,manual emote,authored,provisional; distinct motion and witness required
+FIZ21,Fizz Kid,150,Cola Swirl,manual emote,authored,provisional; distinct motion and witness required
+FIZ22,Fizz Kid,150,Cupholder Salute,manual emote,authored,provisional; distinct motion and witness required
+FIZ23,Fizz Kid,150,Lemon-Lime Wiggle,manual emote,authored,provisional; distinct motion and witness required
+FIZ24,Fizz Kid,150,Ice Cube Shiver,manual emote,authored,provisional; distinct motion and witness required
+FIZ25,Fizz Kid,150,Fizz Meter Reading,manual emote,authored,provisional; distinct motion and witness required
+FIZ26,Fizz Kid,150,Soda Spill Panic Mime,manual emote,authored,provisional; distinct motion and witness required
+FIZ27,Fizz Kid,150,Bubble Pop Pose,manual emote,authored,provisional; distinct motion and witness required
+FIZ28,Fizz Kid,150,Slushie Shimmy,manual emote,authored,provisional; distinct motion and witness required
+FIZ29,Fizz Kid,150,Soda Counter Parade,manual emote,authored,provisional; distinct motion and witness required
+FIZ30,Fizz Kid,150,Last Sip Bow,manual emote,authored,provisional; distinct motion and witness required
+CLK13,Clackodile,150,Midnight Draft Idle,context variant,authored,provisional; distinct motion and witness required
+CLK14,Clackodile,150,Press Room Entrance,context variant,authored,provisional; distinct motion and witness required
+CLK15,Clackodile,150,Editor Brace,context variant,authored,provisional; distinct motion and witness required
+CLK16,Clackodile,150,Bestseller Victory,context variant,authored,provisional; distinct motion and witness required
+CLK17,Clackodile,150,Keyboard Tap Mime,manual emote,authored,provisional; distinct motion and witness required
+CLK18,Clackodile,150,Marginalia Gesture,manual emote,authored,provisional; distinct motion and witness required
+CLK19,Clackodile,150,Archive Shuffle,manual emote,authored,provisional; distinct motion and witness required
+CLK20,Clackodile,150,Ink Spill Panic Mime,manual emote,authored,provisional; distinct motion and witness required
+CLK21,Clackodile,150,Proofreading Lens Mime,manual emote,authored,provisional; distinct motion and witness required
+CLK22,Clackodile,150,Desk Drawer Mime,manual emote,authored,provisional; distinct motion and witness required
+CLK23,Clackodile,150,Late Submission Salute,manual emote,authored,provisional; distinct motion and witness required
+CLK24,Clackodile,150,Paper Stack Balance,manual emote,authored,provisional; distinct motion and witness required
+CLK25,Clackodile,150,Typewriter Rhythm,manual emote,authored,provisional; distinct motion and witness required
+CLK26,Clackodile,150,Rejected Draft Sigh,manual emote,authored,provisional; distinct motion and witness required
+CLK27,Clackodile,150,Deadline Sidestep,manual emote,authored,provisional; distinct motion and witness required
+CLK28,Clackodile,150,Editorial Flourish,manual emote,authored,provisional; distinct motion and witness required
+CLK29,Clackodile,150,Library Parade,manual emote,authored,provisional; distinct motion and witness required
+CLK30,Clackodile,150,Author Signing Bow,manual emote,authored,provisional; distinct motion and witness required

@@ -1,0 +1,228 @@
+{
+  "baseline": "bfc61e7c9ab75476748329283a0917e7e0823dee",
+  "candidate": "17c4fea89991911e060649d1d1148b0896caac83",
+  "sourceArchiveSha256": "6212d025b0ae838afc034bdf46561ac2fd2e548a6ab689e065f96a9b910ea0d2",
+  "roleRegistrySha256": "e40ec73289b7aeb28bc9e3961dd7968dadc4ee98c3548d16715cab7ff9d648b5",
+  "revisions": {
+    "E11": {
+      "version": "0.0.2.20",
+      "originalSource": "emote_shuffle",
+      "sha256": "c6daca40e547a56452f502a7ff60f70df35ba6ed72ecc644c3819c37e9f4f126"
+    },
+    "E15": {
+      "version": "0.0.2.21",
+      "originalSource": "emote_toe_tap",
+      "sha256": "9d0788a6c502c7531ad16806b7ba180be0ff9aed8b2875e7e1e0a40659c962b4"
+    },
+    "E23": {
+      "version": "0.0.2.22",
+      "originalSource": "emote_march",
+      "sha256": "469cab8f3b04b87c1c6f573ac6813f56e619a60ef49987c7f2171dbbfd3b30bd"
+    },
+    "E27": {
+      "version": "0.0.2.23",
+      "originalSource": "emote_balance",
+      "sha256": "6f1fcc3572a722f4563a45fc83ae1ba4c469a257a9ef77661fda20c06682c18a"
+    },
+    "E32": {
+      "version": "0.0.2.24",
+      "originalSource": "emote_parade_turn",
+      "sha256": "fe6fbda1dbb176e1a01e5f14623659f75c4b60409682cc8ad4709c0532830ac0"
+    },
+    "FRK22": {
+      "version": "0.0.2.25",
+      "originalSource": "frank_bun_side_shuffle",
+      "sha256": "6ff7ac0f3c568c0b408eb5be189a553df2397fc4d2be47c37cfb9a904c9289f9"
+    },
+    "FRK27": {
+      "version": "0.0.2.26",
+      "originalSource": "frank_festival_footwork",
+      "sha256": "8dd1fde0a36f4945621e59fd81cd206ea45a01e11240950077d8d00114b30e11"
+    },
+    "S03": {
+      "version": "0.0.2.27",
+      "originalSource": "victory",
+      "sha256": "022a4200d08ece51fdf1f665debc28af1f974d451b3e2da58fa2b7cd59db16e3"
+    },
+    "E09": {
+      "version": "0.0.2.28",
+      "originalSource": "emote_cheer",
+      "sha256": "1f6b4a0c6c367afe47668beacf3abfd9e06c0a03f4ef125849e2574401e88fac"
+    },
+    "E16": {
+      "version": "0.0.2.29",
+      "originalSource": "emote_surprise",
+      "sha256": "8019c1c543d7c0fb9d9d5a3d23f459d475a2702f440eb0dbe88941720f192d5e"
+    },
+    "E24": {
+      "version": "0.0.2.30",
+      "originalSource": "emote_flourish",
+      "sha256": "8ec55cb8bae28116a3c4ee1578ac63bf64916ca3e26824ac2c0230f3a08a1b93"
+    },
+    "FRK03": {
+      "version": "0.0.2.31",
+      "originalSource": "frank_snack_champion",
+      "sha256": "307fcb04c38260e2c27b88178f3446aebbf0d55e5f45cc3ddce63d2c8336092f"
+    },
+    "E10": {
+      "version": "0.0.2.34",
+      "originalSource": "emote_flex",
+      "sha256": "b32fe1ddd11f9a855302251360fda2dbd55299b520c6324b8632479093a72726"
+    },
+    "E20": {
+      "version": "0.0.2.35",
+      "originalSource": "emote_drumroll",
+      "sha256": "c5a35be2e478d42902e2ec90cc426bb9f0c645b6fee7fb04770fb2935059233b"
+    },
+    "E22": {
+      "version": "0.0.2.36",
+      "originalSource": "emote_box_mime",
+      "sha256": "d47603f50c70f9477cccde4240ae94fdac47555682d87f22d72fc1cf5c8e04dc"
+    },
+    "E30": {
+      "version": "0.0.2.37",
+      "originalSource": "emote_umbrella",
+      "sha256": "94380bd4684b276436bf3acac62ae739b3fb36b6eaf4eeb16e97af001057212a"
+    },
+    "E33": {
+      "version": "0.0.2.38",
+      "originalSource": "emote_disco_point",
+      "sha256": "2115fb178301bc0a9f29ce473f642af638d1bc14c3f3b549fc67684295e19b0e"
+    },
+    "E34": {
+      "version": "0.0.2.39",
+      "originalSource": "emote_air_guitar",
+      "sha256": "2d7883f686c0965ee0d40be026d1affd6759ee610fd431df850dd575bf8baa39"
+    },
+    "FRK08": {
+      "version": "0.0.2.40",
+      "originalSource": "frank_sauce_dilemma",
+      "sha256": "0a37e0bed648d592ce30ff8792d6db2c6fc9baa5e1fbe3f0c55665304e19daf0"
+    },
+    "FRK11": {
+      "version": "0.0.2.41",
+      "originalSource": "frank_tiny_trophy",
+      "sha256": "1443a4999284f1d9cfba1af7185638dcc8e0752c531cdb6839480a00e065a2f4"
+    },
+    "FRK16": {
+      "version": "0.0.2.42",
+      "originalSource": "frank_mustard_medallion",
+      "sha256": "ea0e68df08581275d7b8ebd67054eb2476e4c0f53974712003924c4d263d9894"
+    },
+    "FRK20": {
+      "version": "0.0.2.43",
+      "originalSource": "frank_hotdog_stretch",
+      "sha256": "00ff190f6939c2a2c8778d9552325bab48bee32df8e06ad55d57f2808b30215c"
+    },
+    "FRK28": {
+      "version": "0.0.2.44",
+      "originalSource": "frank_perfect_toast_pose",
+      "sha256": "ba4cc53fad7521367ea2a9ae8c86d1ac558d058e716b74fd7ef0059d31f6967e"
+    },
+    "B02": {
+      "version": "0.0.2.45",
+      "originalSource": "ability_crowd_breaker",
+      "sha256": "092c49182242dc8db545174c70538ac8a050b7daef1c036fc6e07da830ac5474"
+    },
+    "FRK07": {
+      "version": "0.0.2.46",
+      "originalSource": "frank_bun_hug",
+      "sha256": "22a40d4ba8d218c0db3a1f67528560d47ca9b37caa94d962b55622470a268709"
+    },
+    "S09": {
+      "version": "0.0.2.52",
+      "originalSource": "race_finale",
+      "sha256": "7830563ba766ed6c9ff910e3861816e6c01ffbd2a3d0a3e9a659d1a7e893c132"
+    },
+    "S05": {
+      "version": "0.0.2.53",
+      "originalSource": "boss_entrance",
+      "sha256": "09898896db668093bc50b4a12d7caee5218b32eadbaeb948f4619609b167b4d5"
+    },
+    "B03": {
+      "version": "0.0.2.54",
+      "originalSource": "ability_big_finale",
+      "sha256": "d3c49ef3da2cd8e616cf0fcb08aadcd7a2047ff394e73439ab8c323e01174297"
+    },
+    "FRK26": {
+      "version": "0.0.2.55",
+      "originalSource": "frank_overcooked_surprise",
+      "sha256": "c66be6267d50211cb4a04397a02c5401ed50b3ae0c8b4b124509d798f602c4bc"
+    },
+    "FRK13": {
+      "version": "0.0.2.56",
+      "originalSource": "frank_grill_captain",
+      "sha256": "45f2e76261ab90082ec023e9bc07d735b93077fbd7e76b03c071ca2e09a2fc98"
+    },
+    "FRK29": {
+      "version": "0.0.2.57",
+      "originalSource": "frank_picnic_parade",
+      "sha256": "f57939820d12727e6dc408ff410666e398809dc5725ee85b6d3f72bcb0f567e6"
+    },
+    "FRK30": {
+      "version": "0.0.2.58",
+      "originalSource": "frank_champion_reflection",
+      "sha256": "b7ee9f26df4cdf209f09b6689001dc0d8423e61628f1aec9d293becb355cebf2"
+    },
+    "FRK10": {
+      "version": "0.0.2.59",
+      "originalSource": "frank_grill_sizzle",
+      "sha256": "c79f946225f953c830c994b4526a281cbd63c0b0ea1faa5d611760fe7eaad96c"
+    },
+    "FRK06": {
+      "version": "0.0.2.60",
+      "originalSource": "frank_glove_check",
+      "sha256": "d29e0a7d7f4dce8c18dfc751eee473a25231e86b82b2343315e22d23fe6ff4b3"
+    },
+    "E13": {
+      "version": "0.0.2.61",
+      "originalSource": "emote_robot",
+      "sha256": "54873dbcd781eda76173b4d5a6ed1720b661a057cc7037a74747737c4f472311"
+    },
+    "E21": {
+      "version": "0.0.2.62",
+      "originalSource": "emote_windmill",
+      "sha256": "2f1d97ad24b208667c7f8ee0c20356efc0f7538a100f4403f1a9e5a222043a29"
+    },
+    "FRK21": {
+      "version": "0.0.2.63",
+      "originalSource": "frank_condiment_conveyor",
+      "sha256": "5f34e7e4b4fe2f05c533c00d59025876507582b0d53867180eeca455ade14861"
+    },
+    "E05": {
+      "version": "0.0.2.64",
+      "originalSource": "emote_shrug",
+      "sha256": "96a05c8816bf8fcd07d9ecbd407ede07da5d0727be7315c3116c3a43ae4f9817"
+    },
+    "E28": {
+      "version": "0.0.2.65",
+      "originalSource": "emote_air_highfive",
+      "sha256": "978924199400b5baa9335b4ea071796d8f215e8b6894afa202692e422fe9be17"
+    },
+    "E06": {
+      "version": "0.0.2.66",
+      "originalSource": "emote_facepalm",
+      "sha256": "284597e4eaf98e701841d126e02d65805f88614614403207d01a9b7f093cee43"
+    },
+    "FRK01": {
+      "version": "0.0.2.73",
+      "originalSource": "frank_bun_guard",
+      "sha256": "c542c8b0ac6e301a23a4ad5d49a37073abe6c1ef56f29d0fbbf9cdde75354a07"
+    },
+    "FRK14": {
+      "version": "0.0.2.74",
+      "originalSource": "frank_training_idle",
+      "sha256": "8d0ae6f5e3eb6c4790588a81df2134d9acfb7d8a41d39db56141b025c2f3f984"
+    },
+    "FRK15": {
+      "version": "0.0.2.75",
+      "originalSource": "frank_bun_shield",
+      "sha256": "2e4bf337b54c028c4364627cf3224f9d67f0824df1b73385722a4ff1a51bd02f"
+    },
+    "E36": {
+      "version": "0.0.2.76",
+      "originalSource": "emote_meditation",
+      "sha256": "3e9b62faaee2b6902d4839aa811ba05e5c80622f0a85b1f8d1257c098cf0ea4b"
+    }
+  }
+}

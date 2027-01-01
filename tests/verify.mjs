@@ -3,8 +3,11 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
+import { withFreshBrowser } from './browser-probe-isolation.mjs'
 import { cadenceReplay } from './cadence-replay.mjs'
 import { renderedEndurance } from './render-endurance.mjs'
+import {actualEmoteProof} from './v017-emote-browser.mjs'
+import { frankPoseProof, actualFrankImportProof, actualFrankRelayProof, actualFrankComboMotionProof } from './v017-frank-proof.mjs'
 import { Box3, Group, Mesh, BoxGeometry, MeshBasicMaterial, Texture } from 'three'
 import { Arena, Fighter, height, moveStats, moves, roof } from '../src/game/arena.ts'
 import { createMascot, applyKnockout, visualHeight } from '../src/characters/mascot.ts'
@@ -684,6 +687,14 @@ if (browser) {
         const s1 = await state()
         assert.equal(s1.clock, s0.clock)
         assert.equal(s1.player.deathAge, 0.5, 'player knockout should reach full duration')
+        await page.locator('#retry').focus()
+        await page.locator('#retry').hover()
+        await advance(250)
+        const focused = await state()
+        assert.equal(focused.result, 'loss')
+        assert.equal(focused.player.deathAge, s1.player.deathAge)
+        assert.equal(focused.player.motionRole, s1.player.motionRole)
+        assert.equal(focused.clock, s1.clock)
         await page.click('#retry')
         const s = await state()
         assert.equal(s.player.kills, 0)
@@ -1121,12 +1132,39 @@ if (browser) {
         await c4.close()
       }
     })
-    // Separate, sequential contexts after the prior probes have closed.
-    await probe('P15-01-CADENCE-PARITY', () => cadenceReplay(browser,url))
-    await probe('P15-02-RENDERED-LIFECYCLE-ENDURANCE', async () =>
-      JSON.stringify(await renderedEndurance(browser,url)))
-  } finally {
+    // Contexts have closed, but the original Chromium/GPU process has served
+    // the complete preceding suite. End it before the independent heavy probes.
+    assert.equal(browser.contexts().length, 0, 'primary verify browser left a context open')
     await browser.close()
+    browser = undefined
+    const isolatedProbe = (id, run) => probe(id, async () => {
+      const started = performance.now()
+      console.log(`BROWSER-ISOLATION START ${id}`)
+      try {
+        return await withFreshBrowser(() => chromium.launch(launchOpts), run)
+      } finally {
+        console.log(`BROWSER-ISOLATION END ${id} ${Math.round(performance.now() - started)}ms`)
+      }
+    })
+    await isolatedProbe('P15-01-CADENCE-PARITY', fresh => cadenceReplay(fresh,url))
+    await isolatedProbe('P15-02-RENDERED-LIFECYCLE-ENDURANCE', async fresh =>
+      JSON.stringify(await renderedEndurance(fresh,url)))
+    await isolatedProbe('P17-02-FRANK-CANONICAL-GROWTH-CONTACT', async fresh => {
+      const {rows, ...summary} = await frankPoseProof(fresh,url)
+      return JSON.stringify(summary)
+    })
+    await isolatedProbe('CT04-NEUTRAL-TEMPLATE-CANONICAL-POSE', async fresh => {
+      const {rows, ...summary} = await frankPoseProof(fresh,url,'authoring/template/Growbunga-Master-Rig.glb')
+      return JSON.stringify(summary)
+    })
+    await isolatedProbe('P17-02-PRODUCTION-FRANK-IMPORT',async fresh =>
+      JSON.stringify(await actualFrankImportProof(fresh,url)))
+    await isolatedProbe('P17-02-PRODUCTION-FRANK-EARNED-GROWTH',async fresh =>
+      JSON.stringify(await actualFrankRelayProof(fresh,url)))
+    await isolatedProbe('P17-03-PRODUCTION-FRANK-COMBO-MOTION',async fresh => JSON.stringify(await actualFrankComboMotionProof(fresh,url)))
+    await isolatedProbe('P17-A05-PRODUCTION-SHARED-EMOTE-UI',async fresh => JSON.stringify(await actualEmoteProof(fresh,url)))
+  } finally {
+    if (browser) await browser.close()
   }
 }
 

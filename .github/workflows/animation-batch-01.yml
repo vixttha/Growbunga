@@ -1,0 +1,93 @@
+name: Animation batch 01 clearance/contact repair verification
+on:
+  push:
+    branches: ['animation/v017-batch-01-candidate']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: batch-01-game
+          path: dist/Growbunga.html
+          if-no-files-found: error
+          retention-days: 2
+  role:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        role: [B02, E30, E33, FRK08, E04, FRK07]
+    env:
+      ROLE_ID: ${{ matrix.role }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Set isolated evidence path
+        run: echo "EVIDENCE_DIR=$RUNNER_TEMP/animation-batch-role" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Verify exact role dense growth and actual skin
+        run: |
+          set -o pipefail
+          mkdir -p "$EVIDENCE_DIR"
+          node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} dense" tests/batch-01-strain.test.mjs | tee "$EVIDENCE_DIR/strain.log"
+      - name: Verify role-specific intent and contact semantics
+        run: |
+          set -euo pipefail
+          case "$ROLE_ID" in
+            E10|E20|E22|E30|E33|E34|FRK08|FRK11|FRK16|FRK20|FRK28|B02)
+              node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch01-gesture-intent.test.mjs | tee "$EVIDENCE_DIR/intent.log" ;;
+            FRK19)
+              node --experimental-transform-types --test tests/frk19-polish-contact.test.mjs tests/batch01-contact-transition.test.mjs | tee "$EVIDENCE_DIR/contact.log"
+              seq 0 12 | xargs -P 2 -I{} sh -c 'LEFT={} node --experimental-transform-types --test tests/frk19-growth-strain.test.mjs > "$EVIDENCE_DIR/polish-{}.log" 2>&1' ;;
+            E04)
+              node --experimental-transform-types --test tests/e04-thanks-contact.test.mjs tests/e04-template-contact.test.mjs | tee "$EVIDENCE_DIR/contact.log"
+              seq 0 12 | xargs -P 2 -I{} sh -c 'LEFT={} node --experimental-transform-types --test tests/e04-contact-grid.test.mjs > "$EVIDENCE_DIR/thanks-{}.log" 2>&1 || { cat "$EVIDENCE_DIR/thanks-{}.log"; exit 1; }' ;;
+            FRK07)
+              node --experimental-transform-types --test tests/frk07-hug-contact.test.mjs tests/batch01-contact-transition.test.mjs | tee "$EVIDENCE_DIR/contact.log" ;;
+          esac
+          case "$ROLE_ID" in
+            B02|E30|E33|FRK08|E04|FRK07) node --experimental-transform-types --test --test-name-pattern="^${ROLE_ID} " tests/batch01-gesture-clearance.test.mjs | tee "$EVIDENCE_DIR/clearance.log" ;;
+          esac
+      - name: Record actual warm and cold pose latency
+        run: node --experimental-transform-types tests/batch01-role-perf.mjs "$EVIDENCE_DIR/pose-performance.json"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: batch-01-game
+          path: ${{ runner.temp }}/batch-game
+      - name: Render actual production pose implementation from four fixed views
+        env:
+          GAME_HTML: ${{ runner.temp }}/batch-game/Growbunga.html
+        run: node tests/batch-01-browser.mjs "$EVIDENCE_DIR"
+      - name: Record source and artifact identities
+        run: |
+          git rev-parse HEAD > "$EVIDENCE_DIR/source.txt"
+          printf '%s\n%s\n%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$ROLE_ID" > "$EVIDENCE_DIR/run.txt"
+          (cd "$EVIDENCE_DIR" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\n' | sort | xargs sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: role-${{ matrix.role }}
+          path: ${{ runner.temp }}/animation-batch-role
+          if-no-files-found: error
+          retention-days: 2

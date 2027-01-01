@@ -1,0 +1,24 @@
+{
+  "schema": "growbunga-creator-template-v0.1.0",
+  "characterId": "gb-t01-skin",
+  "displayName": "Standard Continuous Skin",
+  "sourceVersion": "0.0.2",
+  "sourceFile": "Skin.blend",
+  "sourceSha256": "09c23fb12e4b6ec7a400c027e334e7df0431c74c2a6b248fe4636cf8f7ad23b7",
+  "runtimeFile": "Skin.glb",
+  "runtimeSha256": "76efc23f961acbebaff9e6abc28086fbde02b48f76d3fb411415d11a33b3f64d",
+  "rigProfile": "canonical-17-plus-4-v1",
+  "provenance": {
+    "creator": "Growbunga template authoring",
+    "artRightsReceipt": "Original editable neutral skin, mechanically derived from approved guide",
+    "referenceReceipt": "2173599f34f6e7b8d9439111efe25f6618f2f668ae2e1757003ccd73e1163058"
+  },
+  "capabilities": {
+    "sharedRoleTarget": 120,
+    "signatureRoleTarget": 30,
+    "facialLayer": false,
+    "secondaryLayer": false
+  },
+  "qualification": "UNQUALIFIED",
+  "notes": "Continuous heat-bound starter. Static preflight and visual checks separate from player admission."
+}

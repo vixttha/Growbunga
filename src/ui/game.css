@@ -597,8 +597,31 @@ select {
 .combo-card {padding:10px 4px;border-top:1px solid #7a6494;overflow-wrap:anywhere;}
 .combo-card h4,.combo-card p {margin:4px 0;}.combo-card small{color:#63ffe2;}
 .combo-actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;}.combo-actions button {font-size:13px;padding:5px 8px;min-height:44px;}
-#leavePractice {position:absolute;top:75px;right:12px;z-index:12;font-size:12px;}
+#leavePractice {position:static;font-size:12px;}
 #comboStatus {position:absolute;bottom:68px;left:12px;color:#fff4be;background:#241439dc;padding:4px 8px;max-width:calc(100vw - 24px);font-size:clamp(11px,1.6vw,15px);white-space:normal;overflow-wrap:anywhere;}
 #comboStatus:empty {display:none;}
 button:focus-visible {outline:3px solid #63ffe2;outline-offset:3px;}
-@media(max-height:520px){#openBook {min-height:28px;padding:3px 8px;font-size:12px;}#leavePractice{top:60px;right:6px;}#comboStatus{bottom:52px;}}
+@media(max-height:520px){#openBook {min-height:28px;padding:3px 8px;font-size:12px;}#comboStatus{bottom:52px;}}
+
+#emotePanel {position:absolute;z-index:20;top:max(70px,calc(env(safe-area-inset-top) + 64px));right:max(8px,env(safe-area-inset-right));width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 88px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;background:#27183ef5;border:2px solid #ffe35b;border-radius:12px;padding:10px;color:white;box-shadow:0 6px 18px #160e27aa;user-select:text;}
+#emotePanel header {display:flex;align-items:center;justify-content:space-between;gap:8px;background:#27183e;position:sticky;top:-10px;padding:3px;z-index:1;}
+#emotePanel h2 {font-size:20px;margin:0;color:#ffe35b;}
+#emotePanel button {min-height:44px;min-width:44px;font-size:13px;padding:5px 7px;white-space:normal;}
+#emotePanel p {margin:8px 0;font-size:13px;line-height:1.4;}
+#emoteSearch {min-height:44px;width:100%;box-sizing:border-box;color:#201332;background:#fff;border-radius:6px;padding:8px;font-size:16px;}
+#emoteQuick,#emoteList {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+#emoteList h3 {grid-column:1/-1;color:#63ffe2;font-size:14px;margin:8px 0 1px;}
+#emotePanel .emoteNote {color:#e6d7ff;}
+.touch-play #emotePanel {max-height:min(48dvh,calc(100dvh - 190px));}
+@media(max-height:520px){#emotePanel{top:max(6px,env(safe-area-inset-top));max-height:calc(100dvh - 20px);width:min(300px,calc(100vw - 16px))}.touch-play #emotePanel{max-height:48dvh;}}
+
+#menu #openEmotes {margin-top:6px;min-height:44px;font-size:14px;}
+#cameraTools #openEmotes {min-height:44px;min-width:44px;}
+@media(max-width:480px){#cameraTools {gap:3px;}#cameraTools button {padding:5px 6px;}}
+
+/* The practice exit and emote opener share one wrapping row. No independent overlay can cover either control. */
+#cameraTools {align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:min(400px,calc(100vw - 16px));}
+#cameraTools #leavePractice {position:static;min-height:44px;min-width:44px;white-space:nowrap;}
+
+#signatureContextLabel:not([hidden]) {display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0;font-size:13px;line-height:1.4;}
+#signatureContext {flex:none;width:24px;height:24px;}

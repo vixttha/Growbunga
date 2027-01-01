@@ -5,11 +5,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
-  group: growbunga-qualification
+  # Separate this exact draft animation lane from full release qualification.
+  group: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository && 'growbunga-animation-development' || 'growbunga-qualification' }}
   cancel-in-progress: false
   queue: max
 
@@ -20,7 +21,10 @@ jobs:
   verify:
     name: Verify (${{ matrix.os }} / Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    # Whole-job execution budget; individual browser/witness steps remain bounded.
+    # Full animation regressions now include over 1,100 tests. Keep every probe
+    # and per-step timeout; allow a slower allocated runner to finish the matrix.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -61,6 +65,15 @@ jobs:
       - name: Mechanical, import, and browser verification
         timeout-minutes: 10
         run: npm run verify
+      - name: Actual Frank and neutral 150-role Frank and 120-role shared motion witnesses
+        timeout-minutes: 8
+        run: node tests/v017-motion-witness.mjs
+      - name: Six-template complete shared role witnesses
+        timeout-minutes: 8
+        run: node --experimental-transform-types tests/v017-template-motion-witness.mjs
+      - name: Artist fixed-camera seven-model render and contact witnesses
+        timeout-minutes: 8
+        run: node tests/v017-artist-witness.mjs
       - name: Offline desktop browser smoke tests
         timeout-minutes: 5
         run: npm run test:browser
@@ -121,7 +134,8 @@ jobs:
     # Preserve existing protected-branch context; this job executes BOTH real Mac cells.
     name: Verify (macos-latest / Node 24)
     runs-on: macos-26
-    timeout-minutes: 50
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    timeout-minutes: 70
     steps:
       - name: Bind one ARM64 allocation to both Mac cells
         shell: bash
@@ -188,6 +202,18 @@ jobs:
         working-directory: macos-node24
         timeout-minutes: 10
         run: npm run verify
+      - name: Mac Node 24 actual 150-role Frank and 120-role shared motion witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-motion-witness.mjs
+      - name: Six-template complete shared role witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node --experimental-transform-types tests/v017-template-motion-witness.mjs
+      - name: Mac Node 24 artist render and contact witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-artist-witness.mjs
       - name: Mac Node 24 offline desktop browser smoke tests
         working-directory: macos-node24
         timeout-minutes: 5
@@ -209,6 +235,26 @@ jobs:
         env:
           GROWBUNGA_BROWSER: webkit
         run: npm run test:mobile
+      - name: Actual canonical Frank and neutral template WebKit validation
+        working-directory: macos-node24
+        timeout-minutes: 6
+        run: node tests/v017-webkit-proof.mjs
+      - name: Mac WebKit actual 150-role Frank and 120-role shared motion witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-motion-witness.mjs --webkit
+      - name: WebKit six-template complete shared role witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node --experimental-transform-types tests/v017-template-motion-witness.mjs --webkit
+      - name: Mac WebKit artist render and contact witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-artist-witness.mjs --webkit
+      - name: Mac WebKit shared emote UI witnesses
+        working-directory: macos-node24
+        timeout-minutes: 8
+        run: node tests/v017-emote-browser.mjs --webkit
       - name: Bind actual Mac Node 24 artifact and browser observations
         working-directory: macos-node24
         run: node tests/write-build-receipt.mjs macos-26 24
@@ -274,6 +320,18 @@ jobs:
         working-directory: macos-node22
         timeout-minutes: 10
         run: npm run verify
+      - name: Mac Node 22 actual 150-role Frank and 120-role shared motion witnesses
+        working-directory: macos-node22
+        timeout-minutes: 8
+        run: node tests/v017-motion-witness.mjs
+      - name: Six-template complete shared role witnesses
+        working-directory: macos-node22
+        timeout-minutes: 8
+        run: node --experimental-transform-types tests/v017-template-motion-witness.mjs
+      - name: Mac Node 22 artist render and contact witnesses
+        working-directory: macos-node22
+        timeout-minutes: 8
+        run: node tests/v017-artist-witness.mjs
       - name: Mac Node 22 offline desktop browser smoke tests
         working-directory: macos-node22
         timeout-minutes: 5
@@ -303,6 +361,7 @@ jobs:
     name: Verify (macos-latest / Node 22)
     needs: [verify-macos]
     runs-on: ubuntu-24.04
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -381,6 +440,7 @@ jobs:
     name: Cross-platform standalone build reproducibility
     needs: [verify, verify-macos, macos-receipts, dependency-audit, sast-codeql]
     runs-on: ubuntu-24.04
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -399,3 +459,30 @@ jobs:
           merge-multiple: false
       - name: Require byte-identical standalone builds across all runners
         run: node tests/check-cross-platform-hashes.mjs
+
+
+  animation-development-reproducibility:
+    # MAC-DEFER-02: owner-directed, exact draft-only animation development.
+    # This separately named four-cell gate cannot certify the six-cell release.
+    name: Animation development (macOS deferred; not release certification)
+    needs: [verify, dependency-audit, sast-codeql]
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.number == 16 && github.head_ref == 'pipeline/v0.1.7-assets-animation' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22.24.0'
+      - name: Require exact Node security patch
+        run: node tests/verify-toolchain.mjs 22
+      - name: Download four Linux and Windows receipts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: growbunga-hash-*
+          path: hashes
+          merge-multiple: false
+      - name: Verify four actual development builds; Mac explicitly deferred
+        run: node tests/check-animation-development-hashes.mjs

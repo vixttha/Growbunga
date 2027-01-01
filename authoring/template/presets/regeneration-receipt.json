@@ -1,0 +1,68 @@
+[
+  {
+    "glb_bytes_identical": false,
+    "json_exact": true,
+    "positions_uv_skin_weights_binds_exact": true,
+    "triangle_winding_multisets_exact": true,
+    "reordered_index_accessors": 4,
+    "maximum_normal_component_delta": 0.0,
+    "semantic_rebuild": "PASS",
+    "preset": "GB-T01",
+    "blend_bytes_identical": false
+  },
+  {
+    "glb_bytes_identical": false,
+    "json_exact": true,
+    "positions_uv_skin_weights_binds_exact": true,
+    "triangle_winding_multisets_exact": true,
+    "reordered_index_accessors": 4,
+    "maximum_normal_component_delta": 0.0,
+    "semantic_rebuild": "PASS",
+    "preset": "GB-T02",
+    "blend_bytes_identical": false
+  },
+  {
+    "glb_bytes_identical": false,
+    "json_exact": true,
+    "positions_uv_skin_weights_binds_exact": true,
+    "triangle_winding_multisets_exact": true,
+    "reordered_index_accessors": 4,
+    "maximum_normal_component_delta": 8.675456047058105e-05,
+    "semantic_rebuild": "PASS",
+    "preset": "GB-T03",
+    "blend_bytes_identical": false
+  },
+  {
+    "glb_bytes_identical": false,
+    "json_exact": true,
+    "positions_uv_skin_weights_binds_exact": true,
+    "triangle_winding_multisets_exact": true,
+    "reordered_index_accessors": 4,
+    "maximum_normal_component_delta": 0.0,
+    "semantic_rebuild": "PASS",
+    "preset": "GB-T04",
+    "blend_bytes_identical": false
+  },
+  {
+    "glb_bytes_identical": false,
+    "json_exact": true,
+    "positions_uv_skin_weights_binds_exact": true,
+    "triangle_winding_multisets_exact": true,
+    "reordered_index_accessors": 4,
+    "maximum_normal_component_delta": 2.5719404220581055e-05,
+    "semantic_rebuild": "PASS",
+    "preset": "GB-T05",
+    "blend_bytes_identical": false
+  },
+  {
+    "glb_bytes_identical": false,
+    "json_exact": true,
+    "positions_uv_skin_weights_binds_exact": true,
+    "triangle_winding_multisets_exact": true,
+    "reordered_index_accessors": 4,
+    "maximum_normal_component_delta": 7.206201553344727e-05,
+    "semantic_rebuild": "PASS",
+    "preset": "GB-T06",
+    "blend_bytes_identical": false
+  }
+]

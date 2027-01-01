@@ -1,0 +1,31 @@
+{
+  "frank": {
+    "cases": 538,
+    "failures": 0,
+    "minimumY": -0.004998418377597291,
+    "receiptSha256": "17f540a607d8a7aeb976d66ed58f34f9a078893a26fa5946e67787d0e3b8e10f"
+  },
+  "master": {
+    "cases": 538,
+    "failures": 0,
+    "minimumY": -0.004992756353624506,
+    "receiptSha256": "eb96a3621e89b9c6e369e75bd13ecfd19419f47dec0dc57d774b865b22b439dd"
+  },
+  "actualPracticeRelay": {
+    "status": "PASS",
+    "earnedKos": 60,
+    "levels": [
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    "nominalMeters": 14.4,
+    "actualMeshMeters": 2.492552693594276,
+    "receiptSha256": "6ef1debfc224ad7cdd4530f187b0a667b1491b368853409a0cedd5c6e9611d4a"
+  },
+  "auditedCommit": "83b4ee1c10a52076cf8c9284890c17da84f94290",
+  "codeqlRun": 52449059062,
+  "codeqlArtifact": 18115176457
+}

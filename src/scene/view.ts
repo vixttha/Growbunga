@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { type Arena, Fighter, roster, type Attack, type Impact, distance, clamp } from '../game/arena.ts'
 import { createMascot, type Costume, visualHeight } from '../characters/mascot.ts'
+import { MotionTimeline, emoteDuration, type MotionContext } from '../characters/motion-timeline.ts'
+import { selectMotion } from '../characters/motion-foundation.ts'
+import {isSignatureRole,isSignatureEmote,selectSignatureMotion} from '../characters/signature-sources.ts'
 import { createCity } from './city.ts'
 import { BoundedPool, cameraBounds, fittedCameraBounds, pixelRatio, type Quality } from './performance.ts'
 
@@ -147,6 +150,11 @@ export class View {
   private baseFogDensity = 0.019
   private fog?: T.FogExp2
   // Reuse camera-fit scratch objects instead of allocating Box3/Vector3 objects each frame.
+  private readonly motionTimeline = new MotionTimeline()
+  private signatureContext=false
+  setSignatureContext(enabled:boolean){this.signatureContext=enabled}
+  signatureContextEnabled(){return this.signatureContext}
+  private galleryEmote?:{model:number;id:string;at:number;duration:number}
   private boundsScratch = new T.Box3()
   private boundsSizeScratch = new T.Vector3()
   private boundsCenterScratch = new T.Vector3()
@@ -187,6 +195,26 @@ export class View {
     if (this.overview && this.zoomTarget < 1) this.zoomTarget = 1
     return this.overview
   }
+  motionState(f: Fighter) {
+    return this.actors.get(f)?.costume.poseMotion?this.motionTimeline.selection(f):undefined
+  }
+  emoteSupported(f?: Fighter) { return !!f&&!!this.actors.get(f)?.costume.poseMotion }
+  frankSignatureSupported(f?:Fighter){return !!f&&this.actors.get(f)?.costume.motionProfile==='frank'}
+  gallerySignatureSupported(model:number){const f=this.menuFighters[0];return f?.model===model&&this.frankSignatureSupported(f)}
+  galleryEmoteSupported(model:number) { const f=this.menuFighters[0];return f?.model===model&&this.emoteSupported(f) }
+  galleryEmoteRole(model:number,time:number){const m=this.galleryEmote;return m?.model===model&&!this.reducedMotion()&&this.galleryEmoteSupported(model)&&time>=m.at&&time-m.at<m.duration?m.id:undefined}
+  requestGalleryEmote(model:number,id:string,time:number){
+    if(!this.galleryEmoteSupported(model)||this.reducedMotion()||!Object.hasOwn(emoteDuration,id)||(isSignatureRole(id)&&(!isSignatureEmote(id)||!this.gallerySignatureSupported(model)))||!Number.isFinite(time))return false
+    this.galleryEmote={model,id,at:time,duration:emoteDuration[id]};return true
+  }
+  private context(g:Arena,emoteAllowed=true):MotionContext {
+    return {mode:g.mode,result:g.result,wave:g.wave,session:g.session.kind,combatCt:g.combatCt,practiceTarget:g.session.kind==='practice'?g.enemies[0]?.id:undefined,combo:g.combos.snapshot(g.combatCt,g.player.kills),playerReady:g.playerReady,emoteAllowed:emoteAllowed&&!this.reducedMotion(),presentationAllowed:!this.reducedMotion(),signatureContext:this.signatureContext&&!this.reducedMotion(),profileFor:f=>this.actors.get(f)?.costume.motionProfile}
+  }
+  requestGameEmote(g:Arena,id:string,allowed:boolean){
+    return this.emoteSupported(g.player)&&this.motionTimeline.requestEmote(g.player,id,this.context(g,allowed))
+  }
+  requestRetryGesture(g:Arena){return this.emoteSupported(g.player)&&this.motionTimeline.requestRetryGesture(g.player,this.context(g))}
+  cancelEmotes(){this.galleryEmote=undefined;this.motionTimeline.cancelEmote()}
   cameraState() {
     return {
       zoom: this.zoom,
@@ -238,7 +266,7 @@ export class View {
     }
     return actor
   }
-  show(fighters: Fighter[], t: number, menu = false, posedPlayer?: Fighter) {
+  show(fighters: Fighter[], t: number, menu = false, posedPlayer?: Fighter, previewReady = false) {
     const liveSet = this.liveSet
     liveSet.clear()
     for (const f of fighters) liveSet.add(f)
@@ -252,7 +280,13 @@ export class View {
       const { costume, mark } = this.ensureActor(f)
       // The fixed-step camera has already posed the player. Do not repeat the
       // same work or let rendering mutate the logical aim snapshot.
-      if (f !== posedPlayer) costume.pose(f, t)
+      if(costume.poseMotion){
+        const m=menu&&hero===f&&!this.reducedMotion()&&this.galleryEmote?.model===f.model?this.galleryEmote:undefined
+        const gallery=m&&t-m.at>=0&&t-m.at<m.duration?{id:m.id,phase:(t-m.at)/m.duration}:undefined
+        const selection=menu?(gallery??selectSignatureMotion(selectMotion({facing:f.facing,walk:f.walk,moving:f.moving,time:t,ready:previewReady,lobby:!previewReady&&!(this.signatureContext&&costume.motionProfile==='frank'),attacks:f.attacks,death:f.death}),costume.motionProfile,this.signatureContext&&!this.reducedMotion())):this.motionTimeline.selection(f)
+        if(selection)costume.poseMotion(f,selection)
+        else if(f!==posedPlayer)costume.pose(f,t)
+      }else if (f !== posedPlayer) costume.pose(f, t)
       const isDead = !!f.death
       const vH = visualHeight(f)
       mark.group.position.set(f.x, 0.015, f.z)
@@ -321,10 +355,11 @@ export class View {
       this.viewportWidth,
       this.viewportHeight,
     )
-    this.show(group, time, true)
+    this.show(group, time, true,undefined,!!preview)
     this.renderer.render(this.scene, this.camera)
   }
   burst(e: Impact) {
+    this.motionTimeline.observeImpact(e)
     const reduced = this.reducedMotion()
     if (e.firstInSwing) {
       const shake = e.swingKills > 0 ? (e.target.boss ? 0.32 : 0.19) : 0.055
@@ -365,6 +400,8 @@ export class View {
     }
   }
   clear() {
+    this.cancelEmotes()
+    this.motionTimeline.clear()
     for (const e of this.effects) this.releaseEffect(e)
     this.effects.length = 0
     this.liveSet.clear()
@@ -496,7 +533,9 @@ export class View {
    *  Render cadence, GPU load, effects and wall-clock shake cannot change aim.
    *  Zero-time refresh handles layout changes without moving the zoom clock.
    */
-  updateCombatCamera(g: Arena, dt: number) {
+  updateCombatCamera(g: Arena, dt: number, emoteAllowed=true) {
+    this.ensureActor(g.player)
+    this.motionTimeline.update(g.visualFighters,dt,g.result==='win'?g.player:undefined,this.context(g,emoteAllowed))
     const rate = this.zoomTarget > this.zoom ? 12 : 7
     if (dt > 0) {
       this.zoom += (this.zoomTarget - this.zoom) * (1 - Math.exp(-dt * rate))
@@ -516,6 +555,8 @@ export class View {
     this.camera.updateMatrixWorld()
   }
   play(g: Arena, dt: number) {
+    this.ensureActor(g.player)
+    if(!this.motionTimeline.selection(g.player))this.motionTimeline.update(g.visualFighters,0,g.result==='win'?g.player:undefined,this.context(g,false))
     this.shake = Math.max(0, this.shake - dt * 1.6)
     this.show(g.visualFighters, g.time, false, g.player)
     this.presentCamera(g.player)

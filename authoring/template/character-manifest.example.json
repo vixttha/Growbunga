@@ -1,0 +1,15 @@
+{
+  "schema": "growbunga-creator-template-v0.1.0",
+  "characterId": "replace-with-unique-character-id",
+  "displayName": "Replace with original name",
+  "sourceVersion": "0.0.1",
+  "sourceFile": "fighter.blend",
+  "sourceSha256": null,
+  "runtimeFile": "fighter.glb",
+  "runtimeSha256": null,
+  "rigProfile": "canonical-17-plus-4-v1",
+  "provenance": { "creator": "replace", "artRightsReceipt": "replace", "referenceReceipt": "replace" },
+  "capabilities": { "sharedRoleTarget": 120, "signatureRoleTarget": 30, "facialLayer": false, "secondaryLayer": false },
+  "qualification": "UNQUALIFIED",
+  "notes": "Example only; do not consider a placeholder manifest a signed receipt."
+}

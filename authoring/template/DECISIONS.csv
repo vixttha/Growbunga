@@ -1,0 +1,81 @@
+decision_id,question,recommended_decision
+AT-01,What are we creating?,"A versioned Growbunga creator kit, not another BNAI engine."
+AT-02,Who uses it?,"Owner, BART/Blender creators, and future custom-model authors."
+AT-03,Where is the source of truth?,"One version-controlled rig contract and stable role registry, not agent-written variants."
+AT-04,What should a new artist do first?,Duplicate the neutral Blender source before sculpting a new character.
+AT-05,Do we need a new repository?,No. Use the existing Growbunga branch and BART as an independent optional producer.
+AT-06,What is the fixed animation target?,"150 roles per built-in fighter, 100 first quality milestone."
+AT-07,How many are shared and unique?,120 shared +30 unique at full goal; 88+12 initially.
+AT-08,What does a passing template mean?,A compatible skeleton and asset only; motion readiness needs separate actual evidence.
+AT-09,What skeleton is mandatory?,17 semantic deform joints with the exact existing hierarchy; four optional.
+AT-10,Is GAME_ROOT a bone?,"It is a non-deforming game transform, never a skin role."
+AT-11,What are the world axes?,"glTF +Y up/+Z forward, Blender Z up/-Y forward reference; verify actual orientation."
+AT-12,What is left/right?,"Anatomical actor-relative, not camera-relative; verify in front/back views."
+AT-13,What is the bind pose?,Neutral and symmetry-aware with actual rest matrices; preserve approved silhouette.
+AT-14,What is the normalized standing height?,"1.8 m game rest height, centered with foot contact at y=0."
+AT-15,Can creators use arbitrary bone hierarchies?,Not for canonical tier; legacy mappings remain supported separately.
+AT-16,Do we allow nonuniform or reflected rest frames?,"Canonical rig uses positive, finite, orthogonal rest basis with applied object scale; reject unsupported transforms."
+AT-17,How many positive influences?,"At most four per vertex under current profile, no zero-sum or duplicate positive entries."
+AT-18,Must every required joint have direct weights?,Yes; descendants alone cannot certify independent motion.
+AT-19,How should Blender weight paint be done?,"Use normalized groups, deliberate smooth joint transitions, actual pose checks."
+AT-20,Can automatic weights alone pass?,"No. Verify seams, contact and weighted region isolation."
+AT-21,Is topology identical for all fighters?,No. Model identity is free; joint loops and skin deformation must work.
+AT-22,May bodies be separate shells?,Yes if deliberate and independently connected/weighted during motion; no unintended gaps.
+AT-23,"What about fingers, face, tail, accessories?","Optional separately mapped capabilities, never mandatory in core."
+AT-24,What is an obvious fail?,A rubber-string stretch or disconnected joint even if numeric bounds pass.
+AT-25,How many growth regions?,"Five: left arm, right arm, left leg, right leg, neck only."
+AT-26,Does arm growth lift the torso?,"No. Arm growth may adjust visual guard/stance only, not pelvis or head height."
+AT-27,What makes leg growth correct?,"Length/mass change with feet grounded, controlled asymmetry and no unrelated arm/head scaling."
+AT-28,How does neck growth behave?,Independent extension with preserved head size and stable facial appearance.
+AT-29,Which growth levels are tested?,"0,4,8,12 each and mixed/asymmetric/extreme values; preserve gameplay cap and +21cm score progression."
+AT-30,How is grounding measured?,Actual posed/skinned geometry and separate sole contacts; numeric tolerance plus rendered review.
+AT-31,Can solving contact change hitboxes?,"No. Adjust presentation only, preserve authoritative logical footprint and reach."
+AT-32,What if a pose cannot be solved?,Use bounded visual fallback with a degraded label; block full certification until corrected.
+AT-33,What gets authored?,One original Blender Action per real source motion; retain mirrored/shared/procedural classification.
+AT-34,Do creators embed 150 clips in model files?,No. Static GLB; trusted shared motion pack separate and versioned.
+AT-35,How are actions named?,Immutable semantic IDs (no duplicate role names); clear human display names.
+AT-36,Must every mirrored action be verified?,Yes. Independently verify mirrored pose and actual contact.
+AT-37,How do we retarget?,Use real rest-relative basis and anatomical mapping with proportion and foot-plant correction.
+AT-38,What controls attack timing?,"Authoritative accepted attack phases, not clip length or rendered FPS."
+AT-39,Is root motion allowed to move gameplay?,No. Game simulation owns position/yaw; clip transforms stay cosmetic below root.
+AT-40,Can original combat motions be replaced by signatures?,"Only as validated cosmetic variants with identical event/timing/reach, and generic fallback."
+AT-41,How are state transitions decided?,Mechanical event identities and legal graph with fixed priority; KO/accepted attack supersede emote.
+AT-42,Can a combo clip add an extra attack?,"No. Only existing accepted attacks, 24 combos and 3 abilities."
+AT-43,How many manual emotes per built-in?,"32 at first 100, 58 at full 150 including signatures."
+AT-44,Can emotes change score or recovery?,"No. Cancel immediately on accepted action, movement, hit, KO or state exit."
+AT-45,Can custom models have exclusive emotes?,"Later via separate safe, approved motion packs; no arbitrary embedded user animations."
+AT-46,Do we need Animation Book?,"Yes. Search, categorize and preview actual role/model with isolated controls."
+AT-47,Can players select signature introductions and wins?,"Yes, compatible cosmetic variants; no gameplay advantage; safe reset."
+AT-48,How do we honor the young audience?,"Non-graphic KO, original funny motions, optional reduced motion, no harmful/sexual/offensive gestures."
+AT-49,What is the target visual style?,"Premium tangible materials, clear expressive silhouette, intentionally absurd original characters."
+AT-50,How many triangles should a fighter aim for?,"15–25k proposed runtime target; measured exceptions require rationale, not arbitrary decimation."
+AT-51,What texture sizes should we prefer?,"1024–2048 where justified, max legal 4096 per side and aggregate limits intact."
+AT-52,What payload target?,Approx 4 MiB runtime fighter where possible; actual evidence overrides aspirational size with documented reason.
+AT-53,Can creators use external textures?,No external URLs in admitted GLB; embedded PNG/JPEG only under existing profile.
+AT-54,How to preserve quality?,Keep editable high quality Blender source and full material maps; optimize separate derivative.
+AT-55,What is the material rule?,Use supported PBR and existing profile; verify decoded texture/normal/color and no invisible/degenerate renders.
+AT-56,How to compare before/after?,"Matched cameras/lighting with front, side, back and three-quarter plus growth extremes."
+AT-57,Can model or animation data execute scripts?,"No. No custom executable data, network resources or arbitrary code."
+AT-58,What are hard GLB constraints?,Existing exact game limits in GLB_LIMITS; don't weaken them.
+AT-59,What about alternate rig names?,"Later explicitly mapped full semantic tier with mechanical validation, never guess left/right."
+AT-60,Do lower-tier imports stop working?,No; keep verified legacy admission and fallback but don't advertise 150 support.
+AT-61,Do we require AI at runtime?,"No. Deterministic mechanical engine, offline standalone, no LLM/ML."
+AT-62,Can we add a paid service or GPU?,"No. Free cloud/public runners, no paid infrastructure or dependencies without authorization."
+AT-63,Where should templates run?,"Existing Blender authoring tools cross-platform, Windows/Linux/macOS game matrix and offline browsers."
+AT-64,How is private asset security preserved?,"Keep originals and approved derivative in authorized storage, source-controlled manifest; no upload outside scope."
+AT-65,What is the mechanical admission tool?,Reuse existing secure GLB plus master-rig validation; add Blender source and actual pose gates.
+AT-66,Does Khronos Validator alone prove gameplay?,No; format validator plus model-specific visual/mechanical runtime checks.
+AT-67,What can current BART inspection prove?,Metadata and file identity only in installed version; never claim topology from that result alone.
+AT-68,How many first/full qualification witnesses?,"400 fighter-role cells for first100, 600 for full150, all actual and independently labeled."
+AT-69,How many transition tests?,"All declared reachable legal edges plus prohibited edges, not arbitrary Cartesian padding."
+AT-70,Which usage scenarios?,"Survival, Boss Fight, Height Race, all legal combos/abilities, practice, emotes, pause, retries and camera."
+AT-71,What performance evidence?,"Actual draw calls, memory, frame distributions, 100 lifecycle cycles, 12-match endurance; no synthetic FPS claims."
+AT-72,How are receipts retained?,"Exact asset/source/clip/rig/profile/runner/artifact identities, tests and pictures linked from branch evidence."
+AT-73,Which files ship to the artist?,"Editable .blend, static GLB reference, manifest, constraints, pose challenge, generator, validator, guide and receipts."
+AT-74,What is the simple command?,Propose a mechanical validate/review command that returns PASS/FAIL/UNQUALIFIED and a precise report; no LLM required.
+AT-75,How do we prevent silent errors?,"Reject malformed or missing required witnesses, report missing capability, preserve source, no false green."
+AT-76,What happens before detailed art?,"Pass neutral rig/pose preflight on a blockout; fix shape or rig now, then detail with guarded comparisons."
+AT-77,What does triple-check mean?,"Implementation contract, actual runtime/artifacts and independent internal adversarial review, single lane."
+AT-78,When can we claim full-ready?,"After all required roles, transitions, contacts, appearance, gameplay and platform gates pass."
+AT-79,When do we merge or release?,Only separate explicit owner approval after exact candidate verification; postmerge main checks required.
+AT-80,What is the immediate next stage?,"Repair and qualify Frank/master-rig 00–02, then implement this creator kit and library only with authorized scope."

@@ -1,0 +1,56 @@
+[
+  {
+    "preset": "GB-T01",
+    "count": 615,
+    "minY": -0.008997161013988064,
+    "failures": 0,
+    "examples": [],
+    "productAdmission": "UNQUALIFIED",
+    "method": "test-only direct trusted canonical adapter on actual static GLB geometry, no texture/render proof"
+  },
+  {
+    "preset": "GB-T02",
+    "count": 615,
+    "minY": -0.00899511301259659,
+    "failures": 0,
+    "examples": [],
+    "productAdmission": "UNQUALIFIED",
+    "method": "test-only direct trusted canonical adapter on actual static GLB geometry, no texture/render proof"
+  },
+  {
+    "preset": "GB-T03",
+    "count": 615,
+    "minY": -0.008999349126326106,
+    "failures": 0,
+    "examples": [],
+    "productAdmission": "UNQUALIFIED",
+    "method": "test-only direct trusted canonical adapter on actual static GLB geometry, no texture/render proof"
+  },
+  {
+    "preset": "GB-T04",
+    "count": 615,
+    "minY": -0.008997524138289692,
+    "failures": 0,
+    "examples": [],
+    "productAdmission": "UNQUALIFIED",
+    "method": "test-only direct trusted canonical adapter on actual static GLB geometry, no texture/render proof"
+  },
+  {
+    "preset": "GB-T05",
+    "count": 615,
+    "minY": -0.008999125404965336,
+    "failures": 0,
+    "examples": [],
+    "productAdmission": "UNQUALIFIED",
+    "method": "test-only direct trusted canonical adapter on actual static GLB geometry, no texture/render proof"
+  },
+  {
+    "preset": "GB-T06",
+    "count": 615,
+    "minY": -0.008999722855273284,
+    "failures": 0,
+    "examples": [],
+    "productAdmission": "UNQUALIFIED",
+    "method": "test-only direct trusted canonical adapter on actual static GLB geometry, no texture/render proof"
+  }
+]

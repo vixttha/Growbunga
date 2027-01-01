@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import * as T from 'three';import {decodeFighter,guessJoints} from '../src/characters/import.ts';import {Fighter} from '../src/game/arena.ts';import {MotionTimeline} from '../src/characters/motion-timeline.ts';
+globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
+test('E06 interrupted grown facepalm preserves corrected shoulder on first transition frame',async()=>{
+ const a=await decodeFighter(Uint8Array.from(readFileSync('assets/fighters/frank.glb')).buffer),c=a.create(guessJoints(a.names)),f=new Fighter(0,0,0,0),t=new MotionTimeline();f.levels=[0,9,0,9,9];f.facing=0;
+ const context={wave:0,session:'preview',combatCt:0,playerReady:true,emoteAllowed:true,presentationAllowed:true,motionProfile:'frank',combo:{lastCombo:null,lastComboAt:0,lastAbility:null,comboCount:0,chain:''}};
+ try{t.update([f],0,undefined,context);t.update([f],.4,undefined,context);assert.equal(t.requestEmote(f,'E06',context),true);for(let i=0;i<45;i++)t.update([f],1/60,undefined,context);const prior=t.selection(f);assert.equal(prior.id,'E06');c.poseMotion(f,prior);const shoulder=c.root.getObjectByName('RightUpperArm'),before=shoulder.quaternion.clone();t.update([f],0,undefined,{...context,emoteAllowed:false});const next=t.selection(f);assert.notEqual(next.id,'E06');assert.equal(next.blend?.weight,0);c.poseMotion(f,next);const jump=before.angleTo(shoulder.quaternion);assert.ok(jump<.025,JSON.stringify({jump,phase:prior.phase}));
+ }finally{c.dispose();a.dispose()}
+});

@@ -34,7 +34,10 @@ const positive=v=>Number.isSafeInteger(v)&&v>0
 const sameRepo=r=>r?.id===repoId&&r.full_name===repoName
 const allocated=j=>positive(j.runner_id)&&typeof j.runner_name==='string'&&j.runner_name.length>0&&Array.isArray(j.steps)&&j.steps.length>0
 const unallocated=j=>j.runner_id===0&&j.runner_name===''&&Array.isArray(j.steps)&&j.steps.length===0
-export function classifyRetry(snapshot){
+export function classifyRetry(snapshot){return classify(snapshot,false)}
+// This is development continuity only. It does not authorize a retry or certify CI.
+export function classifyMacDeferral(snapshot){return classify(snapshot,true)}
+function classify(snapshot,defer){
   const {run,jobs,live}=snapshot??{}
   if(!run||!live||!Array.isArray(jobs))return hold('INCOMPLETE_SNAPSHOT')
   if(!positive(run.id)||!positive(run.run_attempt)||!sha(run.head_sha)||
@@ -44,7 +47,7 @@ export function classifyRetry(snapshot){
     live.latestRunId!==run.id||live.latestAttempt!==run.run_attempt||
     !Array.isArray(live.requestedKeys))return hold('UNAUTHORIZED_STALE_OR_OVERLAPPING')
   const key=`${run.id}:${run.run_attempt}`
-  if(live.requestedKeys.includes(key))return hold('RETRY_ALREADY_CLAIMED')
+  if(!defer&&live.requestedKeys.includes(key))return hold('RETRY_ALREADY_CLAIMED')
   if(run.status!=='completed')return hold('RUN_NOT_TERMINAL')
   const t=live.target,c=live.checkout
   if(!t||t.event!==run.event||t.headRef!==run.head_branch||t.headSha!==run.head_sha||
@@ -63,6 +66,7 @@ export function classifyRetry(snapshot){
   // Legacy shape remains replayable for historical evidence only. An active
   // new contract must be explicitly selected by the trusted external caller.
   if(live.contract!==undefined&&!['single-macos-v1','single-macos-v2'].includes(live.contract))return hold('UNKNOWN_CONTRACT')
+  if(defer&&(live.contract!=='single-macos-v2'||run.event!=='pull_request'))return hold('DEFERRAL_REQUIRES_CURRENT_PROTECTED_PR')
   const isProtectedSingle=live.contract==='single-macos-v2'
   const isSingle=live.contract==='single-macos-v1'||isProtectedSingle
   const required=isProtectedSingle?protectedSingleMac:isSingle?singleMac:legacy
@@ -78,7 +82,7 @@ export function classifyRetry(snapshot){
     return jobs.every(j=>j.conclusion==='success'&&allocated(j))?{decision:'NO_RETRY',reason:'ALL_CHECKS_PASSED'}:hold('INCONSISTENT_SUCCESS')
   }
   if(run.conclusion!=='failure')return hold('RUN_NOT_FAILURE')
-  if(run.run_attempt>=maxAttempts)return hold('ATTEMPT_LIMIT')
+  if(!defer&&run.run_attempt>=maxAttempts)return hold('ATTEMPT_LIMIT')
   const failed=[]
   for(const j of jobs){
     if(j.name===hashJob||(isSingle&&j.name===receiptGate)){
@@ -90,5 +94,23 @@ export function classifyRetry(snapshot){
     else return hold('REAL_FAILURE_OR_UNVERIFIED_ALLOCATION')
   }
   if(!failed.length)return hold('NO_ALLOCATION_CANCELLATION')
+  if(defer){
+    // The authenticated caller independently replays exact source and available evidence.
+    // Bind its attestation to this live snapshot; never treat it as a Mac receipt.
+    const e=live.deferralEvidence
+    const allocation=jobs.find(j=>j.id===failed[0])
+    const successes=jobs.filter(j=>j.conclusion==='success').map(j=>j.id).sort((a,b)=>a-b)
+    if(failed.length!==1||allocation?.name!==protectedMacJob||
+      allocation.labels.length!==1||allocation.labels[0]!=='macos-26'||
+      !e||e.runId!==run.id||e.attempt!==run.run_attempt||e.headSha!==run.head_sha||
+      !sha(e.tree)||e.tree!==c.tree||e.tree!==t.tree||
+      !sha(e.workflowSha)||!sha(e.policySha)||!sha(e.receiptPolicySha)||
+      e.sourceIdentityVerified!==true||e.availableArtifactsVerified!==true||
+      e.localNativeVisualVerified!==true||!Array.isArray(e.successJobIds)||
+      successes.length!==6||e.successJobIds.length!==6||new Set(e.successJobIds).size!==6||
+      successes.some(id=>!e.successJobIds.includes(id)))return hold('MISSING_OR_DRIFTED_DEFERRAL_EVIDENCE')
+    return {decision:'QUALIFICATION_DEFERRED',reason:'MAC_PREALLOCATION_CANCELLED',runId:run.id,
+      attempt:run.run_attempt,headSha:run.head_sha,jobId:allocation.id,missingCells:['macos-26/24','macos-26/22']}
+  }
   return {decision:'RETRY_FAILED_JOBS',key,jobIds:failed.sort((a,b)=>a-b)}
 }
